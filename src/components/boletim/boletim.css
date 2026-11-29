@@ -119,6 +119,7 @@
 .bol-aviso p + p { margin-top: 0.35em; }
 .bol-aviso strong { color: var(--azul); }
 .bol-aviso-destaque { background: var(--nevoa); border-top: 2pt solid var(--azul); border-bottom: 0; padding: 7pt 9pt 9pt; margin-bottom: 8pt; }
+.bol-aviso-img { display: block; width: auto; max-width: 62%; max-height: 72mm; margin: 6pt auto 2pt; break-inside: avoid; }
 .bol-aviso-caixa { grid-column: 1 / -1; border: 0.6pt solid var(--ceu); padding: 8pt 10pt; margin-top: 8pt; }
 .bol-aviso-caixa h3 { display: flex; align-items: center; gap: 5pt; }
 .bol-aviso-caixa h3::before { content: ""; width: 0.62em; height: 1.1em; background: var(--cruz) center / contain no-repeat; }

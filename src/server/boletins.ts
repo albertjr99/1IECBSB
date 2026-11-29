@@ -29,12 +29,12 @@ async function semear(l: ResumoBoletim[]): Promise<ResumoBoletim[]> {
   if (pronto) return l;
   semeado ??= (async () => {
     const feitos = new Set((await ler<string[]>(SEMENTES)) ?? []);
-    const { boletinsNovembro } = await import("@/lib/boletins-novembro");
-    const novos = boletinsNovembro().filter((b) => !feitos.has(b.data));
+    const { boletinsNovembro, marcaDaCarga } = await import("@/lib/boletins-novembro");
+    const novos = boletinsNovembro().filter((b) => !feitos.has(marcaDaCarga(b.data)));
     if (!novos.length) return l;
     let lista = l;
     for (const b of novos) {
-      feitos.add(b.data);
+      feitos.add(marcaDaCarga(b.data));
       const existente = lista.find((x) => x.data === b.data);
       // só substitui a carga anterior se ninguém a editou depois; um rascunho
       // (não publicado) dá lugar ao boletim oficial, guardado em "versões anteriores"

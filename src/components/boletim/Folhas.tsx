@@ -273,6 +273,7 @@ function BlocoView({ b, ativo = false }: { b: Bloco; ativo?: boolean }) {
               <div key={a.id} className={`bol-aviso bol-aviso-${a.estilo ?? "normal"}`}>
                 {mostra(a.titulo) && <h3>{T(a.titulo, (x, v) => { x.itens[i].titulo = v; }, "linha", "Título do aviso")}</h3>}
                 {paras(a.texto, (x, v) => { x.itens[i].texto = v; }, "Texto do aviso…")}
+                {a.imagem && <img className="bol-aviso-img" src={a.imagem} alt={a.imagemAlt || `Imagem do aviso “${a.titulo}”`} />}
               </div>
             ))}
           </div>
@@ -284,6 +285,7 @@ function BlocoView({ b, ativo = false }: { b: Bloco; ativo?: boolean }) {
             <Fragment key={a.id}>
               {mostra(a.titulo) && <h3>{T(a.titulo, (x, v) => { x.itens[i].titulo = v; }, "linha", "Título do aviso")}</h3>}
               {paras(a.texto, (x, v) => { x.itens[i].texto = v; }, "Texto do aviso…")}
+              {a.imagem && <img className="bol-aviso-img" src={a.imagem} alt={a.imagemAlt || `Imagem do aviso “${a.titulo}”`} />}
             </Fragment>
           ))}
         </div>

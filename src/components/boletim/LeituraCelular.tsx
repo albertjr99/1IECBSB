@@ -61,6 +61,7 @@ function partesDoBloco(b: Bloco): ParteLeitura[] {
                 <article key={a.id} className={a.estilo === "destaque" ? "bl-aviso bl-aviso-destaque" : "bl-aviso"}>
                   <h3>{limpo(a.titulo)}</h3>
                   {paragrafos(a.texto).map((p, i) => <p key={i}><Marcado texto={p} /></p>)}
+                  {a.imagem && <img className="bl-aviso-img" src={a.imagem} alt={a.imagemAlt || `Imagem do aviso “${limpo(a.titulo)}”`} loading="lazy" />}
                 </article>
               ))}
             </div>

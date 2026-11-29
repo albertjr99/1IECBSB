@@ -40,6 +40,13 @@ function semana(data: string, mudar: (b: Boletim, blocos: { p1: BlocoArtigo; p2:
   return b;
 }
 
+/**
+ * Revisão de cada carga. Ao corrigir um boletim já carregado, suba o número:
+ * a nova carga substitui a anterior se ninguém a editou no painel.
+ */
+export const REVISOES: Record<string, number> = { "2026-11-29": 2 };
+export const marcaDaCarga = (data: string) => ((REVISOES[data] ?? 1) > 1 ? `${data}#${REVISOES[data]}` : data);
+
 export function boletinsNovembro(): Boletim[] {
   const b29 = semana("2026-11-29", (b, x) => {
     b.versiculo = "E perseveravam na doutrina dos apóstolos e na comunhão, no partir do pão e nas orações. Em cada alma havia temor… Todos os que creram estavam juntos…";
@@ -89,11 +96,14 @@ Que assim seja.`,
       ["Juniores em ação (II)", "Hoje, durante o tempo de aula na Escola Dominical, os juniores estarão realizando evangelismo nos arredores da igreja. Quem desejar acompanhá-los, está liberado das aulas."],
       ["Recessos", "Como fazemos nos finais de ano, a partir do próximo mês, estão suspensas as atividades de sexta-feira e das manhãs de consagração aos domingos. Ano que vem, tudo volta ao normal."],
       ["Confraternização", "Será na próxima sexta-feira, 19h, durante um jantar em restaurante próximo. Fale com o Pb. Jorge Bonacorso e saiba como participar, o local etc. É imprescindível confirmar a presença."],
-      ["IEC de Brasília · 54 anos", "Você e sua família são nossos convidados! **5 e 6 de dezembro (sábado e domingo, às 19h)**. A pregação nos dois cultos será do Pr. Eleazar Duarte, diretor do Projeto Zero. No sábado, participação do Coral Adorai, da Igreja Presbiteriana Central de Águas Claras. **Venha celebrar conosco!**", "destaque"],
       ["Escola Dominical – Anotar!", "No próximo domingo, **6/12, não teremos atividades pela manhã**, a fim de que, na noite anterior, todos possam aproveitar melhor o coquetel que será oferecido logo após o primeiro culto de aniversário da igreja. A **Escola Dominical de Verão iniciará no segundo domingo de dezembro, 13/12**, logo após o **café da manhã dos aniversariantes** do último trimestre do ano, que iniciará às 9h.", "destaque"],
       ["Bazar missionário", "Durante os dois dias de programação de aniversário da igreja, funcionará o nosso Bazar Missionário. A irmã Silvana Silva aguarda as doações. Fale com ela e participe."],
       ["Motivos de oração", "Por casos médicos: Cíntia Nascimento, cunhada do Pr. Hilário José; Tereza Pereira, mãe da Dca. Ozanilda Santos; Dc. José Alves, internado em clínica de atenção permanente. Por irmãos que talvez você não conheça, mas que carecem da nossa intercessão: Margarida França; Rossana Marins; Tati BS.", "caixa"],
     ]);
+    // o cartaz dos 54 anos vem logo abaixo da Confraternização, como no PDF
+    const confra = x.avisos.itens.find((a) => a.titulo === "Confraternização")!;
+    confra.imagem = "/boletins/2026-11-29-iecb-54-anos.jpg";
+    confra.imagemAlt = "Cartaz: IEC de Brasília, 54 anos de organização. Você e sua família são nossos convidados! 5 e 6 de dezembro de 2026, sábado e domingo, às 19h. Pregação nos dois cultos: Pr. Eleazar Duarte, diretor do Projeto Zero. Sábado, 5 de dezembro: participação do Coral Adorai, da Igreja Presbiteriana Central de Águas Claras – DF. SHCS SQ 415, Templo, Asa Sul. Venha celebrar conosco!";
     x.escala.linhas = linhasEscala([
       ["Pregador(a) da manhã", "Congresso de Juniores", "Ativid. suspensa"],
       ["Preg./Dir. Culto Infantil 9h", "Dca. Selma/Dca. Rafaela", "Ativid. suspensa"],

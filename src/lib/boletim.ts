@@ -35,7 +35,8 @@ export type BlocoArtigo = Base & {
 };
 /** Estilo de um aviso: normal, em destaque (fundo névoa) ou em caixa de largura inteira (ex.: motivos de oração). */
 export type EstiloAviso = "normal" | "destaque" | "caixa";
-export type ItemAviso = { id: string; titulo: string; texto: string; estilo?: EstiloAviso };
+/** `imagem`: cartaz ou foto opcional, mostrado abaixo do texto do aviso. */
+export type ItemAviso = { id: string; titulo: string; texto: string; estilo?: EstiloAviso; imagem?: string; imagemAlt?: string };
 export type BlocoAvisos = Base & { tipo: "avisos"; colunas?: 1 | 2; proporcao?: number; itens: ItemAviso[] };
 export type BlocoEscala = Base & {
   tipo: "escala";

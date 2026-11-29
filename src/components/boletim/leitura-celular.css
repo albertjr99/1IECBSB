@@ -26,6 +26,7 @@
 .bl-aviso h3 { font-size: calc(16px * var(--bl-letra)); font-weight: 700; color: var(--bl-azul); margin-bottom: 4px; }
 .bl-aviso p + p { margin-top: .5em; }
 .bl-aviso-destaque { padding: 14px 14px 16px; background: var(--bl-nevoa); border-top: 3px solid #00436f; border-bottom: 0; }
+.bl-aviso-img { display: block; width: 100%; max-width: 420px; height: auto; margin: 12px auto 0; }
 .bl-tabela { margin-top: 12px; display: grid; gap: 0; }
 .bl-linha { padding: 10px 0; border-bottom: 1px solid var(--bl-linha); }
 .bl-linha-tit { font-size: 13px; font-weight: 700; color: var(--bl-azul); }

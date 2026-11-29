@@ -22,6 +22,7 @@ import { IconeWhatsapp } from "@/components/site/Icones";
 import { cn } from "@/lib/utils";
 import "./editor.css";
 import { Camada } from "../Camada";
+import { CampoImagem } from "../kit";
 import { quando } from "@/lib/datas";
 
 type IdPasso = "inicio" | "pastoral" | "avisos" | "oracao" | "escala" | "agenda" | "semana" | "aniversariantes" | "publicar";
@@ -827,6 +828,16 @@ function PassoAvisos({ pt, mudarBloco, cheia, desfazer }: PropsPasso & { desfaze
             </div>
             <input id={`aviso-${a.id}`} value={a.titulo} placeholder="Título do aviso" onChange={(e) => m((itens) => { itens.find((y) => y.id === a.id)!.titulo = e.target.value; }, `t${a.id}`)} className={cn(campo, "mb-3 !text-[17px] font-bold text-p-acento")} />
             <CaixaTexto valor={a.texto} aoMudar={(v) => m((itens) => { itens.find((y) => y.id === a.id)!.texto = v; }, `x${a.id}`)} dica="O que a igreja precisa saber…" minimo={96} />
+            <div className="mt-3 max-w-xs">
+              <CampoImagem
+                rotulo="Cartaz ou imagem (opcional)"
+                valor={a.imagem ?? ""}
+                proporcao="aspect-[4/3]"
+                inteira
+                dica="Aparece abaixo do texto do aviso."
+                onChange={(v) => m((itens) => { const x = itens.find((y) => y.id === a.id)!; if (v) x.imagem = v; else { delete x.imagem; delete x.imagemAlt; } })}
+              />
+            </div>
           </article>
         );
       })}

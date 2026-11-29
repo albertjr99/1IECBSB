@@ -115,7 +115,7 @@ async function comprimir(arquivo: File): Promise<{ base64: string; tipo: string 
   return { base64: url.split(",")[1] ?? "", tipo };
 }
 
-export function CampoImagem({ rotulo, valor, onChange, dica, proporcao = "aspect-video" }: { rotulo: string; valor: string; onChange: (v: string) => void; dica?: string; proporcao?: string }) {
+export function CampoImagem({ rotulo, valor, onChange, dica, proporcao = "aspect-video", inteira = false }: { rotulo: string; valor: string; onChange: (v: string) => void; dica?: string; proporcao?: string; /** mostra a imagem inteira (cartazes), sem cortar */ inteira?: boolean }) {
   const entrada = useRef<HTMLInputElement>(null);
   const [enviando, setEnviando] = useState(false);
   const [link, setLink] = useState(false);
@@ -147,7 +147,7 @@ export function CampoImagem({ rotulo, valor, onChange, dica, proporcao = "aspect
       >
         {valor ? (
           <>
-            <img src={valor} alt="" className="size-full object-cover" />
+            <img src={valor} alt="" className={cn("size-full", inteira ? "object-contain" : "object-cover")} />
             <div className="absolute inset-0 flex items-center justify-center gap-2 bg-[#001d33]/55 opacity-0 backdrop-blur-[2px] transition-opacity group-hover:opacity-100">
               <button type="button" onClick={() => entrada.current?.click()} className="ef-btn ef-btn-branco !h-9 !px-3.5">Trocar</button>
               <button type="button" onClick={() => onChange("")} className="ef-btn ef-btn-vidro !h-9 !px-3.5">Remover</button>
