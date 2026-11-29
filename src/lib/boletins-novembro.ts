@@ -1,5 +1,5 @@
 /**
- * Boletins de 8, 15 e 22 de novembro de 2026, transcritos dos PDFs oficiais
+ * Boletins de 8, 15, 22 e 29 de novembro de 2026, transcritos dos PDFs oficiais
  * para o modelo novo. Entram no sistema sozinhos (já publicados) na primeira
  * vez que o site lê a lista de boletins — ver src/server/boletins.ts.
  */
@@ -41,6 +41,85 @@ function semana(data: string, mudar: (b: Boletim, blocos: { p1: BlocoArtigo; p2:
 }
 
 export function boletinsNovembro(): Boletim[] {
+  const b29 = semana("2026-11-29", (b, x) => {
+    b.versiculo = "E perseveravam na doutrina dos apóstolos e na comunhão, no partir do pão e nas orações. Em cada alma havia temor… Todos os que creram estavam juntos…";
+    b.versiculoRef = "Atos 2.42-44";
+    Object.assign(x.p1, {
+      titulo: "Inimigos internos e externos", autor: "",
+      texto: `*“Como cidade derribada, que não tem muros, assim é o homem que não tem domínio próprio” (Pv 25.28).*
+
+Ao ler esse provérbio, fiquei pensando numa cidade sem muros, não por opção, mas porque foram derrubados. É aquele local, outrora protegido e que, de repente, perde sua fortaleza e suas contenções ao inimigo, que atacou e foi bem sucedido.
+
+Pensei também que domínio próprio é uma evidência de quem tem o Espírito. Está na lista de Paulo: “Mas o fruto do Espírito é: amor, alegria, paz, longanimidade, benignidade, bondade, fidelidade, mansidão, domínio próprio...” (Gl 5.22,23).
+
+A cidade é você mesmo. Os inimigos, são muitos, os internos e os externos. Entretanto, creio que ao falar de domínio próprio o provérbio refere-se a inimigos internos, coisas da gente mesmo, que nos enfraquecem e abrem portas a outros inimigos. Assim, aprendo que a vida é derribada quando não sabemos armar barreiras internas aos inimigos externos. E vejo muita gente assim, que não sabe refrear-se, conter-se, dominar-se. Alguém sem muros, sem proteção, vulnerável.
+
+A questão primária é que gente assim não soube, antes, dominar-se. Segundo o provérbio, é o domínio próprio que nos protege. Certamente, é a presença do Espírito que nos garante resistência aos inimigos. Então, procure andar na presença de Deus. Deixe-O cuidar do seu coração, dos seus pensamentos, das suas emoções. Quando o Espírito domina, todas as nossas fortalezas se erguem e resistem a tudo o que se levanta contra nós. Faça como Davi, depois de haver cometido grande pecado contra Deus; mas orou: “Cria em mim, ó Deus, um coração puro e renova dentro de mim um espírito inabalável” (Sl 51.10). O termo em hebraico (*nakon*) indica um espírito preparado, constante e que não se curva diante das pressões. É exatamente a ideia de algo de dentro que nos protege contra o que vem de fora. É algo que precisa ser renovado – um espírito inabalável –, contra o qual os inimigos não mais poderão prevalecer.
+
+Quem não é capaz de autodomínio é como aquela cidade derribada, sem muros, sujeita a todos os inimigos que queiram entrar e sair quando bem entenderem. Por isso, “melhor é o longânimo do que o herói da guerra, e o que domina o seu espírito, do que o que toma uma cidade” (Pv 16.32).`,
+    });
+    Object.assign(x.p2, {
+      titulo: "Em Jesus confiar, sua lei observar...", autor: "Pr. Hilário José",
+      texto: `Já quase entramos no último mês do ano. Quando chega essa época, agradeço muito a Deus pelas oportunidades de servi-Lo na igreja. Foram muitos dias dedicados ao Seu Reino; e isto é muito bom. Cansa um pouco, exige o que nem sempre temos, mas no final é muito bom.
+
+Aqui, temos conseguido ser regulares e disciplinados no que devemos ser. Uma igreja não precisa, senão, perseverar no que é seu dever, em sinal de obediência (At 2.42). O mais, Deus sempre faz, seja em nossa mútua cooperação, no dia a dia dos cultos, dos encontros, enfim, ou nas coisas de cada um. Sim, temos as nossas necessidades. Jesus sabe disso e observou que o Pai dEle também sabe; por isso, advertiu-nos a não andarmos ansiosos de coisa alguma (Lc 12.22-31). Garantiu cuidar de nós enquanto nos comprometemos com o que é do Seu Reino.
+
+E essa dinâmica funciona muito bem; mas claro, é uma questão de fé. Crer é essencial para agradar a Deus (Hb 11.6). Quem não crê, inverte a ordem das coisas: primeiro eu, depois o Reino. E assim, vejo muita gente deixando de exercer e ser alvo do poder de Deus, que sabe e supre cada uma das nossas necessidades em Cristo Jesus (Fp 4.19).
+
+Portanto, oro para que corações se convertam a Deus, à Sua vontade em primeiro lugar. Creio ser esta a vontade expressa dEle a fim de que experimentemos como é seguro andar de acordo com Seus desígnios.
+
+Ainda bem que aqui temos bons testemunhos dos que insistem em servir, mesmo rodeados de todos os apelos desta vida aqui. Ao longo de alguns anos, vejo muitas vidas sendo transformadas, e atribuo tudo isto à fidelidade de Deus e à confiança que depositaram na Sua Palavra. Esperaram e ainda esperam nEle; portanto, não têm dúvidas de que devem continuar servindo a esse Deus tão bom e que tanto se agrada daqueles que confiam na Sua permanente providência. “Porque, quanto ao Senhor, seus olhos passam por toda a terra, para mostrar-se forte para com aqueles cujo coração é totalmente dele...” (2Cr 16.9).
+
+Tenho visto a Palavra de Deus cumprir-se nesta igreja local. As famílias que perseveram, vejo-as prosperando em tudo. Mais cedo ou mais tarde, o que precisamos nos é concedido, abundantemente. E sempre são os mais novos na fé que ficam surpresos com as manifestações do poder de Deus. Já aprendem como é bom crer e observar, sem vacilar.
+
+Como diz um certo hino:
+
+*“Em Jesus confiar,*
+*Sua lei observar.*
+*Oh, que gozo, que bênção, que paz!*
+*Satisfeito guardar*
+*Tudo quanto ordenar*
+*Alegria perene nos traz”*
+(Salmos e Hinos 439).
+
+Que assim seja.`,
+    });
+    x.avisos.itens = avisos([
+      ["Juniores em ação (I)", "Desde ontem, nossos juniores estão dirigindo seu primeiro congresso. Que bênção ver os não tão pequeninos amando o que fazem nesta igreja. À conselheira Juliana Rodrigues, à diretoria, e a todos os demais, nossos cumprimentos. Prossigam."],
+      ["Juniores em ação (II)", "Hoje, durante o tempo de aula na Escola Dominical, os juniores estarão realizando evangelismo nos arredores da igreja. Quem desejar acompanhá-los, está liberado das aulas."],
+      ["Recessos", "Como fazemos nos finais de ano, a partir do próximo mês, estão suspensas as atividades de sexta-feira e das manhãs de consagração aos domingos. Ano que vem, tudo volta ao normal."],
+      ["Confraternização", "Será na próxima sexta-feira, 19h, durante um jantar em restaurante próximo. Fale com o Pb. Jorge Bonacorso e saiba como participar, o local etc. É imprescindível confirmar a presença."],
+      ["IEC de Brasília · 54 anos", "Você e sua família são nossos convidados! **5 e 6 de dezembro (sábado e domingo, às 19h)**. A pregação nos dois cultos será do Pr. Eleazar Duarte, diretor do Projeto Zero. No sábado, participação do Coral Adorai, da Igreja Presbiteriana Central de Águas Claras. **Venha celebrar conosco!**", "destaque"],
+      ["Escola Dominical – Anotar!", "No próximo domingo, **6/12, não teremos atividades pela manhã**, a fim de que, na noite anterior, todos possam aproveitar melhor o coquetel que será oferecido logo após o primeiro culto de aniversário da igreja. A **Escola Dominical de Verão iniciará no segundo domingo de dezembro, 13/12**, logo após o **café da manhã dos aniversariantes** do último trimestre do ano, que iniciará às 9h.", "destaque"],
+      ["Bazar missionário", "Durante os dois dias de programação de aniversário da igreja, funcionará o nosso Bazar Missionário. A irmã Silvana Silva aguarda as doações. Fale com ela e participe."],
+      ["Motivos de oração", "Por casos médicos: Cíntia Nascimento, cunhada do Pr. Hilário José; Tereza Pereira, mãe da Dca. Ozanilda Santos; Dc. José Alves, internado em clínica de atenção permanente. Por irmãos que talvez você não conheça, mas que carecem da nossa intercessão: Margarida França; Rossana Marins; Tati BS.", "caixa"],
+    ]);
+    x.escala.linhas = linhasEscala([
+      ["Pregador(a) da manhã", "Congresso de Juniores", "Ativid. suspensa"],
+      ["Preg./Dir. Culto Infantil 9h", "Dca. Selma/Dca. Rafaela", "Ativid. suspensa"],
+      ["Pregador(a) da noite", "Congresso de Juniores", "Ativid. suspensa"],
+      ["Dirigente da noite", "Congresso de Juniores", "Pr. Hilário José"],
+      ["Oficial de Plantão", "Pb. José Mauro", "Pr. Eleazar Duarte"],
+      ["Operador de Som", "Mirelly Belo", "Sem. Paulo/Mauro D."],
+      ["Portaria/Recepção", "Congresso de Juniores", "Giovanna Fernandes"],
+    ]);
+    x.escala.porteiros = porteiros(["Andressa Santos", "Mylene Fernandes", "Dca. Ozanilda S.", "Raquel Pessoa", "Sem. Renata Souza", "Silvana Ramos"]);
+    x.semana.linhas = semanaLinhas([
+      ["Preletor/Pregador", "Pr. Hilário José", "Recesso"], ["Dirigente da Oração", "Pr. Aluízio Lourenço", "Recesso"],
+      ["Dirigente do Louvor", "Min. Louvor", "Recesso"], ["Operador de Som/Mult.", "Por escala", "Recesso"],
+    ]);
+    x.agenda.grupos = [
+      { id: id("g"), titulo: "DEZEMBRO", itens: itensAgenda([
+        ["4 (sex)", "19h", "Jantar de Confraternização IECB"], ["5 (sab)", "19h", "Culto de Gratidão a Deus – IECB 54 Anos"],
+        ["6 (dom)", "-", "Recesso da Escola Dominical"], ["6 (dom)", "19h", "Culto e Ceia do Senhor – IECB 54 Anos"],
+        ["13 (dom)", "9h", "Café da Manhã – aniversariantes do trimestre"], ["13 (dom)", "-", "Início da Escola Dominical de Verão"],
+        ["20 (dom)", "9h", "Culto e Ceia do Senhor"], ["20 (dom)", "19h", "Culto de Natal"],
+        ["25 (sex)", "-", "Natal em Família"], ["31 (qui)", "19h", "Culto de Encerramento do Ano"],
+      ]) },
+      { id: id("g"), titulo: "JANEIRO 2027", itens: itensAgenda([["1º (sex)", "-", "Feriado de Ano Novo"], ["3 (dom)", "19h", "Culto e Ceia do Senhor"]]) },
+    ];
+  });
+
   const b22 = semana("2026-11-22", (b, x) => {
     b.versiculo = "…tomai toda a armadura de Deus, para que possais resistir no dia mau e, depois de terdes vencido tudo, permanecer inabaláveis.";
     b.versiculoRef = "Efésios 6.13";
@@ -180,5 +259,5 @@ Num tempo em que tanto se pergunta como somos vistos pelos outros, o exemplo de 
     ];
   });
 
-  return [b22, b15, b08];
+  return [b29, b22, b15, b08];
 }

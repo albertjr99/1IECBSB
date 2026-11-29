@@ -36,9 +36,15 @@ async function semear(l: ResumoBoletim[]): Promise<ResumoBoletim[]> {
     for (const b of novos) {
       feitos.add(b.data);
       const existente = lista.find((x) => x.data === b.data);
-      // só substitui a carga anterior se ninguém a editou depois
+      // só substitui a carga anterior se ninguém a editou depois; um rascunho
+      // (não publicado) dá lugar ao boletim oficial, guardado em "versões anteriores"
       const intocado = existente && existente.atualizadoPor === "Secretaria" && existente.atualizadoEm === existente.publicadoEm;
-      if (existente && !intocado) continue;
+      const rascunho = existente && !existente.publicado;
+      if (existente && !intocado && !rascunho) continue;
+      if (rascunho) {
+        const antes = await ler<Boletim>(chave(existente.id));
+        if (antes) await guardarVersao(antes, "Rascunho antes da carga do boletim oficial");
+      }
       if (existente) b.id = existente.id;
       await gravar(chave(b.id), b);
       lista = [resumir(b), ...lista.filter((x) => x.id !== b.id)];
