@@ -46,7 +46,7 @@ const MODULOS: ItemNav[] = [
   { id: "boletim", rotulo: "Boletim", Icone: Newspaper, descricao: "Boletim dominical no modelo da igreja." },
   { id: "membros", rotulo: "Membros do app", Icone: Smartphone, descricao: "Cadastro, aprovação e acesso ao aplicativo dos membros." },
   { id: "escalas", rotulo: "Ministérios e escalas", Icone: CalendarCheck, descricao: "Ministérios, funções, liderança e escalas de serviço." },
-  { id: "deliberacao", rotulo: "Deliberação", Icone: Gavel, descricao: "Votação Online e Assembleia Online." },
+  { id: "deliberacao", rotulo: "Votação online", Icone: Gavel, descricao: "Votações da igreja pelo celular." },
 ];
 const CRIACAO: ItemNav[] = [
   { id: "agentes", rotulo: "Agentes de IA", Icone: PenTool, breve: true, descricao: "Gratia Ars: artes no padrão visual da igreja (em breve)." },
@@ -98,11 +98,8 @@ function Painel() {
   const [dispositivo, setDispositivo] = useState<Dispositivo>("computador");
   const [previaCheia, setPreviaCheia] = useState(false);
   const [recolhida, setRecolhida] = usePreferencia<"sim" | "nao">("iecb_painel_menu", () => (lerPref("iecb_painel_menu") as "sim" | "nao") ?? "nao");
-  const [tema, setTema] = usePreferencia<"claro" | "escuro">("iecb_painel_tema", () => {
-    const salvo = lerPref("iecb_painel_tema");
-    if (salvo === "claro" || salvo === "escuro") return salvo;
-    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
-  });
+  // o painel abre no modo claro; o escuro só quando a pessoa escolhe
+  const [tema, setTema] = usePreferencia<"claro" | "escuro">("iecb_painel_tema_v2", () => (lerPref("iecb_painel_tema_v2") === "escuro" ? "escuro" : "claro"));
   const [publicando, setPublicando] = useState(false);
   const [dialogo, setDialogo] = useState(false);
   const [resumo, setResumo] = useState("");

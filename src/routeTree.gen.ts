@@ -32,6 +32,7 @@ import { Route as AppHinarioRouteImport } from './routes/app/hinario'
 import { Route as AppMaisRouteImport } from './routes/app/mais'
 import { Route as AppOfertarRouteImport } from './routes/app/ofertar'
 import { Route as AppParticiparRouteImport } from './routes/app/participar'
+import { Route as FichaTokenRouteImport } from './routes/ficha.$token'
 import { Route as VotarTokenRouteImport } from './routes/votar.$token'
 import { Route as SiteBoletimDataRouteImport } from './routes/_site/boletim.$data'
 import { Route as SiteHinarioIndexRouteImport } from './routes/_site/hinario.index'
@@ -163,6 +164,11 @@ const AppParticiparRoute = AppParticiparRouteImport.update({
   path: '/participar',
   getParentRoute: () => AppRoute,
 } as any)
+const FichaTokenRoute = FichaTokenRouteImport.update({
+  id: '/ficha/$token',
+  path: '/ficha/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VotarTokenRoute = VotarTokenRouteImport.update({
   id: '/votar/$token',
   path: '/votar/$token',
@@ -265,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/app/mais': typeof AppMaisRoute
   '/app/ofertar': typeof AppOfertarRoute
   '/app/participar': typeof AppParticiparRoute
+  '/ficha/$token': typeof FichaTokenRoute
   '/votar/$token': typeof VotarTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
@@ -303,6 +310,7 @@ export interface FileRoutesByTo {
   '/app/mais': typeof AppMaisRoute
   '/app/ofertar': typeof AppOfertarRoute
   '/app/participar': typeof AppParticiparRoute
+  '/ficha/$token': typeof FichaTokenRoute
   '/votar/$token': typeof VotarTokenRoute
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -345,6 +353,7 @@ export interface FileRoutesById {
   '/app/mais': typeof AppMaisRoute
   '/app/ofertar': typeof AppOfertarRoute
   '/app/participar': typeof AppParticiparRoute
+  '/ficha/$token': typeof FichaTokenRoute
   '/votar/$token': typeof VotarTokenRoute
   '/_site/': typeof SiteIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -388,6 +397,7 @@ export interface FileRouteTypes {
     | '/app/mais'
     | '/app/ofertar'
     | '/app/participar'
+    | '/ficha/$token'
     | '/votar/$token'
     | '/admin/'
     | '/app/'
@@ -426,6 +436,7 @@ export interface FileRouteTypes {
     | '/app/mais'
     | '/app/ofertar'
     | '/app/participar'
+    | '/ficha/$token'
     | '/votar/$token'
     | '/'
     | '/admin'
@@ -467,6 +478,7 @@ export interface FileRouteTypes {
     | '/app/mais'
     | '/app/ofertar'
     | '/app/participar'
+    | '/ficha/$token'
     | '/votar/$token'
     | '/_site/'
     | '/admin/'
@@ -493,6 +505,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AdminEntrarRoute: typeof AdminEntrarRoute
   ApiMRoute: typeof ApiMRoute
+  FichaTokenRoute: typeof FichaTokenRoute
   VotarTokenRoute: typeof VotarTokenRoute
   AdminIndexRoute: typeof AdminIndexRoute
   ApiCertidaoIdRoute: typeof ApiCertidaoIdRoute
@@ -666,6 +679,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/app/participar'
       preLoaderRoute: typeof AppParticiparRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/ficha/$token': {
+      id: '/ficha/$token'
+      path: '/ficha/$token'
+      fullPath: '/ficha/$token'
+      preLoaderRoute: typeof FichaTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/votar/$token': {
       id: '/votar/$token'
@@ -855,6 +875,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AdminEntrarRoute: AdminEntrarRoute,
   ApiMRoute: ApiMRoute,
+  FichaTokenRoute: FichaTokenRoute,
   VotarTokenRoute: VotarTokenRoute,
   AdminIndexRoute: AdminIndexRoute,
   ApiCertidaoIdRoute: ApiCertidaoIdRoute,

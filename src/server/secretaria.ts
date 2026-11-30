@@ -5,7 +5,7 @@
  * O PDF de cada certidão fica numa chave só dele: a lista nunca carrega arquivos.
  */
 import { apagar, gravar, ler } from "./armazem";
-import { situacaoCertidoes, type Agenda, type Certidao, type Ficha } from "@/lib/secretaria";
+import { situacaoCertidoes, type Agenda, type Certidao, type ConviteFicha, type Ficha } from "@/lib/secretaria";
 
 export const ANO_AGENDA = 2027;
 
@@ -30,3 +30,6 @@ export async function semCertidaoValida(ids: string[], dia: string): Promise<Set
   const certs = await lerCertidoes();
   return new Set(ids.filter((id) => !situacaoCertidoes(certs, id, dia).habilitado));
 }
+
+export async function lerConvites(): Promise<ConviteFicha[]> { return (await ler<ConviteFicha[]>("secretaria:convites")) ?? []; }
+export async function gravarConvites(l: ConviteFicha[]) { await gravar("secretaria:convites", l.slice(-500)); }

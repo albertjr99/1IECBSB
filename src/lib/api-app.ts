@@ -122,7 +122,8 @@ export const appInicio = createServerFn({ method: "GET" }).handler(async () => {
     boletim: ultimo ? { data: ultimo.data, versiculo: ultimo.versiculo ?? "", referencia: ultimo.versiculoRef ?? "", pastoral: pt?.pastoral?.titulo ?? "", autor: pt?.pastoral?.autor ?? "" } : null,
     avisos,
     votacoes,
-    reunioes,
+    // reuniões online saíram do app (fica só a votação); lista vazia para apps antigos
+    reunioes: [] as typeof reunioes,
   };
 });
 
@@ -216,5 +217,5 @@ export const appParticipar = createServerFn({ method: "GET" }).handler(async () 
       return { ...r, aoVivo: salaAberta({ ...r, presencas: [] }), passou: fimR < agora, participei: presencas.some((p) => p.membroId === eu.id), presentes: presencas.length };
     })
     .sort((a, b) => (a.passou === b.passou ? (a.passou ? b.inicio.localeCompare(a.inicio) : a.inicio.localeCompare(b.inicio)) : a.passou ? 1 : -1));
-  return { votacoes, reunioes };
+  return { votacoes, reunioes: [] as typeof reunioes };
 });

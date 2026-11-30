@@ -3,7 +3,7 @@
  * das fichas. Base: membros e congregados (afastados e transferidos à parte).
  */
 import { useMemo } from "react";
-import { Baby, Cake, CalendarClock, FileWarning, IdCard, Smartphone, UserPlus, Users } from "lucide-react";
+import { Baby, Cake, Smartphone, UserPlus, Users } from "lucide-react";
 import {
   ADMISSAO_ROTULO, ESCOLARIDADE_ROTULO, ESTADO_CIVIL_ROTULO, FAIXAS, MESES_CURTOS, OFICIO_ROTULO, VINCULO_ROTULO,
   faixaDe, idade, situacaoCertidoes, type Escolaridade, type EstadoCivil, type Oficio, type TipoAdmissao, type Vinculo,
@@ -64,7 +64,6 @@ export function Visao({ dados, ir }: { dados: Dados; ir: (aba: "pessoas" | "aniv
     };
   }, [dados, hoje, ano]);
 
-  const pendentes = dados.agenda.pedidos.filter((p) => p.situacao === "pendente").length;
   const media = a.idades.length ? Math.round(a.idades.reduce((x, y) => x + y, 0) / a.idades.length) : 0;
   const mediana = a.idades.length ? [...a.idades].sort((x, y) => x - y)[Math.floor(a.idades.length / 2)] : 0;
   const masc = a.base.filter((p) => p.ficha!.sexo === "M").length;
@@ -74,16 +73,6 @@ export function Visao({ dados, ir }: { dados: Dados; ir: (aba: "pessoas" | "aniv
 
   return (
     <div className="grid gap-6">
-      {/* o que pede atenção agora */}
-      {(a.certProblemas > 0 || pendentes > 0 || a.aniversariantesHoje > 0 || a.semFicha > 0) && (
-        <section className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {a.certProblemas > 0 && <Alerta Icone={FileWarning} forte onClick={() => ir("certidoes")} titulo={`${a.certProblemas} ${a.certProblemas === 1 ? "pessoa" : "pessoas"} do Infantil`} texto="com certidão vencida, vencendo ou faltando" />}
-          {pendentes > 0 && <Alerta Icone={CalendarClock} onClick={() => ir("calendario")} titulo={`${pendentes} ${pendentes === 1 ? "pedido de data" : "pedidos de datas"}`} texto={`aguardando aprovação no calendário ${dados.agenda.ano}`} />}
-          {a.aniversariantesHoje > 0 && <Alerta Icone={Cake} onClick={() => ir("aniversariantes")} titulo={`${a.aniversariantesHoje} ${a.aniversariantesHoje === 1 ? "aniversariante" : "aniversariantes"} hoje`} texto="mande os parabéns em um toque" />}
-          {a.semFicha > 0 && <Alerta Icone={IdCard} onClick={() => ir("pessoas")} titulo={`${a.semFicha} ${a.semFicha === 1 ? "pessoa" : "pessoas"} sem ficha`} texto="usam o app, mas a ficha ainda não foi preenchida" />}
-        </section>
-      )}
-
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicador Icone={Users} rotulo="Membros e congregados" valor={a.base.length} detalhe={<>{a.vinc.get("membro") ?? 0} membros · {a.vinc.get("congregado") ?? 0} congregados</>} />
         <Indicador Icone={Cake} rotulo="Idade média" valor={`${media} anos`} detalhe={<>Metade tem até {mediana} anos</>} />
@@ -154,17 +143,5 @@ export function Visao({ dados, ir }: { dados: Dados; ir: (aba: "pessoas" | "aniv
       </div>
       <p className="text-[12px] text-p-suave">Base dos gráficos: {a.base.length} membros e congregados com ficha. Afastados, transferidos e quem ainda não tem ficha ficam de fora.</p>
     </div>
-  );
-}
-
-function Alerta({ Icone, titulo, texto, onClick, forte }: { Icone: React.ComponentType<{ size?: number; className?: string }>; titulo: string; texto: string; onClick: () => void; forte?: boolean }) {
-  return (
-    <button onClick={onClick} className="ef-peca group flex items-center gap-3 px-4 py-3 text-left transition hover:-translate-y-px">
-      <span className={forte ? "grid size-9 shrink-0 place-items-center bg-destaque text-white" : "grid size-9 shrink-0 place-items-center bg-p-realce text-p-acento"}><Icone size={17} /></span>
-      <span className="min-w-0">
-        <span className="block text-[14px] font-bold text-p-texto">{titulo}</span>
-        <span className="block text-[12.5px] text-p-suave">{texto}</span>
-      </span>
-    </button>
   );
 }

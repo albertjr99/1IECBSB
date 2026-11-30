@@ -1,16 +1,15 @@
-/** Início: saudação, o que é para hoje, votações, reuniões, versículo e avisos. */
+/** Início: saudação, o que é para hoje, votações, versículo e avisos. */
 import { router, useFocusEffect } from "expo-router";
-import { BookOpen, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Video, Vote } from "lucide-react-native";
+import { BookOpen, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Vote } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Avatar, Cartao, Marcado, Sobre, T, Tela, Titulo } from "@/componentes/ui";
 import { chamar } from "@/lib/api";
 import { gravarCache, lerCache } from "@/lib/cache";
-import { entrarNaSala } from "@/lib/participar";
 import { useMembro } from "@/lib/sessao";
 import { AZUL, F, NOITE, useTema } from "@/lib/tema";
 import type { Inicio } from "@/lib/tipos";
-import { dataBR, hojeBrasilia, primeiroNome, quando, salaAberta, saudacao } from "@/lib/util";
+import { dataBR, hojeBrasilia, primeiroNome, quando, saudacao } from "@/lib/util";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const LIVROS = (require("../../dados/indice-biblia.json") as { livros: { id: string; nome: string }[] }).livros;
@@ -35,11 +34,6 @@ export default function TelaInicio() {
   const aniversario = !!membro.nascimento && membro.nascimento.slice(5) === hojeBrasilia().slice(5);
   const abertas = d?.votacoes.filter((v) => v.situacao === "em_andamento" && !v.votou) ?? [];
 
-  const entrarReuniao = async (id: string) => {
-    try {
-      await entrarNaSala(id);
-    } catch (e) { Alert.alert("Reunião", e instanceof Error ? e.message : "Não foi possível entrar."); }
-  };
 
   return (
     <Tela atualizar={() => carregar(true)} atualizando={atualizando}>
@@ -77,24 +71,6 @@ export default function TelaInicio() {
         </Cartao>
       ))}
 
-      {d?.reunioes.map((r) => {
-        const aberta = salaAberta(r);
-        return (
-          <Cartao key={r.id} filete style={{ padding: 18, gap: 8 }}>
-            <Sobre>{aberta ? "Reunião acontecendo" : "Reunião online"}</Sobre>
-            <T s={17} f={F.negrito}>{r.titulo}</T>
-            <T s={13.5} cor={c.suave}>{quando(r.inicio)}</T>
-            {r.descricao ? <T s={14}>{r.descricao}</T> : null}
-            <Pressable
-              onPress={() => (aberta ? entrarReuniao(r.id) : Alert.alert("Reunião online", "A sala abre 15 minutos antes do início."))}
-              style={{ marginTop: 6, height: 46, backgroundColor: aberta ? AZUL : c.realce, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}
-            >
-              <Video color={aberta ? "#fff" : c.suave} size={18} />
-              <T s={12.5} f={F.negrito} cor={aberta ? "#fff" : c.suave} style={{ letterSpacing: 1.4, textTransform: "uppercase" }}>{aberta ? "Entrar na sala" : "Abre 15 min antes"}</T>
-            </Pressable>
-          </Cartao>
-        );
-      })}
 
       {d?.boletim?.versiculo ? (
         <Pressable onPress={() => router.push(`/boletim/${d.boletim!.data}`)} style={{ backgroundColor: c.escuro ? NOITE : AZUL, padding: 22, gap: 12 }}>

@@ -1,0 +1,120 @@
+/**
+ * Secretaria → Início: o dia da secretaria em uma tela. Saudação, o que pede
+ * atenção hoje (com um botão para resolver cada coisa) e atalhos grandes.
+ */
+import type { ComponentType } from "react";
+import { ArrowRight, BarChart3, CalendarClock, Cake, CheckCircle2, FileWarning, Inbox, Link2, ShieldCheck, Sparkles, UserPlus, Users } from "lucide-react";
+import { MESES, idade, situacaoCertidoes } from "@/lib/secretaria";
+import { primeiroNome } from "@/lib/membros";
+import { cn } from "@/lib/utils";
+import { Avatar } from "../Avatar";
+import { fotoUrl, type Dados } from "./comum";
+
+export type Aba = "inicio" | "pessoas" | "aniversariantes" | "certidoes" | "calendario" | "numeros";
+type Icone = ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
+
+const SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+
+export function Inicio({ dados, ir, novaFicha, novoLink, abrirPessoa }: { dados: Dados; ir: (a: Aba) => void; novaFicha: () => void; novoLink: () => void; abrirPessoa: (id: string) => void }) {
+  const hoje = dados.hoje;
+  const h = new Date().getHours();
+  const saudacao = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  const dia = `${SEMANA[new Date(`${hoje}T12:00:00Z`).getUTCDay()]}, ${Number(hoje.slice(8, 10))} de ${MESES[Number(hoje.slice(5, 7)) - 1]}`;
+  const ativos = dados.pessoas.filter((p) => !p.ficha || p.ficha.vinculo === "membro" || p.ficha.vinculo === "congregado");
+  const aniversariantes = ativos.filter((p) => p.nascimento.slice(5, 10) === hoje.slice(5, 10));
+  const parabenizados = aniversariantes.filter((p) => p.ficha?.parabens?.[hoje.slice(0, 4)]).length;
+  const recebidas = dados.pessoas.filter((p) => p.ficha?.recebidaPeloLink && !p.ficha.vistaEm);
+  const infantil = [...new Set(dados.ministerios.filter((m) => m.exige).flatMap((m) => m.membros.map((x) => x.membroId)))];
+  const certVencidas = infantil.filter((id) => !situacaoCertidoes(dados.certidoes, id, hoje).habilitado).length;
+  const certVencendo = infantil.filter((id) => situacaoCertidoes(dados.certidoes, id, hoje).geral === "vencendo").length;
+  const pedidos = dados.agenda.pedidos.filter((p) => p.situacao === "pendente").length;
+  const semFicha = dados.pessoas.filter((p) => !p.ficha && p.situacaoApp === "ativo").length;
+
+  const tarefas: { Icone: Icone; titulo: string; texto: string; acao: string; ir: () => void; urgente?: boolean; feito?: boolean }[] = [
+    ...(recebidas.length ? [{ Icone: Inbox, titulo: `${recebidas.length} ${recebidas.length === 1 ? "ficha chegou" : "fichas chegaram"} pelo link`, texto: "Confira e complete o que só a secretaria sabe (vínculo, admissão).", acao: "Conferir", ir: () => abrirPessoa(recebidas[0]!.id) }] : []),
+    ...(aniversariantes.length ? [{ Icone: Cake, titulo: `${aniversariantes.length} ${aniversariantes.length === 1 ? "aniversariante" : "aniversariantes"} hoje`, texto: parabenizados === aniversariantes.length ? "Todos já receberam os parabéns." : "Mande os parabéns pelo WhatsApp em um toque.", acao: "Parabenizar", ir: () => ir("aniversariantes"), feito: parabenizados === aniversariantes.length }] : []),
+    ...(certVencidas ? [{ Icone: FileWarning, titulo: `${certVencidas} ${certVencidas === 1 ? "pessoa do Infantil está impedida" : "pessoas do Infantil estão impedidas"}`, texto: "Certidão vencida ou faltando: não podem ser escaladas.", acao: "Ver quem", ir: () => ir("certidoes"), urgente: true }] : []),
+    ...(certVencendo ? [{ Icone: ShieldCheck, titulo: `${certVencendo} ${certVencendo === 1 ? "certidão vence" : "certidões vencem"} nos próximos dias`, texto: "Já pode pedir a nova.", acao: "Ver", ir: () => ir("certidoes") }] : []),
+    ...(pedidos ? [{ Icone: CalendarClock, titulo: `${pedidos} ${pedidos === 1 ? "pedido de data" : "pedidos de datas"} para ${dados.agenda.ano}`, texto: "Os líderes aguardam a resposta da pastoral.", acao: "Responder", ir: () => ir("calendario") }] : []),
+    ...(semFicha ? [{ Icone: Users, titulo: `${semFicha} ${semFicha === 1 ? "pessoa usa" : "pessoas usam"} o app sem ficha`, texto: "Mande o link para cada uma preencher a própria ficha.", acao: "Ver quem", ir: () => ir("pessoas") }] : []),
+  ];
+  const pendentes = tarefas.filter((t) => !t.feito).length;
+
+  return (
+    <div className="grid gap-7">
+      {/* boas-vindas */}
+      <section className="relative overflow-hidden bg-marca px-7 py-7 text-white sm:px-9">
+        <img src="/marca/grafismo-monte-transparente-branco.svg" alt="" className="pointer-events-none absolute -bottom-28 -right-20 w-[560px] opacity-[0.09]" />
+        <p className="relative text-[13px] font-semibold text-white/70 first-letter:uppercase">{dia}</p>
+        <h2 className="relative mt-1 text-[28px] font-bold leading-tight sm:text-[32px]">{saudacao}, {primeiroNome(dados.eu.nome)}!</h2>
+        <p className="relative mt-1.5 max-w-[60ch] text-[16px] text-white/85">
+          {pendentes === 0 ? "Tudo em dia por aqui. Que tal conferir os números da igreja?" : `Hoje há ${pendentes} ${pendentes === 1 ? "coisa" : "coisas"} esperando por você. É só seguir a lista abaixo.`}
+        </p>
+        <div className="relative mt-5 flex flex-wrap gap-2">
+          <button onClick={novaFicha} className="ef-btn ef-btn-branco !h-12 !px-5"><UserPlus size={17} /> Cadastrar pessoa</button>
+          <button onClick={novoLink} className="ef-btn ef-btn-vidro !h-12 !px-5"><Link2 size={17} /> Enviar ficha por link</button>
+        </div>
+      </section>
+
+      {/* para hoje */}
+      <section className="grid gap-3">
+        <h3 className="flex items-center gap-2 text-[18px] font-bold text-p-texto"><Sparkles size={18} className="text-p-acento" /> Para fazer hoje</h3>
+        {tarefas.length === 0 ? (
+          <div className="ef-peca flex items-center gap-4 px-6 py-5"><CheckCircle2 size={28} className="shrink-0 text-emerald-600" /><p className="text-[15.5px] text-p-texto-2">Nada pendente. Bom trabalho!</p></div>
+        ) : (
+          <ul className="grid gap-2.5 lg:grid-cols-2">
+            {tarefas.map((t) => (
+              <li key={t.titulo}>
+                <button onClick={t.ir} className={cn("ef-peca group flex w-full items-center gap-4 px-5 py-4 text-left transition hover:-translate-y-0.5", t.feito && "opacity-70")}>
+                  <span className={cn("grid size-12 shrink-0 place-items-center", t.urgente ? "bg-destaque text-white" : t.feito ? "bg-emerald-50 text-emerald-700" : "bg-p-realce text-p-acento")}>{t.feito ? <CheckCircle2 size={22} /> : <t.Icone size={22} />}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-bold leading-snug text-p-texto">{t.titulo}</span>
+                    <span className="block text-[13.5px] text-p-suave">{t.texto}</span>
+                  </span>
+                  <span className="hidden shrink-0 items-center gap-1 text-[12px] font-bold uppercase tracking-[0.12em] text-p-acento sm:inline-flex">{t.acao} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* aniversariantes de hoje, com rosto */}
+      {aniversariantes.length > 0 && (
+        <section className="grid gap-3">
+          <h3 className="flex items-center gap-2 text-[18px] font-bold text-p-texto"><Cake size={18} className="text-p-acento" /> Fazem aniversário hoje</h3>
+          <div className="flex flex-wrap gap-3">
+            {aniversariantes.map((p) => (
+              <button key={p.id} onClick={() => ir("aniversariantes")} className="ef-peca flex items-center gap-3 px-4 py-3 text-left hover:-translate-y-0.5 transition">
+                <Avatar nome={p.nome} foto={fotoUrl(p)} tamanho={44} />
+                <span><span className="block text-[15px] font-bold text-p-texto">{p.nome.split(" ").slice(0, 2).join(" ")}</span><span className="block text-[13px] text-p-suave">{idade(p.nascimento, hoje)} anos</span></span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* atalhos */}
+      <section className="grid gap-3">
+        <h3 className="text-[18px] font-bold text-p-texto">O que você quer fazer?</h3>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <Atalho Icone={Users} titulo="Ver as pessoas" texto={`${dados.pessoas.length} cadastros: procurar, abrir a ficha, imprimir.`} onClick={() => ir("pessoas")} />
+          <Atalho Icone={Cake} titulo="Aniversariantes" texto="Do mês, com parabéns por WhatsApp e e-mail." onClick={() => ir("aniversariantes")} />
+          <Atalho Icone={ShieldCheck} titulo="Certidões do Infantil" texto="Quem está em dia e quem precisa trazer a nova." onClick={() => ir("certidoes")} />
+          <Atalho Icone={CalendarClock} titulo={`Calendário ${dados.agenda.ano}`} texto="Datas do pastor e pedidos dos departamentos." onClick={() => ir("calendario")} />
+          <Atalho Icone={BarChart3} titulo="Números da igreja" texto="Idades, homens e mulheres, bairros e mais." onClick={() => ir("numeros")} />
+          <Atalho Icone={Link2} titulo="Ficha por link" texto="A própria pessoa preenche, com senha." onClick={novoLink} />
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Atalho({ Icone, titulo, texto, onClick }: { Icone: Icone; titulo: string; texto: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="ef-peca group flex items-start gap-4 p-5 text-left transition hover:-translate-y-0.5 hover:border-p-acento/40">
+      <span className="grid size-12 shrink-0 place-items-center bg-p-realce text-p-acento transition-colors group-hover:bg-p-acento group-hover:text-white"><Icone size={22} strokeWidth={1.8} /></span>
+      <span><span className="block text-[16px] font-bold text-p-texto">{titulo}</span><span className="mt-0.5 block text-[13.5px] leading-snug text-p-suave">{texto}</span></span>
+    </button>
+  );
+}

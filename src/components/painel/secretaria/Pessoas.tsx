@@ -2,37 +2,38 @@
  * Secretaria → Pessoas: lista com busca e filtros, ficha completa (no modelo
  * "Cadastro de Membros e Congregados"), edição, impressão e exportação.
  */
-import { useMemo, useState, type ReactNode } from "react";
-import { ArrowDownUp, Download, IdCard, Pencil, Plus, Printer, Search, Smartphone, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowDownUp, Camera, ChevronRight, Download, IdCard, Inbox, Link2, Pencil, Plus, Printer, Search, SlidersHorizontal, Smartphone, X } from "lucide-react";
 import { toast } from "sonner";
-import { secSalvarFicha, type FichaEntrada } from "@/lib/api-secretaria";
+import { secFichaVista, secSalvarFicha, type FichaEntrada } from "@/lib/api-secretaria";
 import {
   ADMISSAO_ROTULO, ESCOLARIDADE_ROTULO, ESTADO_CIVIL_ROTULO, FAIXAS, INTERESSES, OFICIO_ROTULO, SEXO_ROTULO, UFS, VINCULO_ROTULO,
   faixaDe, idade, type Escolaridade, type EstadoCivil, type Ficha, type Oficio, type Sexo, type TipoAdmissao, type Vinculo,
 } from "@/lib/secretaria";
 import { formatarCelular } from "@/lib/membros";
 import { cn } from "@/lib/utils";
-import { Avatar } from "../Avatar";
+import { Avatar, fotoQuadrada } from "../Avatar";
 import { Camada } from "../Camada";
 import { dataCurta, fotoUrl, Vazio, type Dados, type Pessoa } from "./comum";
 
 type Ordem = "nome" | "idade" | "ficha" | "admissao";
 
-export function Pessoas({ dados, aoMudar, abrirId, aoAbrir }: { dados: Dados; aoMudar: () => void; abrirId: string | null; aoAbrir: (id: string | null) => void }) {
+export function Pessoas({ dados, aoAbrir, aoNova, aoLink }: { dados: Dados; aoAbrir: (id: string) => void; aoNova: () => void; aoLink: () => void }) {
   const [q, setQ] = useState("");
-  const [vinc, setVinc] = useState<Vinculo | "" | "sem">("");
+  const [vinc, setVinc] = useState<Vinculo | "" | "sem" | "novas">("");
   const [sexo, setSexo] = useState<Sexo | "">("");
   const [faixa, setFaixa] = useState("");
   const [ordem, setOrdem] = useState<Ordem>("nome");
-  const [editando, setEditando] = useState<Pessoa | "nova" | null>(null);
+  const [mais, setMais] = useState(false);
   const hoje = dados.hoje;
 
-  const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const novas = dados.pessoas.filter((p) => p.ficha?.recebidaPeloLink && !p.ficha.vistaEm);
   const lista = useMemo(() => {
     const t = norm(q.trim());
     return dados.pessoas
       .filter((p) => !t || norm(`${p.nome} ${p.celular} ${p.email} ${p.ficha?.endereco.bairro ?? ""} ${p.ficha?.profissao ?? ""} ${p.ficha?.numero ?? ""}`).includes(t))
-      .filter((p) => (vinc === "sem" ? !p.ficha : !vinc || p.ficha?.vinculo === vinc))
+      .filter((p) => (vinc === "sem" ? !p.ficha : vinc === "novas" ? p.ficha?.recebidaPeloLink && !p.ficha.vistaEm : !vinc || p.ficha?.vinculo === vinc))
       .filter((p) => !sexo || p.ficha?.sexo === sexo)
       .filter((p) => !faixa || faixaDe(idade(p.nascimento, hoje)) === faixa)
       .sort((a, b) => {
@@ -43,8 +44,6 @@ export function Pessoas({ dados, aoMudar, abrirId, aoAbrir }: { dados: Dados; ao
       });
   }, [dados.pessoas, q, vinc, sexo, faixa, ordem, hoje]);
 
-  const aberta = abrirId ? dados.pessoas.find((p) => p.id === abrirId) : undefined;
-
   const exportar = () => {
     const cab = ["Ficha", "Nome", "Vínculo", "Sexo", "Nascimento", "Idade", "Celular", "E-mail", "Bairro", "Cidade", "UF", "Estado civil", "Profissão", "Admissão", "Forma de admissão", "Ofício"];
     const linhas = lista.map((p) => [
@@ -53,73 +52,77 @@ export function Pessoas({ dados, aoMudar, abrirId, aoAbrir }: { dados: Dados; ao
       p.ficha?.profissao ?? "", dataCurta(p.ficha?.admissao?.data), p.ficha?.admissao ? ADMISSAO_ROTULO[p.ficha.admissao.tipo] : "", p.ficha ? OFICIO_ROTULO[p.ficha.oficio] : "",
     ]);
     const csv = [cab, ...linhas].map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
-    const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url; a.download = `membros-1iecb-${hoje}.csv`; a.click();
     URL.revokeObjectURL(url);
     toast.success(`${lista.length} pessoas exportadas. Abre no Excel e no Google Planilhas.`);
   };
 
+  const chip = (ativo: boolean) => cn("inline-flex h-10 items-center gap-1.5 border px-3.5 text-[13.5px] font-semibold transition-colors", ativo ? "border-p-acento bg-p-acento text-white" : "border-p-borda-forte bg-p-superficie text-p-texto-2 hover:border-p-acento hover:text-p-acento");
   const filtro = "ef-campo !h-10 !w-auto !text-[13.5px]";
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="relative w-full lg:w-auto lg:min-w-[340px] lg:flex-1">
-          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-p-suave" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, telefone, bairro, profissão ou nº da ficha" className="ef-campo !h-10 !pl-9 !text-[14px]" />
+    <div className="grid gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="relative min-w-[280px] flex-1">
+          <Search size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-p-suave" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procure pelo nome, telefone ou bairro…" className="ef-campo !h-14 !pl-12 !text-[17px]" />
         </label>
-        <select value={vinc} onChange={(e) => setVinc(e.target.value as Vinculo | "")} className={filtro} aria-label="Vínculo">
-          <option value="">Todos os vínculos</option>
-          {(Object.keys(VINCULO_ROTULO) as Vinculo[]).map((k) => <option key={k} value={k}>{VINCULO_ROTULO[k]}s</option>)}
-          <option value="sem">Sem ficha</option>
-        </select>
-        <select value={sexo} onChange={(e) => setSexo(e.target.value as Sexo | "")} className={filtro} aria-label="Sexo"><option value="">Ambos os sexos</option><option value="M">Masculino</option><option value="F">Feminino</option></select>
-        <select value={faixa} onChange={(e) => setFaixa(e.target.value)} className={filtro} aria-label="Faixa etária"><option value="">Todas as idades</option>{FAIXAS.map((f) => <option key={f.rotulo} value={f.rotulo}>{f.rotulo} anos</option>)}</select>
-        <label className="relative">
-          <ArrowDownUp size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-p-suave" />
-          <select value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className={cn(filtro, "!pl-8")} aria-label="Ordenar"><option value="nome">Nome</option><option value="idade">Mais velhos</option><option value="ficha">Nº da ficha</option><option value="admissao">Admissão mais recente</option></select>
-        </label>
-        <button onClick={exportar} className="ef-btn ef-btn-sec !h-10" title="Baixar a lista filtrada (CSV)"><Download size={15} /> Exportar</button>
-        <button onClick={() => setEditando("nova")} className="ef-btn ef-btn-pri !h-10"><Plus size={15} /> Nova ficha</button>
+        <div className="flex gap-2">
+          <button onClick={aoLink} className="ef-btn ef-btn-sec !h-14 !px-5"><Link2 size={17} /> Ficha por link</button>
+          <button onClick={aoNova} className="ef-btn ef-btn-pri !h-14 !px-5"><Plus size={17} /> Cadastrar pessoa</button>
+        </div>
       </div>
 
-      <p className="text-[12.5px] text-p-suave">{lista.length} de {dados.pessoas.length} pessoas</p>
+      {novas.length > 0 && (
+        <button onClick={() => setVinc(vinc === "novas" ? "" : "novas")} className="flex items-center gap-3 border-l-[3px] border-l-p-acento bg-p-realce px-5 py-3.5 text-left">
+          <Inbox size={20} className="shrink-0 text-p-acento" />
+          <span className="flex-1 text-[15px] text-p-texto"><strong>{novas.length} {novas.length === 1 ? "ficha nova chegou" : "fichas novas chegaram"} pelo link.</strong> {vinc === "novas" ? "Mostrando só elas." : "Toque para ver."}</span>
+        </button>
+      )}
 
-      {lista.length === 0 ? <Vazio>Ninguém com esses filtros.</Vazio> : (
-        <div className="ef-peca overflow-x-auto">
-          <table className="w-full min-w-[760px] text-[13.5px]">
-            <thead>
-              <tr className="border-b border-p-borda text-left text-[11px] font-bold uppercase tracking-[0.1em] text-p-suave">
-                <th className="w-14 py-2.5 pl-4">Nº</th><th className="py-2.5">Nome</th><th className="py-2.5">Vínculo</th><th className="py-2.5 text-right">Idade</th><th className="py-2.5 pl-6">Celular</th><th className="py-2.5">Bairro</th><th className="py-2.5 pr-4 text-right">App</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.map((p) => (
-                <tr key={p.id} onClick={() => aoAbrir(p.id)} className="cursor-pointer border-b border-p-borda/70 transition-colors last:border-0 hover:bg-p-hover">
-                  <td className="ef-num py-2 pl-4 text-p-suave">{p.ficha?.numero ?? "—"}</td>
-                  <td className="py-2">
-                    <span className="flex items-center gap-2.5">
-                      <Avatar nome={p.nome} foto={fotoUrl(p)} tamanho={30} />
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold text-p-texto">{p.nome}</span>
-                        {p.ficha?.oficio && p.ficha.oficio !== "membro" && <span className="block text-[11.5px] text-p-suave">{OFICIO_ROTULO[p.ficha.oficio]}</span>}
-                      </span>
-                    </span>
-                  </td>
-                  <td className="py-2">{p.ficha ? <span className={cn("text-[12.5px] font-semibold", p.ficha.vinculo === "membro" ? "text-p-acento" : "text-p-texto-2")}>{VINCULO_ROTULO[p.ficha.vinculo]}</span> : <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-amber-700"><IdCard size={13} /> Sem ficha</span>}</td>
-                  <td className="ef-num py-2 text-right text-p-texto-2">{idade(p.nascimento, hoje) ?? "—"}</td>
-                  <td className="ef-num py-2 pl-6 text-p-texto-2">{p.celular ? formatarCelular(p.celular) : "—"}</td>
-                  <td className="py-2 text-p-texto-2">{p.ficha?.endereco.bairro ?? "—"}</td>
-                  <td className="py-2 pr-4 text-right">{p.usaApp ? <Smartphone size={15} className="ml-auto text-p-acento" aria-label="Usa o app" /> : <span className="text-[11.5px] text-p-suave">—</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="flex flex-wrap items-center gap-2">
+        {([["", "Todos"], ["membro", "Membros"], ["congregado", "Congregados"], ["sem", "Sem ficha"], ["afastado", "Afastados"]] as const).map(([k, r]) => (
+          <button key={k} onClick={() => setVinc(k)} className={chip(vinc === k)}>{r}</button>
+        ))}
+        <button onClick={() => setMais((v) => !v)} className={cn(chip(mais || !!sexo || !!faixa), "ml-auto")}><SlidersHorizontal size={15} /> Mais filtros</button>
+        <button onClick={exportar} className={chip(false)} title="Baixar a lista (abre no Excel)"><Download size={15} /> Baixar lista</button>
+      </div>
+      {mais && (
+        <div className="flex flex-wrap items-center gap-2 bg-p-sutil px-4 py-3">
+          <select value={sexo} onChange={(e) => setSexo(e.target.value as Sexo | "")} className={filtro} aria-label="Sexo"><option value="">Homens e mulheres</option><option value="M">Só homens</option><option value="F">Só mulheres</option></select>
+          <select value={faixa} onChange={(e) => setFaixa(e.target.value)} className={filtro} aria-label="Faixa etária"><option value="">Todas as idades</option>{FAIXAS.map((f) => <option key={f.rotulo} value={f.rotulo}>{f.rotulo} anos</option>)}</select>
+          <label className="relative">
+            <ArrowDownUp size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-p-suave" />
+            <select value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className={cn(filtro, "!pl-8")} aria-label="Ordenar"><option value="nome">Ordem alfabética</option><option value="idade">Mais velhos primeiro</option><option value="ficha">Pelo nº da ficha</option><option value="admissao">Chegaram por último</option></select>
+          </label>
+          {(sexo || faixa) && <button onClick={() => { setSexo(""); setFaixa(""); }} className="ef-btn ef-btn-fantasma !h-9">Limpar</button>}
         </div>
       )}
 
-      {aberta && !editando && <FichaVista p={aberta} dados={dados} aoFechar={() => aoAbrir(null)} aoEditar={() => setEditando(aberta)} />}
-      {editando && <FichaForm p={editando === "nova" ? undefined : editando} aoFechar={() => setEditando(null)} aoSalvar={(id) => { setEditando(null); aoMudar(); aoAbrir(id); }} />}
+      <p className="text-[13px] text-p-suave">{lista.length === dados.pessoas.length ? `${lista.length} pessoas` : `${lista.length} de ${dados.pessoas.length} pessoas`}</p>
+
+      {lista.length === 0 ? <Vazio>Ninguém encontrado. Tente outro nome ou tire os filtros.</Vazio> : (
+        <ul className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
+          {lista.map((p) => {
+            const nova = p.ficha?.recebidaPeloLink && !p.ficha.vistaEm;
+            return (
+              <li key={p.id}>
+                <button onClick={() => aoAbrir(p.id)} className={cn("ef-peca group flex w-full items-center gap-3.5 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:border-p-acento/40", nova && "!border-p-acento")}>
+                  <Avatar nome={p.nome} foto={fotoUrl(p)} tamanho={48} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5 truncate text-[15.5px] font-bold text-p-texto">{p.nome}{p.usaApp && <Smartphone size={13} className="shrink-0 text-p-suave" aria-label="Usa o app" />}</span>
+                    <span className="block truncate text-[13px] text-p-suave">
+                      {p.ficha ? VINCULO_ROTULO[p.ficha.vinculo] : "Sem ficha"}{idade(p.nascimento, hoje) !== null ? ` · ${idade(p.nascimento, hoje)} anos` : ""}{p.ficha?.endereco.bairro ? ` · ${p.ficha.endereco.bairro}` : ""}
+                    </span>
+                  </span>
+                  {nova ? <span className="shrink-0 bg-p-acento px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Nova</span> : !p.ficha ? <IdCard size={18} className="shrink-0 text-amber-600" aria-label="Sem ficha" /> : <ChevronRight size={18} className="shrink-0 text-p-suave transition-transform group-hover:translate-x-0.5" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
@@ -143,8 +146,10 @@ function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
-function FichaVista({ p, dados, aoFechar, aoEditar }: { p: Pessoa; dados: Dados; aoFechar: () => void; aoEditar: () => void }) {
+export function FichaVista({ p, dados, aoFechar, aoEditar, aoLink, aoMudar }: { p: Pessoa; dados: Dados; aoFechar: () => void; aoEditar: () => void; aoLink: () => void; aoMudar: () => void }) {
   const f = p.ficha;
+  const nova = Boolean(f?.recebidaPeloLink && !f.vistaEm);
+  useEffect(() => { if (nova) secFichaVista({ data: { membroId: p.id } }).then(aoMudar).catch(() => {}); }, [nova, p.id, aoMudar]);
   const hoje = dados.hoje;
   const ministerios = dados.ministerios.filter((m) => m.membros.some((x) => x.membroId === p.id));
   return (
@@ -164,10 +169,12 @@ function FichaVista({ p, dados, aoFechar, aoEditar }: { p: Pessoa; dados: Dados;
           </header>
           <div className="flex flex-wrap gap-2 border-b border-p-borda px-6 py-3">
             <button onClick={aoEditar} className="ef-btn ef-btn-pri !h-9"><Pencil size={14} /> {f ? "Editar ficha" : "Preencher ficha"}</button>
+            <button onClick={aoLink} className="ef-btn ef-btn-sec !h-9" title="A própria pessoa confere e atualiza a ficha"><Link2 size={14} /> Mandar link</button>
             {f && <button onClick={() => imprimirFicha(p, f)} className="ef-btn ef-btn-sec !h-9"><Printer size={14} /> Imprimir</button>}
           </div>
           <div className="grid flex-1 content-start gap-5 overflow-y-auto px-6 py-5">
-            {!f && <Vazio>Esta pessoa usa o aplicativo, mas a ficha de cadastro ainda não foi preenchida.</Vazio>}
+            {!f && <Vazio>A ficha ainda não foi preenchida. Preencha você mesma ou use “Mandar link” para a pessoa preencher.</Vazio>}
+            {f?.recebidaPeloLink && <p className="flex items-center gap-2 bg-p-realce px-3 py-2.5 text-[13.5px] text-p-texto-2"><Inbox size={16} className="shrink-0 text-p-acento" /> A própria pessoa preencheu pelo link em {dataCurta(f.recebidaPeloLink)}. Confira o vínculo e a admissão em “Editar ficha”.</p>}
             <Bloco titulo="Identificação">
               <Linha r="Nascimento" v={`${dataCurta(p.nascimento)}${idade(p.nascimento, hoje) !== null ? ` (${idade(p.nascimento, hoje)} anos)` : ""}`} />
               <Linha r="Sexo" v={f && SEXO_ROTULO[f.sexo]} />
@@ -279,15 +286,18 @@ function inicial(p?: Pessoa): Form {
   };
 }
 
-function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () => void; aoSalvar: (id: string) => void }) {
+export function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () => void; aoSalvar: (id: string) => void }) {
   const [form, setForm] = useState<Form>(() => inicial(p));
+  // foto: undefined = não mexeu; null = tirou; texto = nova
+  const [foto, setFoto] = useState<string | null | undefined>(undefined);
+  const entradaFoto = useRef<HTMLInputElement>(null);
   const [salvando, setSalvando] = useState(false);
   const m = (fn: (x: Form) => void) => setForm((a) => { const c = structuredClone(a); fn(c); return c; });
   const f = form.ficha;
   const salvar = async () => {
     setSalvando(true);
     try {
-      const r = await secSalvarFicha({ data: form });
+      const r = await secSalvarFicha({ data: { ...form, ...(foto !== undefined ? { foto } : {}) } });
       toast.success(`Ficha nº ${r.numero} salva.`);
       aoSalvar(r.membroId);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Erro ao salvar"); } finally { setSalvando(false); }
@@ -318,6 +328,20 @@ function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () => void
           </header>
           {/* o formulário usa render direto (sem componentes internos) para os campos não perderem o foco */}
           <div className="grid flex-1 content-start gap-5 overflow-y-auto px-6 py-5">
+            <div className="flex items-center gap-4">
+              <button type="button" onClick={() => entradaFoto.current?.click()} className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-full border-2 border-dashed border-p-acento/40 bg-p-realce text-p-acento" aria-label="Escolher foto">
+                {foto ? <img src={foto} alt="" className="size-full object-cover" /> : foto === undefined && p && fotoUrl(p) ? <img src={fotoUrl(p)} alt="" className="size-full object-cover" /> : <Camera size={24} />}
+              </button>
+              <div className="grid gap-1">
+                <p className="text-[15px] font-bold text-p-texto">Foto <span className="font-normal text-p-suave">(opcional)</span></p>
+                <p className="text-[13px] text-p-suave">É a mesma foto do aplicativo: trocar aqui troca lá também.</p>
+                <div className="flex gap-3 text-[13px] font-bold">
+                  <button type="button" onClick={() => entradaFoto.current?.click()} className="text-p-acento underline underline-offset-2">Escolher foto</button>
+                  {(foto || (foto === undefined && p?.foto)) && <button type="button" onClick={() => setFoto(null)} className="text-p-suave">Tirar a foto</button>}
+                </div>
+              </div>
+              <input ref={entradaFoto} type="file" accept="image/*" className="hidden" onChange={async (e) => { const a = e.target.files?.[0]; if (a) setFoto(await fotoQuadrada(a, 480)); }} />
+            </div>
             {Secao({ t: "Identificação", children: <>
               {C({ r: "Nome completo", largo: 2, children: txt(form.basico.nome, (v) => m((x) => { x.basico.nome = v; })) })}
               {C({ r: "Situação", children: <select value={f.vinculo} onChange={(e) => m((x) => { x.ficha.vinculo = e.target.value as Vinculo; })} className={campo}>{(Object.keys(VINCULO_ROTULO) as Vinculo[]).map((k) => <option key={k} value={k}>{VINCULO_ROTULO[k]}</option>)}</select> })}

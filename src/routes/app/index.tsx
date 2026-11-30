@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { BookOpen, CalendarDays, ChevronRight, Clock, Gift, Newspaper, Video, Vote } from "lucide-react";
+import { BookOpen, CalendarDays, ChevronRight, Clock, Gift, Newspaper, Vote } from "lucide-react";
 import { toast } from "sonner";
-import { appEntrarReuniao, appInicio } from "@/lib/api-app";
+import { appInicio } from "@/lib/api-app";
 import { obterConteudoPublico } from "@/lib/api";
 import { useMembro } from "@/components/app/contexto";
-import { primeiroNome, salaAberta } from "@/lib/membros";
+import { primeiroNome } from "@/lib/membros";
 import { hojeISO, periodo } from "@/lib/utils";
 import type { Conteudo } from "@/lib/conteudo";
 import { Avatar } from "@/components/painel/Avatar";
@@ -99,22 +99,6 @@ function Inicio() {
         </Secao>
       )}
 
-      {d?.reunioes.length ? (
-        <Secao titulo="Reuniões online">
-          <div className="grid gap-2">
-            {d.reunioes.map((r) => {
-              const aberta = salaAberta({ ...r, presencas: [] });
-              return (
-                <div key={r.id} className="a-cartao flex items-center gap-4 px-4 py-4">
-                  <Video size={22} className="shrink-0 text-[var(--a-azul)]" />
-                  <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold">{r.titulo}</span><span className="text-[12.5px] text-[var(--a-suave)]">{quando(r.inicio)}</span></span>
-                  <button disabled={!aberta} onClick={async () => { try { const { url } = await appEntrarReuniao({ data: { id: r.id } }); window.open(url, "_blank"); } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } }} className="a-btn a-btn-pri !h-10 !px-4 !text-[11px]">{aberta ? "Entrar" : "Em breve"}</button>
-                </div>
-              );
-            })}
-          </div>
-        </Secao>
-      ) : null}
 
       {d?.boletim?.versiculo && (
         <Secao titulo="Versículo da semana">

@@ -52,6 +52,9 @@ export type Ficha = {
   observacoes?: string;
   atualizadoEm: string;
   atualizadoPor: string;
+  /** a própria pessoa preencheu pelo link (some do aviso quando a secretaria abre) */
+  recebidaPeloLink?: string;
+  vistaEm?: string;
   /** parabéns já dados: "2026" → quando e por quem */
   parabens?: Record<string, { em: string; por: string; meio: string }>;
   exemplo?: boolean;
@@ -247,4 +250,34 @@ export function enesimo(ano: number, mes: number, sem: number, n: number) {
   const primeiro = `${ano}-${String(mes).padStart(2, "0")}-01`;
   const desloc = (sem - diaDaSemana(primeiro) + 7) % 7;
   return somarDias(primeiro, desloc + 7 * (n - 1));
+}
+
+// ─── Ficha por link (a própria pessoa preenche) ─────────────────────────────
+
+export type ConviteFicha = {
+  id: string;
+  /** parte secreta do link (/ficha/<token>) */
+  token: string;
+  /** link para atualizar a ficha de quem já existe */
+  membroId?: string;
+  nome?: string;
+  celular?: string;
+  senhaHash: string;
+  criadoPor: string;
+  criadoEm: string;
+  expiraEm: string;
+  usadoEm?: string;
+  canceladoEm?: string;
+  tentativas: number;
+  ultimaTentativa?: string;
+};
+export const TENTATIVAS_MAX = 6;
+export type SituacaoConvite = "aguardando" | "preenchido" | "expirado" | "bloqueado" | "cancelado";
+export const SITUACAO_CONVITE_ROTULO: Record<SituacaoConvite, string> = { aguardando: "Aguardando a pessoa", preenchido: "Preenchido", expirado: "Expirou", bloqueado: "Bloqueado (senha errada muitas vezes)", cancelado: "Cancelado" };
+export function situacaoConvite(c: ConviteFicha, agora = new Date().toISOString()): SituacaoConvite {
+  if (c.usadoEm) return "preenchido";
+  if (c.canceladoEm) return "cancelado";
+  if (c.tentativas >= TENTATIVAS_MAX) return "bloqueado";
+  if (c.expiraEm < agora) return "expirado";
+  return "aguardando";
 }

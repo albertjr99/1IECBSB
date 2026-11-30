@@ -79,6 +79,15 @@ export const obterPainel = createServerFn({ method: "GET" }).handler(async () =>
   };
 });
 
+/** Quem não cuida da marca não altera cores, fontes nem o menu: mantém o que está publicado. */
+async function protegerMarca(c: Conteudo, papel: string): Promise<Conteudo> {
+  const { pode } = await import("./permissoes");
+  if (pode(papel, "marca")) return c;
+  const { ler } = await import("../server/armazem");
+  const pub = await ler<Conteudo>("conteudo:publicado");
+  return pub ? { ...c, aparencia: pub.aparencia, menu: pub.menu } : c;
+}
+
 export const salvarRascunho = createServerFn({ method: "POST" })
   .validator((d: { conteudo: Conteudo }) => {
     if (!d?.conteudo || typeof d.conteudo !== "object") throw new Error("Conteúdo inválido.");
@@ -89,7 +98,7 @@ export const salvarRascunho = createServerFn({ method: "POST" })
     const { gravar } = await import("../server/armazem");
     const s = await exigirAcesso("site");
     const em = new Date().toISOString();
-    await gravar("conteudo:rascunho", { conteudo: completarConteudo(data.conteudo), em, autor: s.nome });
+    await gravar("conteudo:rascunho", { conteudo: completarConteudo(await protegerMarca(data.conteudo, s.papel)), em, autor: s.nome });
     return { em };
   });
 
@@ -111,7 +120,7 @@ export const publicar = createServerFn({ method: "POST" })
     const { exigirAcesso } = await import("../server/auth");
     const { gravar, apagar, criarVersao, registrar } = await import("../server/armazem");
     const s = await exigirAcesso("site");
-    const c = completarConteudo(data.conteudo);
+    const c = completarConteudo(await protegerMarca(data.conteudo, s.papel));
     const resumo = data.resumo?.trim() || "Atualização do site";
     await gravar("conteudo:publicado", c);
     await criarVersao(s.nome, resumo, c);

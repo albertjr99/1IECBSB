@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarCheck, CheckCircle2, ChevronRight, Clock, Lock, Radio, Users, Video, Vote } from "lucide-react";
+import { CalendarCheck, CheckCircle2, ChevronRight, Clock, Lock, Radio, Vote } from "lucide-react";
 import { toast } from "sonner";
-import { appEntrarReuniao, appParticipar } from "@/lib/api-app";
+import { appParticipar } from "@/lib/api-app";
 import { escInicio } from "@/lib/api-escalas";
 import { MinhasEscalas, type DadosEscalas } from "@/components/escalas/MinhasEscalas";
 import { cn } from "@/lib/utils";
 import { quandoLongo } from "@/lib/datas";
 
 export const Route = createFileRoute("/app/participar")({
-  validateSearch: (s: Record<string, unknown>) => ({ aba: s.aba === "escalas" || s.aba === "votacoes" || s.aba === "reunioes" ? (s.aba as "escalas" | "votacoes" | "reunioes") : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({ aba: s.aba === "escalas" || s.aba === "votacoes" ? (s.aba as "escalas" | "votacoes") : undefined }),
   component: Participar,
 });
 
@@ -27,26 +27,21 @@ function falta(iso: string) {
 function Participar() {
   const [d, setD] = useState<Dados | null>(null);
   const busca = Route.useSearch();
-  const [aba, setAba] = useState<"escalas" | "votacoes" | "reunioes">(busca.aba ?? "escalas");
+  const [aba, setAba] = useState<"escalas" | "votacoes">(busca.aba ?? "escalas");
   const [esc, setEsc] = useState<DadosEscalas | null>(null);
   const carregarEscalas = useCallback(() => escInicio().then((x) => { setEsc(x); if (!busca.aba && !x.ministerios.length) setAba((a) => (a === "escalas" ? "votacoes" : a)); }).catch(() => {}), [busca.aba]);
   const carregar = useCallback(() => { carregarEscalas(); return appParticipar().then(setD).catch((e) => toast.error(e instanceof Error ? e.message : "Sem conexão.")); }, [carregarEscalas]);
   useEffect(() => { carregar(); const t = setInterval(carregar, 45_000); return () => clearInterval(t); }, [carregar]);
   const abertas = d?.votacoes.filter((v) => v.situacao === "em_andamento" && !v.votou).length ?? 0;
-  const aoVivo = d?.reunioes.filter((r) => r.aoVivo && !r.cancelada).length ?? 0;
-  const entrar = async (id: string) => {
-    try { const { url } = await appEntrarReuniao({ data: { id } }); window.open(url, "_blank"); carregar(); }
-    catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível entrar."); }
-  };
   return (
     <div className="a-entra grid gap-5 pb-6">
       <header className="a-topo">
         <p className="a-sobre !text-white/80">Igreja</p>
         <h1 className="mt-2 text-[28px] font-bold tracking-[-0.02em]">Participar</h1>
-        <p className="mt-1 text-[14px] text-white/75">Escalas dos ministérios, votações da igreja e reuniões online.</p>
+        <p className="mt-1 text-[14px] text-white/75">Escalas dos ministérios e votações da igreja.</p>
       </header>
-      <div className="mx-5 grid grid-cols-3 border border-[var(--a-borda)] bg-[var(--a-sup)]">
-        {([["escalas", "Escalas", CalendarCheck, esc?.pendentes ?? 0], ["votacoes", "Votações", Vote, abertas], ["reunioes", "Reuniões", Video, aoVivo]] as const).map(([k, r, I, n]) => (
+      <div className="mx-5 grid grid-cols-2 border border-[var(--a-borda)] bg-[var(--a-sup)]">
+        {([["escalas", "Escalas", CalendarCheck, esc?.pendentes ?? 0], ["votacoes", "Votações", Vote, abertas]] as const).map(([k, r, I, n]) => (
           <button key={k} onClick={() => setAba(k)} className={cn("flex h-12 items-center justify-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em]", aba === k ? "bg-[#00436f] text-white" : "text-[var(--a-suave)]")}>
             <I size={17} /> {r}{n > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-[var(--a-vermelho)] px-1.5 text-[11px] text-white">{n}</span>}
           </button>
@@ -76,28 +71,7 @@ function Participar() {
               </Link>
             );
           })
-        ) : (
-          d.reunioes.length === 0 ? <Vazio texto="Nenhuma reunião online agendada. Quando houver, ela aparece aqui com o botão para entrar." /> :
-          <>
-            {d.reunioes.map((r) => {
-              const vivo = r.aoVivo && !r.cancelada;
-              return (
-                <div key={r.id} className={cn("a-cartao p-[18px]", !r.passou && "border-t-[3px] !border-t-[#00436f]", vivo && "!bg-[#eaf1f7] dark:!bg-[#002a47]", r.passou && "opacity-80")}>
-                  <p className={cn("flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.16em]", vivo ? "text-[var(--a-vermelho)]" : "text-[var(--a-suave)]")}>
-                    {vivo && <span className="size-2 animate-pulse rounded-full bg-[var(--a-vermelho)]" />}
-                    {r.cancelada ? "Cancelada" : vivo ? "Acontecendo agora" : r.passou ? (r.participei ? "Realizada · você participou" : "Realizada") : `Começa ${falta(r.inicio)}`}
-                  </p>
-                  <p className={cn("mt-2 text-[18px] font-bold leading-snug text-[var(--a-azul)]", r.cancelada && "line-through")}>{r.titulo}</p>
-                  <p className="mt-1 flex items-center gap-1.5 text-[13.5px] text-[var(--a-suave)]"><Clock size={14} /> {quando(r.inicio)} · {r.duracaoMin} min</p>
-                  {r.descricao && <p className="mt-2 text-[14px]">{r.descricao}</p>}
-                  {r.passou ? <p className="mt-2 flex items-center gap-1.5 text-[12.5px] text-[var(--a-suave)]"><Users size={14} /> {r.presentes} participante{r.presentes === 1 ? "" : "s"}</p>
-                    : !r.cancelada && <button disabled={!vivo} onClick={() => entrar(r.id)} className={cn("mt-3 flex h-12 w-full items-center justify-center gap-2 text-[12.5px] font-bold uppercase tracking-[0.12em]", vivo ? "bg-[#00436f] text-white" : "border-[1.5px] border-[var(--a-borda)] text-[var(--a-suave)]")}><Video size={17} /> {vivo ? "Entrar na reunião" : "A sala abre 15 min antes"}</button>}
-                </div>
-              );
-            })}
-            <p className="flex gap-2 text-[12.5px] text-[var(--a-suave)]"><Video size={15} className="mt-0.5 shrink-0" /> As reuniões usam o Jitsi Meet, que abre numa nova aba. A sala abre 15 minutos antes.</p>
-          </>
-        )}
+        ) : null}
       </div>
     </div>
   );

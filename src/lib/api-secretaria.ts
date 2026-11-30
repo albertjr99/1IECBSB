@@ -72,7 +72,9 @@ export const secAlertas = createServerFn({ method: "GET" }).handler(async () => 
   const ids = new Set((await lerMinisterios()).filter(exigeCertidao).flatMap((m) => m.membros.map((x) => x.membroId)));
   const certidoes = [...ids].filter((id) => situacaoCertidoes(certs, id, hoje).geral !== "valida").length;
   const pedidos = (await lerAgenda()).pedidos.filter((p) => p.situacao === "pendente").length;
-  return { certidoes, pedidos, total: certidoes + pedidos };
+  const { lerFichas } = await import("../server/secretaria");
+  const fichas = (await lerFichas()).filter((f) => f.recebidaPeloLink && !f.vistaEm).length;
+  return { certidoes, pedidos, fichas, total: certidoes + pedidos + fichas };
 });
 
 // ─── Fichas ─────────────────────────────────────────────────────────────────
@@ -86,22 +88,14 @@ export type FichaEntrada = {
 const limpa = (t: string | undefined, max = 120) => (t ?? "").trim().slice(0, max) || undefined;
 const dataOk = (t?: string) => (t && /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : undefined);
 
-export const secSalvarFicha = createServerFn({ method: "POST" })
-  .validator((d: FichaEntrada) => {
-    if ((d?.basico?.nome ?? "").trim().length < 3) throw new Error("Informe o nome completo.");
-    if (!dataOk(d.basico.nascimento)) throw new Error("Informe a data de nascimento.");
-    if (d.ficha.sexo !== "M" && d.ficha.sexo !== "F") throw new Error("Informe o sexo.");
-    if ((d.ficha.filhos ?? []).length > 15) throw new Error("Lista de filhos grande demais.");
-    return d;
-  })
-  .handler(async ({ data }) => {
-    const { exigirAcesso } = await import("../server/auth");
+/** Grava a ficha (e os dados básicos e a foto da pessoa). Pessoa nova vira membro ativo, ainda sem senha. */
+async function aplicarFicha(data: FichaEntrada & { foto?: string | null }, autor: string, opcoes: { pelo?: "link" } = {}) {
     const { registrar } = await import("../server/armazem");
     const { lerMembros, gravarMembros, novoId } = await import("../server/membros");
     const { lerFichas, gravarFichas } = await import("../server/secretaria");
     const { PREFS_PADRAO } = await import("./membros");
-    const s = await exigirAcesso("secretaria");
     const membros = await lerMembros();
+    const s = { nome: autor };
     const agora = new Date().toISOString();
     let m = data.membroId ? membros.find((x) => x.id === data.membroId) : undefined;
     if (data.membroId && !m) throw new Error("Cadastro não encontrado.");
@@ -112,6 +106,8 @@ export const secSalvarFicha = createServerFn({ method: "POST" })
       membros.push(m);
     }
     Object.assign(m, { nome: b.nome.trim().slice(0, 80), celular: (b.celular ?? "").trim().slice(0, 30), email: (b.email ?? "").trim().toLowerCase().slice(0, 120), nascimento: b.nascimento });
+    // a foto é uma só: a do app, do painel e da ficha
+    if (data.foto !== undefined) { if (data.foto) m.foto = data.foto; else delete m.foto; }
     await gravarMembros(membros);
 
     const fichas = await lerFichas();
@@ -135,11 +131,29 @@ export const secSalvarFicha = createServerFn({ method: "POST" })
       oficio: f.oficio ?? "membro", consagracao: dataOk(f.consagracao),
       ministeriosAntes: limpa(f.ministeriosAntes, 400), interesses: (f.interesses ?? []).slice(0, 20).map((x) => x.slice(0, 40)), observacoes: limpa(f.observacoes, 2000),
       atualizadoEm: agora, atualizadoPor: s.nome, parabens: atual?.parabens, exemplo: atual?.exemplo,
+      ...(opcoes.pelo === "link" ? { recebidaPeloLink: agora } : atual?.recebidaPeloLink ? { recebidaPeloLink: atual.recebidaPeloLink } : {}),
     };
     if (atual) Object.assign(atual, nova); else fichas.push(nova);
     await gravarFichas(fichas);
-    await registrar(s.nome, atual ? "Alterou ficha de membro" : "Criou ficha de membro", `Nº ${numero} · ${m.nome}`);
+    await registrar(s.nome, opcoes.pelo === "link" ? "Preencheu a ficha pelo link" : atual ? "Alterou ficha de membro" : "Criou ficha de membro", `Nº ${numero} · ${m.nome}`);
     return { membroId: m.id, numero };
+}
+
+const fotoOk = (f?: string | null) => { if (f && (!/^data:image\/(jpeg|png|webp);base64,/.test(f) || f.length > 400_000)) throw new Error("Foto inválida ou grande demais."); };
+
+export const secSalvarFicha = createServerFn({ method: "POST" })
+  .validator((d: FichaEntrada & { foto?: string | null }) => {
+    fotoOk(d.foto);
+    if ((d?.basico?.nome ?? "").trim().length < 3) throw new Error("Informe o nome completo.");
+    if (!dataOk(d.basico.nascimento)) throw new Error("Informe a data de nascimento.");
+    if (d.ficha.sexo !== "M" && d.ficha.sexo !== "F") throw new Error("Informe o sexo.");
+    if ((d.ficha.filhos ?? []).length > 15) throw new Error("Lista de filhos grande demais.");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { exigirAcesso } = await import("../server/auth");
+    const s = await exigirAcesso("secretaria");
+    return aplicarFicha(data, s.nome);
   });
 
 /** Marca que a pessoa (ou o casal) já recebeu os parabéns deste ano. */
@@ -458,4 +472,173 @@ export const certLink = createServerFn({ method: "POST" })
     if (!pode) throw new Error("Você não pode abrir esta certidão.");
     const e = Date.now() + 5 * 60_000;
     return { url: `/api/certidao/${c.id}?e=${e}&k=${assinar(`certidao.${c.id}.${e}`)}` };
+  });
+
+// ─── Ficha por link ─────────────────────────────────────────────────────────
+
+export const secConvites = createServerFn({ method: "GET" }).handler(async () => {
+  const { exigirAcesso } = await import("../server/auth");
+  const { lerConvites } = await import("../server/secretaria");
+  await exigirAcesso("secretaria");
+  return (await lerConvites()).map(({ senhaHash: _s, ...c }) => c).reverse();
+});
+
+export const secConviteCriar = createServerFn({ method: "POST" })
+  .validator((d: { nome?: string; celular?: string; membroId?: string; senha: string; dias: number }) => {
+    if ((d?.senha ?? "").length < 6) throw new Error("A senha do link precisa ter ao menos 6 caracteres.");
+    if (!(d.dias >= 1 && d.dias <= 60)) throw new Error("Validade inválida.");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { exigirAcesso, gerarHash } = await import("../server/auth");
+    const { registrar } = await import("../server/armazem");
+    const { lerConvites, gravarConvites } = await import("../server/secretaria");
+    const { novoId } = await import("../server/membros");
+    const { randomBytes } = await import("node:crypto");
+    const s = await exigirAcesso("secretaria");
+    const agora = new Date();
+    const c = {
+      id: novoId("conv"), token: randomBytes(24).toString("base64url"),
+      membroId: data.membroId || undefined, nome: limpa(data.nome, 80), celular: limpa(data.celular, 30),
+      senhaHash: gerarHash(data.senha), criadoPor: s.nome, criadoEm: agora.toISOString(), expiraEm: new Date(agora.getTime() + data.dias * 864e5).toISOString(), tentativas: 0,
+    };
+    const l = await lerConvites();
+    // um link novo para a mesma pessoa cancela o anterior que ainda esperava
+    for (const x of l) if (!x.usadoEm && !x.canceladoEm && ((c.membroId && x.membroId === c.membroId))) x.canceladoEm = c.criadoEm;
+    l.push(c);
+    await gravarConvites(l);
+    await registrar(s.nome, "Criou link de ficha", c.nome ?? c.membroId ?? "pessoa nova");
+    return { id: c.id, caminho: `/ficha/${c.token}`, expiraEm: c.expiraEm };
+  });
+
+export const secConviteCancelar = createServerFn({ method: "POST" })
+  .validator((d: { id: string }) => d)
+  .handler(async ({ data }) => {
+    const { exigirAcesso } = await import("../server/auth");
+    const { lerConvites, gravarConvites } = await import("../server/secretaria");
+    await exigirAcesso("secretaria");
+    const l = await lerConvites();
+    const c = l.find((x) => x.id === data.id);
+    if (c && !c.usadoEm) c.canceladoEm = new Date().toISOString();
+    await gravarConvites(l);
+    return { ok: true };
+  });
+
+/** A secretaria abriu a ficha recebida pelo link: sai do aviso. */
+export const secFichaVista = createServerFn({ method: "POST" })
+  .validator((d: { membroId: string }) => d)
+  .handler(async ({ data }) => {
+    const { exigirAcesso } = await import("../server/auth");
+    const { lerFichas, gravarFichas } = await import("../server/secretaria");
+    await exigirAcesso("secretaria");
+    const l = await lerFichas();
+    const f = l.find((x) => x.membroId === data.membroId);
+    if (f?.recebidaPeloLink && !f.vistaEm) { f.vistaEm = new Date().toISOString(); await gravarFichas(l); }
+    return { ok: true };
+  });
+
+const COOKIE_FICHA = "iecb_ficha";
+
+async function conviteDoToken(token: string) {
+  const { lerConvites } = await import("../server/secretaria");
+  const l = await lerConvites();
+  const c = l.find((x) => x.token === token);
+  return { l, c };
+}
+
+/** Página pública: o link existe e ainda vale? (não mostra nada da pessoa) */
+export const fichaEstado = createServerFn({ method: "GET" })
+  .validator((d: { token: string }) => d)
+  .handler(async ({ data }) => {
+    const { situacaoConvite } = await import("./secretaria");
+    const { c } = await conviteDoToken(String(data.token ?? "").slice(0, 80));
+    if (!c) return { situacao: "invalido" as const };
+    return { situacao: situacaoConvite(c), atualizacao: Boolean(c.membroId) };
+  });
+
+/** Confere a senha do link e devolve o que já se sabe da pessoa para pré-preencher. */
+export const fichaEntrar = createServerFn({ method: "POST" })
+  .validator((d: { token: string; senha: string }) => d)
+  .handler(async ({ data }) => {
+    const { conferirSenha, assinar } = await import("../server/auth");
+    const { gravarConvites, lerFichas } = await import("../server/secretaria");
+    const { lerMembros } = await import("../server/membros");
+    const { situacaoConvite, TENTATIVAS_MAX } = await import("./secretaria");
+    const { setCookie } = await import("@tanstack/react-start/server");
+    const { l, c } = await conviteDoToken(String(data.token ?? "").slice(0, 80));
+    if (!c) throw new Error("Este link não existe. Confira com a secretaria.");
+    const st = situacaoConvite(c);
+    if (st !== "aguardando") throw new Error(st === "preenchido" ? "Esta ficha já foi enviada. Obrigado!" : st === "expirado" ? "Este link expirou. Peça um novo à secretaria." : st === "bloqueado" ? "O link foi bloqueado por excesso de tentativas. Peça um novo à secretaria." : "Este link foi cancelado. Peça um novo à secretaria.");
+    // uma tentativa a cada 2 segundos, no máximo
+    if (c.ultimaTentativa && Date.now() - Date.parse(c.ultimaTentativa) < 2000) throw new Error("Aguarde um instante e tente de novo.");
+    if (!conferirSenha(String(data.senha ?? ""), c.senhaHash)) {
+      c.tentativas++; c.ultimaTentativa = new Date().toISOString();
+      await gravarConvites(l);
+      const resta = TENTATIVAS_MAX - c.tentativas;
+      throw new Error(resta > 0 ? `Senha incorreta. Você ainda tem ${resta} ${resta === 1 ? "tentativa" : "tentativas"}.` : "Senha incorreta. O link foi bloqueado; peça um novo à secretaria.");
+    }
+    c.ultimaTentativa = new Date().toISOString();
+    await gravarConvites(l);
+    const dados = Buffer.from(JSON.stringify({ id: c.id, exp: Date.now() + 3 * 3600e3 })).toString("base64url");
+    setCookie(COOKIE_FICHA, `${dados}.${assinar(`ficha.${dados}`)}`, { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 3 * 3600 });
+    // pré-preenche: a ficha de quem já existe, ou o nome/celular que a secretaria digitou
+    const m = c.membroId ? (await lerMembros()).find((x) => x.id === c.membroId) : undefined;
+    const f = m ? (await lerFichas()).find((x) => x.membroId === m.id) : undefined;
+    return {
+      basico: { nome: m?.nome ?? c.nome ?? "", celular: m?.celular ?? c.celular ?? "", email: m?.email ?? "", nascimento: m?.nascimento ?? "" },
+      foto: m?.foto ?? null,
+      ficha: f ? (({ parabens: _p, exemplo: _e, atualizadoEm: _a, atualizadoPor: _b, membroId: _m, recebidaPeloLink: _r, vistaEm: _v, ...x }) => x)(f) : null,
+    };
+  });
+
+export const fichaEnviar = createServerFn({ method: "POST" })
+  .validator((d: FichaEntrada & { token: string; foto?: string | null; consentimento: boolean }) => {
+    if (!d?.consentimento) throw new Error("Para enviar, confirme que autoriza a igreja a guardar estes dados.");
+    if ((d?.basico?.nome ?? "").trim().split(/\s+/).length < 2) throw new Error("Escreva o nome completo.");
+    if (!dataOk(d.basico.nascimento)) throw new Error("Informe a data de nascimento.");
+    if (d.ficha?.sexo !== "M" && d.ficha?.sexo !== "F") throw new Error("Informe o sexo.");
+    if ((d.basico.celular ?? "").replace(/\D/g, "").length < 10) throw new Error("Informe o celular com DDD.");
+    if ((d.ficha.filhos ?? []).length > 15) throw new Error("Lista de filhos grande demais.");
+    fotoOk(d.foto);
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { assinar } = await import("../server/auth");
+    const { getCookie, deleteCookie } = await import("@tanstack/react-start/server");
+    const { gravarConvites } = await import("../server/secretaria");
+    const { lerMembros, acharPorLogin } = await import("../server/membros");
+    const { situacaoConvite } = await import("./secretaria");
+    const { timingSafeEqual } = await import("node:crypto");
+    const { l, c } = await conviteDoToken(String(data.token ?? "").slice(0, 80));
+    if (!c || situacaoConvite(c) !== "aguardando") throw new Error("Este link não vale mais. Peça um novo à secretaria.");
+    // só quem acabou de digitar a senha deste link
+    const bruto = getCookie(COOKIE_FICHA) ?? "";
+    const [dados, sig] = bruto.split(".");
+    const esperado = dados ? assinar(`ficha.${dados}`) : "";
+    let ok = Boolean(dados && sig && esperado.length === sig.length && timingSafeEqual(Buffer.from(esperado), Buffer.from(sig)));
+    if (ok) { try { const x = JSON.parse(Buffer.from(dados!, "base64url").toString()) as { id: string; exp: number }; ok = x.id === c.id && x.exp > Date.now(); } catch { ok = false; } }
+    if (!ok) throw new Error("A sessão desta ficha terminou. Abra o link e digite a senha de novo.");
+    // pessoa já cadastrada (no app ou pela secretaria) com o mesmo celular: atualiza a mesma
+    let membroId = c.membroId;
+    if (!membroId) {
+      const ja = acharPorLogin(await lerMembros(), data.basico.celular);
+      const primeiro = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().split(/\s+/)[0];
+      if (ja && primeiro(ja.nome) !== primeiro(data.basico.nome)) throw new Error("Este celular já está cadastrado em nome de outra pessoa. Fale com a secretaria.");
+      membroId = ja?.id;
+    }
+    const { token: _t, consentimento: _c, ...resto } = data;
+    // o que só a secretaria define não vem do formulário da pessoa
+    const { lerFichas } = await import("../server/secretaria");
+    const atual = membroId ? (await lerFichas()).find((x) => x.membroId === membroId) : undefined;
+    const ficha = {
+      ...resto.ficha,
+      vinculo: atual?.vinculo ?? ("congregado" as const), congregaEm: atual?.congregaEm ?? "Sede – SHCS SQ 415, Asa Sul",
+      admissao: atual?.admissao, oficio: atual?.oficio ?? ("membro" as const), consagracao: atual?.consagracao, numero: atual?.numero,
+    };
+    const r = await aplicarFicha({ ...resto, ficha, membroId }, data.basico.nome.trim(), { pelo: "link" });
+    c.usadoEm = new Date().toISOString();
+    c.membroId = r.membroId;
+    await gravarConvites(l);
+    deleteCookie(COOKIE_FICHA, { path: "/" });
+    return { ok: true };
   });
