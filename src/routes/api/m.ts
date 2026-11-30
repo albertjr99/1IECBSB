@@ -56,6 +56,7 @@ const ACOES: Record<string, Acao> = {
   async calendarioPedir(d) { const { agPedir } = await import("@/lib/api-secretaria"); return agPedir({ data: d }); },
   async calendarioCancelar(d) { const { agCancelar } = await import("@/lib/api-secretaria"); return agCancelar({ data: d }); },
   async certidoesEquipe(d) { const { certEquipe } = await import("@/lib/api-secretaria"); return certEquipe({ data: d }); },
+  async certidaoLink(d) { const { certLink } = await import("@/lib/api-secretaria"); return certLink({ data: d }); },
   async certidaoEnviar(d) { const { certEnviarApp } = await import("@/lib/api-secretaria"); return certEnviarApp({ data: d }); },
   async participar() { const { appParticipar } = await import("@/lib/api-app"); return appParticipar(); },
   async boletins() { const { appBoletins } = await import("@/lib/api-app"); return appBoletins(); },

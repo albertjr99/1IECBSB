@@ -2,7 +2,7 @@
 import { Rostos } from "./Pessoa";
 import { DataBloco, StatusIcone } from "./EscalaUI";
 import { router } from "expo-router";
-import { CalendarOff, CheckCircle2, ChevronRight, CircleDashed, Plus, Trash2, XCircle } from "lucide-react-native";
+import { CalendarOff, CalendarRange, CheckCircle2, ChevronRight, CircleDashed, Plus, Trash2, XCircle } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import { Botao, Cartao, Sobre, T } from "./ui";
@@ -111,6 +111,16 @@ export function MinhasEscalas({ d, recarregar }: { d: InicioEscalas; recarregar:
             {m.lider ? <ChevronRight size={18} color={c.suave} /> : null}
           </Cartao>
         ))}
+        {d.ministerios.some((m) => m.lider) ? (
+          <Cartao onPress={() => router.push("/calendario")} style={{ padding: 14, flexDirection: "row", alignItems: "center", gap: 14, borderLeftWidth: 3, borderLeftColor: "#00436F" }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><CalendarRange size={20} color={c.azul} /></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T f={F.negrito} s={16}>Calendário do próximo ano</T>
+              <T s={13} cor={c.suave}>Peça as datas do seu departamento para o pastor aprovar.</T>
+            </View>
+            <ChevronRight size={18} color={c.suave} />
+          </Cartao>
+        ) : null}
       </View>
 
       <View style={{ gap: 12 }}>

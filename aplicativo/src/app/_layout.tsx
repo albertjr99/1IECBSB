@@ -76,6 +76,8 @@ export default function Raiz() {
       else if (d?.tela === "escala" && typeof d.id === "string" && d.id) router.push(`/escala/${d.id}`);
       else if (d?.tela === "escala" || d?.tela === "escalas") router.push("/participar?aba=escalas");
       else if (d?.tela === "votacao" || d?.tela === "participar") router.push("/participar");
+      else if (d?.tela === "calendario") router.push("/calendario");
+      else if (d?.tela === "ministerio" && typeof d.id === "string" && d.id) router.push(`/ministerio/${d.id}`);
     };
     Notifications.getLastNotificationResponseAsync().then((r) => abrir(r?.notification.request.content.data)).catch(() => {});
     const s = Notifications.addNotificationResponseReceivedListener((r) => abrir(r.notification.request.content.data));

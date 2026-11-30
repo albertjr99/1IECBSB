@@ -62,6 +62,9 @@ export default function EditarEscala() {
   const equipe = useMemo(() => mi?.equipe ?? [], [mi]);
   const pessoa = useMemo(() => new Map(equipe.map((p) => [p.membroId, p])), [equipe]);
   const ausentes = useMemo(() => new Set((mi?.ausencias ?? []).filter((a) => f && a.de <= f.dia && f.dia <= a.ate).map((a) => a.membroId)), [mi, f]);
+  // com crianças: sem certidão válida na data não pode ser escalado (o servidor também recusa)
+  const semCertidao = useMemo(() => new Set((mi?.bloqueios ?? []).filter((b) => f && b.desde <= f.dia).map((b) => b.membroId)), [mi, f]);
+  const indisponiveis = useMemo(() => new Set([...ausentes, ...semCertidao]), [ausentes, semCertidao]);
 
   if (!mi || !f) return <Tela voltar titulo={nova ? "Nova escala" : "Editar escala"}><Carregando /></Tela>;
   const m = mi.ministerio;
@@ -149,7 +152,7 @@ export default function EditarEscala() {
 
         {passo === 1 ? (
           <View style={{ gap: 14 }}>
-            <Pressable onPress={() => { toque(); mudar((x) => { x.vagas = sugerirEquipe(x.vagas, equipe, ausentes); }); }}
+            <Pressable onPress={() => { toque(); mudar((x) => { x.vagas = sugerirEquipe(x.vagas, equipe, indisponiveis); }); }}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, backgroundColor: AZUL, opacity: pressed ? 0.88 : 1 })}>
               <Sparkles size={26} color="#fff" />
               <View style={{ flex: 1 }}>
@@ -178,7 +181,7 @@ export default function EditarEscala() {
                         {p ? <FotoPessoa id={p.membroId} nome={p.nome} foto={p.foto} tam={44} /> : <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: AZUL, alignItems: "center", justifyContent: "center" }}><UserPlus size={20} color={AZUL} /></View>}
                         <View style={{ flex: 1 }}>
                           <T f={p ? F.negrito : F.semi} s={15.5} cor={p ? c.texto : c.azul}>{p ? nomeCurto(p.nome) : "Escolher pessoa"}</T>
-                          {p && ausentes.has(p.membroId) ? <T s={12} f={F.semi} cor={VERMELHO}>Marcou ausência neste dia</T> : p ? <T s={12} cor={c.suave}>{p.vezes90 ? `Serviu ${p.vezes90}× nos últimos 90 dias` : "Não serviu nos últimos 90 dias"}</T> : null}
+                          {p && semCertidao.has(p.membroId) ? <T s={12} f={F.semi} cor={VERMELHO}>Sem certidão válida: não pode servir</T> : p && ausentes.has(p.membroId) ? <T s={12} f={F.semi} cor={VERMELHO}>Marcou ausência neste dia</T> : p ? <T s={12} cor={c.suave}>{p.vezes90 ? `Serviu ${p.vezes90}× nos últimos 90 dias` : "Não serviu nos últimos 90 dias"}</T> : null}
                         </View>
                         <ChevronRight size={18} color={c.suave} />
                       </Pressable>
@@ -281,7 +284,7 @@ export default function EditarEscala() {
       </View>
 
       <Folha aberta={!!vaga} titulo={`Quem vai no ${m.funcoes.find((x) => x.id === vaga?.funcaoId)?.nome ?? ""}?`} aoFechar={() => setEscolher(null)}>
-        {vaga ? <Escolha mi={mi} funcaoId={vaga.funcaoId} atual={vaga.membroId} ausentes={ausentes} naEscala={new Set(f.vagas.filter((v) => v.chave !== vaga.chave).map((v) => v.membroId).filter(Boolean) as string[])}
+        {vaga ? <Escolha mi={mi} funcaoId={vaga.funcaoId} atual={vaga.membroId} ausentes={ausentes} semCertidao={semCertidao} naEscala={new Set(f.vagas.filter((v) => v.chave !== vaga.chave).map((v) => v.membroId).filter(Boolean) as string[])}
           aoEscolher={(membroId) => { toque(); mudar((x) => { x.vagas.find((v) => v.chave === vaga.chave)!.membroId = membroId; }); setEscolher(null); }} /> : null}
       </Folha>
       <Folha aberta={musica} titulo="Adicionar música" aoFechar={() => setMusica(false)}>
@@ -309,22 +312,23 @@ function LinkCampo({ icone, rotulo, placeholder, valor, aoMudar }: { icone: Reac
   );
 }
 
-function Grade({ lista, atual, ausentes, naEscala, aoEscolher }: { lista: DadosMinisterio["equipe"]; atual?: string; ausentes: Set<string>; naEscala: Set<string>; aoEscolher: (id?: string) => void }) {
+function Grade({ lista, atual, ausentes, naEscala, aoEscolher, semCertidao }: { lista: DadosMinisterio["equipe"]; atual?: string; ausentes: Set<string>; naEscala: Set<string>; aoEscolher: (id?: string) => void; semCertidao: Set<string> }) {
   const { c } = useTema();
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
       {lista.map((p) => {
         const sel = p.membroId === atual;
         const aus = ausentes.has(p.membroId);
+        const cert = semCertidao.has(p.membroId);
         const ja = naEscala.has(p.membroId);
         return (
-          <Pressable key={p.membroId} onPress={() => aoEscolher(p.membroId)} style={({ pressed }) => ({ width: "31.6%", alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderWidth: sel ? 2 : 1, borderColor: sel ? AZUL : c.borda, backgroundColor: sel ? c.realce : c.sup, opacity: pressed ? 0.85 : aus ? 0.55 : 1 })}>
+          <Pressable key={p.membroId} disabled={cert} onPress={() => aoEscolher(p.membroId)} style={({ pressed }) => ({ width: "31.6%", alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderWidth: sel ? 2 : 1, borderColor: sel ? AZUL : c.borda, backgroundColor: sel ? c.realce : c.sup, opacity: pressed ? 0.85 : aus || cert ? 0.5 : 1 })}>
             <View>
               <FotoPessoa id={p.membroId} nome={p.nome} foto={p.foto} tam={60} />
               {sel ? <View style={{ position: "absolute", right: -4, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: AZUL, borderWidth: 2, borderColor: c.sup, alignItems: "center", justifyContent: "center" }}><Check size={13} color="#fff" strokeWidth={3} /></View> : null}
             </View>
             <T s={13} f={F.negrito} centro linhas={2}>{nomeCurto(p.nome)}</T>
-            <T s={11} f={F.semi} cor={aus ? VERMELHO : ja ? c.azul : c.suave} centro>{aus ? "Ausente" : ja ? "Já está na escala" : p.vezes90 ? `${p.vezes90}× em 90 dias` : "Disponível"}</T>
+            <T s={11} f={F.semi} cor={aus || cert ? VERMELHO : ja ? c.azul : c.suave} centro>{cert ? "Sem certidão" : aus ? "Ausente" : ja ? "Já está na escala" : p.vezes90 ? `${p.vezes90}× em 90 dias` : "Disponível"}</T>
           </Pressable>
         );
       })}
@@ -333,18 +337,18 @@ function Grade({ lista, atual, ausentes, naEscala, aoEscolher }: { lista: DadosM
 }
 
 /** Escolher a pessoa: rostos grandes; quem faz a função primeiro. */
-function Escolha({ mi, funcaoId, atual, ausentes, naEscala, aoEscolher }: { mi: DadosMinisterio; funcaoId: string; atual?: string; ausentes: Set<string>; naEscala: Set<string>; aoEscolher: (id?: string) => void }) {
+function Escolha({ mi, funcaoId, atual, ausentes, naEscala, aoEscolher, semCertidao }: { mi: DadosMinisterio; funcaoId: string; atual?: string; ausentes: Set<string>; naEscala: Set<string>; aoEscolher: (id?: string) => void; semCertidao: Set<string> }) {
   const { c } = useTema();
   const [outros, setOutros] = useState(false);
-  const com = mi.equipe.filter((p) => p.funcoes.includes(funcaoId)).sort((a, b) => Number(ausentes.has(a.membroId)) - Number(ausentes.has(b.membroId)) || a.vezes90 - b.vezes90);
+  const com = mi.equipe.filter((p) => p.funcoes.includes(funcaoId)).sort((a, b) => Number(ausentes.has(a.membroId) || semCertidao.has(a.membroId)) - Number(ausentes.has(b.membroId) || semCertidao.has(b.membroId)) || a.vezes90 - b.vezes90);
   const resto = mi.equipe.filter((p) => !p.funcoes.includes(funcaoId));
   return (
     <View style={{ gap: 14 }}>
-      {com.length ? <Grade lista={com} atual={atual} ausentes={ausentes} naEscala={naEscala} aoEscolher={aoEscolher} /> : <T s={14} cor={c.suave}>Ninguém tem esta função ainda. Na tela do ministério, em Equipe, toque na pessoa e marque a função.</T>}
+      {com.length ? <Grade lista={com} atual={atual} ausentes={ausentes} naEscala={naEscala} aoEscolher={aoEscolher} semCertidao={semCertidao} /> : <T s={14} cor={c.suave}>Ninguém tem esta função ainda. Na tela do ministério, em Equipe, toque na pessoa e marque a função.</T>}
       {resto.length ? (
         <View style={{ gap: 10 }}>
           <Pressable onPress={() => setOutros(!outros)} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><ChevronDown size={18} color={c.azul} style={{ transform: [{ rotate: outros ? "180deg" : "0deg" }] }} /><T s={13} f={F.negrito} cor={c.azul}>Outras pessoas do ministério ({resto.length})</T></Pressable>
-          {outros ? <Grade lista={resto} atual={atual} ausentes={ausentes} naEscala={naEscala} aoEscolher={aoEscolher} /> : null}
+          {outros ? <Grade lista={resto} atual={atual} ausentes={ausentes} naEscala={naEscala} aoEscolher={aoEscolher} semCertidao={semCertidao} /> : null}
         </View>
       ) : null}
       {atual ? <Botao tipo="sec" icone={<X size={16} color={c.escuro ? c.texto : AZUL} />} onPress={() => aoEscolher(undefined)}>Deixar este lugar vazio</Botao> : null}

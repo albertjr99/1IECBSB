@@ -5,15 +5,23 @@ import { createFileRoute } from "@tanstack/react-router";
  * "secretaria" no painel ou, no app, para a liderança do ministério com
  * crianças em que a pessoa serve (e para a própria pessoa).
  */
-async function arquivo(id: string) {
+async function arquivo(id: string, url: URL) {
   const { lerCertidoes, lerArquivoCertidao } = await import("@/server/secretaria");
+  let ok = false;
+  // link assinado de poucos minutos (o app do celular abre o PDF no navegador)
+  const k = url.searchParams.get("k"), e = Number(url.searchParams.get("e"));
+  if (k && e > Date.now()) {
+    const { assinar } = await import("@/server/auth");
+    const { timingSafeEqual } = await import("node:crypto");
+    const esperado = assinar(`certidao.${id}.${e}`);
+    ok = esperado.length === k.length && timingSafeEqual(Buffer.from(esperado), Buffer.from(k));
+  }
   const c = (await lerCertidoes()).find((x) => x.id === id);
   if (!c) return new Response("Não encontrada", { status: 404 });
-  let ok = false;
   const { sessaoFresca } = await import("@/server/auth");
   const { pode } = await import("@/lib/permissoes");
-  const s = await sessaoFresca().catch(() => null);
-  if (s && !s.trocarSenha && pode(s.papel, "secretaria")) ok = true;
+  const s = ok ? null : await sessaoFresca().catch(() => null);
+  if (!ok && s && !s.trocarSenha && pode(s.papel, "secretaria")) ok = true;
   if (!ok) {
     const { membroAtual } = await import("@/server/membros");
     const { lerMinisterios } = await import("@/server/escalas");
@@ -37,5 +45,5 @@ async function arquivo(id: string) {
 }
 
 export const Route = createFileRoute("/api/certidao/$id")({
-  server: { handlers: { GET: ({ params }) => arquivo(params.id) } },
+  server: { handlers: { GET: ({ params, request }) => arquivo(params.id, new URL(request.url)) } },
 });

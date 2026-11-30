@@ -20,6 +20,8 @@ export type PessoaEquipe = { membroId: string; nome: string; foto?: string; lide
 export type DadosMinisterio = {
   ministerio: MinisterioApp; equipe: PessoaEquipe[]; escalas: EscalaVista[]; series: Serie[];
   ausencias: (Indisponibilidade & { nome: string })[]; membrosIgreja: { id: string; nome: string; foto?: string }[]; musicasUsadas: (Musica & { vezes: number })[];
+  /** ministério com crianças: quem está sem certidão válida a partir de `desde` não pode ser escalado */
+  exigeCertidao?: boolean; bloqueios?: { membroId: string; desde: string; motivo: string }[];
 };
 
 export const carregarEscalas = () => chamar<InicioEscalas>("escalas");

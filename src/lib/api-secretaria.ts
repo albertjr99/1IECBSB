@@ -441,3 +441,21 @@ export const certEnviarApp = createServerFn({ method: "POST" })
     await registrar(eu.nome, "Enviou certidão de antecedentes (app)", `${m.nome} · ${data.tipo.toUpperCase()} · válida até ${data.validaAte}`);
     return { id: c.id };
   });
+
+/** Link de 5 minutos para abrir o PDF de uma certidão no navegador do celular. */
+export const certLink = createServerFn({ method: "POST" })
+  .validator((d: { id: string }) => d)
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { lerMinisterios } = await import("../server/escalas");
+    const { lerCertidoes } = await import("../server/secretaria");
+    const { exigeCertidao } = await import("./secretaria");
+    const { assinar } = await import("../server/auth");
+    const eu = await exigirMembro();
+    const c = (await lerCertidoes()).find((x) => x.id === data.id);
+    if (!c) throw new Error("Certidão não encontrada.");
+    const pode = eu.id === c.membroId || (await lerMinisterios()).some((m) => exigeCertidao(m) && m.membros.some((x) => x.membroId === eu.id && x.lider) && m.membros.some((x) => x.membroId === c.membroId));
+    if (!pode) throw new Error("Você não pode abrir esta certidão.");
+    const e = Date.now() + 5 * 60_000;
+    return { url: `/api/certidao/${c.id}?e=${e}&k=${assinar(`certidao.${c.id}.${e}`)}` };
+  });
