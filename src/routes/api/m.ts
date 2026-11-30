@@ -51,6 +51,12 @@ const ACOES: Record<string, Acao> = {
   async serieSalvar(d) { const { escSerieSalvar } = await import("@/lib/api-escalas"); return escSerieSalvar({ data: d }); },
   async serieExcluir(d) { const { escSerieExcluir } = await import("@/lib/api-escalas"); return escSerieExcluir({ data: d }); },
   async equipe(d) { const { escEquipe } = await import("@/lib/api-escalas"); return escEquipe({ data: d }); },
+  // calendário do próximo ano (líderes) e certidões do infantil
+  async calendario() { const { agVer } = await import("@/lib/api-secretaria"); return agVer(); },
+  async calendarioPedir(d) { const { agPedir } = await import("@/lib/api-secretaria"); return agPedir({ data: d }); },
+  async calendarioCancelar(d) { const { agCancelar } = await import("@/lib/api-secretaria"); return agCancelar({ data: d }); },
+  async certidoesEquipe(d) { const { certEquipe } = await import("@/lib/api-secretaria"); return certEquipe({ data: d }); },
+  async certidaoEnviar(d) { const { certEnviarApp } = await import("@/lib/api-secretaria"); return certEnviarApp({ data: d }); },
   async participar() { const { appParticipar } = await import("@/lib/api-app"); return appParticipar(); },
   async boletins() { const { appBoletins } = await import("@/lib/api-app"); return appBoletins(); },
   async boletim(d: { data: string }) {

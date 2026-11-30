@@ -27,6 +27,7 @@ import { Route as AdminEntrarRouteImport } from './routes/admin/entrar'
 import { Route as ApiMRouteImport } from './routes/api/m'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppBibliaRouteImport } from './routes/app/biblia'
+import { Route as AppCalendarioRouteImport } from './routes/app/calendario'
 import { Route as AppHinarioRouteImport } from './routes/app/hinario'
 import { Route as AppMaisRouteImport } from './routes/app/mais'
 import { Route as AppOfertarRouteImport } from './routes/app/ofertar'
@@ -36,6 +37,7 @@ import { Route as SiteBoletimDataRouteImport } from './routes/_site/boletim.$dat
 import { Route as SiteHinarioIndexRouteImport } from './routes/_site/hinario.index'
 import { Route as SiteHinarioNumeroRouteImport } from './routes/_site/hinario.$numero'
 import { Route as SiteMinisteriosIdRouteImport } from './routes/_site/ministerios_.$id'
+import { Route as ApiCertidaoIdRouteImport } from './routes/api/certidao.$id'
 import { Route as ApiEscalasLembretesRouteImport } from './routes/api/escalas.lembretes'
 import { Route as ApiFotoIdRouteImport } from './routes/api/foto.$id'
 import { Route as ApiHubRetornoRouteImport } from './routes/api/hub.retorno'
@@ -136,6 +138,11 @@ const AppBibliaRoute = AppBibliaRouteImport.update({
   path: '/biblia',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCalendarioRoute = AppCalendarioRouteImport.update({
+  id: '/calendario',
+  path: '/calendario',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppHinarioRoute = AppHinarioRouteImport.update({
   id: '/hinario',
   path: '/hinario',
@@ -180,6 +187,11 @@ const SiteMinisteriosIdRoute = SiteMinisteriosIdRouteImport.update({
   id: '/ministerios_/$id',
   path: '/ministerios/$id',
   getParentRoute: () => SiteRoute,
+} as any)
+const ApiCertidaoIdRoute = ApiCertidaoIdRouteImport.update({
+  id: '/api/certidao/$id',
+  path: '/api/certidao/$id',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiEscalasLembretesRoute = ApiEscalasLembretesRouteImport.update({
   id: '/api/escalas/lembretes',
@@ -248,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
   '/app/biblia': typeof AppBibliaRoute
+  '/app/calendario': typeof AppCalendarioRoute
   '/app/hinario': typeof AppHinarioRoute
   '/app/mais': typeof AppMaisRoute
   '/app/ofertar': typeof AppOfertarRoute
@@ -258,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/boletim/$data': typeof SiteBoletimDataRoute
   '/hinario/$numero': typeof SiteHinarioNumeroRoute
   '/ministerios/$id': typeof SiteMinisteriosIdRoute
+  '/api/certidao/$id': typeof ApiCertidaoIdRoute
   '/api/escalas/lembretes': typeof ApiEscalasLembretesRoute
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
@@ -284,6 +298,7 @@ export interface FileRoutesByTo {
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
   '/app/biblia': typeof AppBibliaRoute
+  '/app/calendario': typeof AppCalendarioRoute
   '/app/hinario': typeof AppHinarioRoute
   '/app/mais': typeof AppMaisRoute
   '/app/ofertar': typeof AppOfertarRoute
@@ -295,6 +310,7 @@ export interface FileRoutesByTo {
   '/boletim/$data': typeof SiteBoletimDataRoute
   '/hinario/$numero': typeof SiteHinarioNumeroRoute
   '/ministerios/$id': typeof SiteMinisteriosIdRoute
+  '/api/certidao/$id': typeof ApiCertidaoIdRoute
   '/api/escalas/lembretes': typeof ApiEscalasLembretesRoute
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
@@ -324,6 +340,7 @@ export interface FileRoutesById {
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
   '/app/biblia': typeof AppBibliaRoute
+  '/app/calendario': typeof AppCalendarioRoute
   '/app/hinario': typeof AppHinarioRoute
   '/app/mais': typeof AppMaisRoute
   '/app/ofertar': typeof AppOfertarRoute
@@ -335,6 +352,7 @@ export interface FileRoutesById {
   '/_site/boletim/$data': typeof SiteBoletimDataRoute
   '/_site/hinario/$numero': typeof SiteHinarioNumeroRoute
   '/_site/ministerios_/$id': typeof SiteMinisteriosIdRoute
+  '/api/certidao/$id': typeof ApiCertidaoIdRoute
   '/api/escalas/lembretes': typeof ApiEscalasLembretesRoute
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
@@ -365,6 +383,7 @@ export interface FileRouteTypes {
     | '/admin/entrar'
     | '/api/m'
     | '/app/biblia'
+    | '/app/calendario'
     | '/app/hinario'
     | '/app/mais'
     | '/app/ofertar'
@@ -375,6 +394,7 @@ export interface FileRouteTypes {
     | '/boletim/$data'
     | '/hinario/$numero'
     | '/ministerios/$id'
+    | '/api/certidao/$id'
     | '/api/escalas/lembretes'
     | '/api/foto/$id'
     | '/api/hub/retorno'
@@ -401,6 +421,7 @@ export interface FileRouteTypes {
     | '/admin/entrar'
     | '/api/m'
     | '/app/biblia'
+    | '/app/calendario'
     | '/app/hinario'
     | '/app/mais'
     | '/app/ofertar'
@@ -412,6 +433,7 @@ export interface FileRouteTypes {
     | '/boletim/$data'
     | '/hinario/$numero'
     | '/ministerios/$id'
+    | '/api/certidao/$id'
     | '/api/escalas/lembretes'
     | '/api/foto/$id'
     | '/api/hub/retorno'
@@ -440,6 +462,7 @@ export interface FileRouteTypes {
     | '/admin/entrar'
     | '/api/m'
     | '/app/biblia'
+    | '/app/calendario'
     | '/app/hinario'
     | '/app/mais'
     | '/app/ofertar'
@@ -451,6 +474,7 @@ export interface FileRouteTypes {
     | '/_site/boletim/$data'
     | '/_site/hinario/$numero'
     | '/_site/ministerios_/$id'
+    | '/api/certidao/$id'
     | '/api/escalas/lembretes'
     | '/api/foto/$id'
     | '/api/hub/retorno'
@@ -471,6 +495,7 @@ export interface RootRouteChildren {
   ApiMRoute: typeof ApiMRoute
   VotarTokenRoute: typeof VotarTokenRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  ApiCertidaoIdRoute: typeof ApiCertidaoIdRoute
   ApiEscalasLembretesRoute: typeof ApiEscalasLembretesRoute
   ApiFotoIdRoute: typeof ApiFotoIdRoute
   ApiHubRetornoRoute: typeof ApiHubRetornoRoute
@@ -607,6 +632,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBibliaRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/calendario': {
+      id: '/app/calendario'
+      path: '/calendario'
+      fullPath: '/app/calendario'
+      preLoaderRoute: typeof AppCalendarioRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/hinario': {
       id: '/app/hinario'
       path: '/hinario'
@@ -669,6 +701,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/ministerios/$id'
       preLoaderRoute: typeof SiteMinisteriosIdRouteImport
       parentRoute: typeof SiteRoute
+    }
+    '/api/certidao/$id': {
+      id: '/api/certidao/$id'
+      path: '/api/certidao/$id'
+      fullPath: '/api/certidao/$id'
+      preLoaderRoute: typeof ApiCertidaoIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/escalas/lembretes': {
       id: '/api/escalas/lembretes'
@@ -783,6 +822,7 @@ const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 
 interface AppRouteChildren {
   AppBibliaRoute: typeof AppBibliaRoute
+  AppCalendarioRoute: typeof AppCalendarioRoute
   AppHinarioRoute: typeof AppHinarioRoute
   AppMaisRoute: typeof AppMaisRoute
   AppOfertarRoute: typeof AppOfertarRoute
@@ -796,6 +836,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppBibliaRoute: AppBibliaRoute,
+  AppCalendarioRoute: AppCalendarioRoute,
   AppHinarioRoute: AppHinarioRoute,
   AppMaisRoute: AppMaisRoute,
   AppOfertarRoute: AppOfertarRoute,
@@ -816,6 +857,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMRoute: ApiMRoute,
   VotarTokenRoute: VotarTokenRoute,
   AdminIndexRoute: AdminIndexRoute,
+  ApiCertidaoIdRoute: ApiCertidaoIdRoute,
   ApiEscalasLembretesRoute: ApiEscalasLembretesRoute,
   ApiFotoIdRoute: ApiFotoIdRoute,
   ApiHubRetornoRoute: ApiHubRetornoRoute,

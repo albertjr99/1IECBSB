@@ -160,6 +160,12 @@ export async function removerExemplos() {
   await gravarEscalas((await lerEscalas()).filter((e) => !e.exemplo && ok.has(e.ministerioId) && !(e.serieId && seriesEx.has(e.serieId))).map((e) => ({ ...e, vagas: e.vagas.map((v) => (v.membroId && fict.has(v.membroId) ? { ...v, membroId: undefined, resposta: "pendente" as const } : v)) })));
   await gravarSeries((await lerSeries()).filter((s) => !s.exemplo && ok.has(s.ministerioId)));
   await gravarIndisponibilidades((await lerIndisponibilidades()).filter((i) => !i.exemplo && !fict.has(i.membroId)));
+  // fichas e certidões de quem saiu também saem
+  const { lerFichas, gravarFichas, lerCertidoes, gravarCertidoes, apagarArquivoCertidao } = await import("./secretaria");
+  await gravarFichas((await lerFichas()).filter((f) => !fict.has(f.membroId)));
+  const certs = await lerCertidoes();
+  for (const c of certs.filter((x) => fict.has(x.membroId))) await apagarArquivoCertidao(c.id);
+  await gravarCertidoes(certs.filter((c) => !fict.has(c.membroId)));
   return { pessoas: fict.size };
 }
 

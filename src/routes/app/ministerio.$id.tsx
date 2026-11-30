@@ -8,11 +8,12 @@ import { dataBR, dataComDia, hora } from "@/lib/datas";
 import { cn } from "@/lib/utils";
 import { IconeMinisterio } from "@/components/escalas/icones";
 import { Cabecalho, Folha, Rotulo, falta } from "@/components/escalas/comum";
+import { CertidoesEquipe } from "@/components/escalas/CertidoesEquipe";
 
 export const Route = createFileRoute("/app/ministerio/$id")({ component: Ministerio });
 
 type Dados = Awaited<ReturnType<typeof escMinisterio>>;
-type Aba = "escalas" | "repeticoes" | "equipe" | "ausencias";
+type Aba = "escalas" | "repeticoes" | "equipe" | "ausencias" | "certidoes";
 type SerieForm = Omit<Serie, "id" | "ativa" | "excluidas" | "ministerioId"> & { id?: string; aplicar?: boolean };
 
 function Ministerio() {
@@ -46,7 +47,7 @@ function Ministerio() {
 
       <div className="a-entra grid gap-4 px-5 pt-4">
         <div className="-mx-5 flex gap-1 overflow-x-auto px-5 [scrollbar-width:none]">
-          {([["escalas", "Escalas"], ["repeticoes", "Repetições"], ["equipe", "Equipe"], ["ausencias", `Ausências${d.ausencias.length ? ` · ${d.ausencias.length}` : ""}`]] as const).map(([k, r]) => (
+          {([["escalas", "Escalas"], ["repeticoes", "Repetições"], ["equipe", "Equipe"], ["ausencias", `Ausências${d.ausencias.length ? ` · ${d.ausencias.length}` : ""}`], ...(d.exigeCertidao ? [["certidoes", `Certidões${d.bloqueios.filter((b) => b.desde <= hoje).length ? ` · ${d.bloqueios.filter((b) => b.desde <= hoje).length}` : ""}`] as const] : [])] as const).map(([k, r]) => (
             <button key={k} onClick={() => setAba(k)} className={cn("h-10 shrink-0 border px-4 text-[11.5px] font-bold uppercase tracking-[0.1em]", aba === k ? "border-[#00436f] bg-[#00436f] text-white" : "border-[var(--a-borda)] bg-[var(--a-sup)] text-[var(--a-suave)]")}>{r}</button>
           ))}
         </div>
@@ -127,6 +128,8 @@ function Ministerio() {
             </ul>
           </>
         )}
+
+        {aba === "certidoes" && <CertidoesEquipe ministerioId={m.id} nomes={Object.fromEntries(d.equipe.map((p) => [p.membroId, p.nome]))} />}
 
         {aba === "ausencias" && (
           d.ausencias.length === 0 ? <p className="a-cartao p-5 text-[14px] text-[var(--a-suave)]">Ninguém da equipe marcou ausência por vir.</p> : (

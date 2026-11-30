@@ -19,7 +19,9 @@ import { ModuloEscalas } from "@/components/painel/ModuloEscalas";
 import { NovaVersao } from "@/components/painel/NovaVersao";
 import { Avatar } from "@/components/painel/Avatar";
 import { ModuloBoletim } from "@/components/painel/boletim/ModuloBoletim";
-import { Contorno, ModuloDeliberacao, ModuloSecretaria } from "@/components/painel/Modulos";
+import { Contorno, ModuloDeliberacao } from "@/components/painel/Modulos";
+import { ModuloSecretaria } from "@/components/painel/secretaria/ModuloSecretaria";
+import { secAlertas } from "@/lib/api-secretaria";
 import "@/components/painel/boletim/editor.css";
 
 export const Route = createFileRoute("/admin/")({
@@ -80,6 +82,16 @@ function Painel() {
   const liberado = useCallback((id: string) => !EM_BREVE.has(id) && pode(papel, areaDoItem(id)), [papel]);
   const [secao, setSecao] = useState(() => telaInicial(papel));
   const [minhaSenha, setMinhaSenha] = useState(false);
+  // pendências da secretaria (certidões e pedidos de datas) no selo do menu
+  const [selos, setSelos] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!liberado("secretaria")) return;
+    const buscar = () => secAlertas().then((r) => setSelos({ secretaria: r.total })).catch(() => {});
+    buscar();
+    const t = setInterval(buscar, 5 * 60_000);
+    window.addEventListener("iecb:secretaria", buscar);
+    return () => { clearInterval(t); window.removeEventListener("iecb:secretaria", buscar); };
+  }, [liberado, secao]);
   const [gaveta, setGaveta] = useState(false);
   const [busca, setBusca] = useState(false);
   const [previaVisivel, setPreviaVisivel] = usePreferencia<"sim" | "nao">("iecb_painel_previa", () => (lerPref("iecb_painel_previa") as "sim" | "nao") ?? "sim");
@@ -244,6 +256,7 @@ function Painel() {
       <NovaVersao />
       {/* Menu lateral (computador) */}
       <Lateral
+        selos={selos}
         className="hidden lg:flex"
         recolhida={menuRecolhido}
         aoRecolher={() => {
@@ -266,6 +279,7 @@ function Painel() {
         <div className="fixed inset-0 z-50 bg-black/50 lg:hidden" onClick={() => setGaveta(false)}>
           <div onClick={(e) => e.stopPropagation()} className="h-full w-[264px]">
             <Lateral
+              selos={selos}
               className="flex h-full"
               recolhida={false}
               secao={secao}
@@ -346,7 +360,7 @@ function Painel() {
               {secao === "suporte" && liberado("suporte") && <ModuloSuporte />}
               {secao === "boletim" && liberado("boletim") && <ModuloBoletim />}
               {secao === "deliberacao" && liberado("deliberacao") && <Contorno><ModuloDeliberacao /></Contorno>}
-              {secao === "secretaria" && liberado("secretaria") && <Contorno><ModuloSecretaria /></Contorno>}
+              {secao === "secretaria" && liberado("secretaria") && <ModuloSecretaria />}
             </main>
           ) : (
             <>
@@ -431,11 +445,11 @@ function StatusSite({ estado, alteradas }: { estado: Estado; alteradas: number }
 // ─── Menu lateral ───────────────────────────────────────────────────────────
 
 function Lateral({
-  className, recolhida, aoRecolher, secao, ir, alteradas, sessao, tema, aoTema, aoSair, aoBuscar, liberado, aoMinhaSenha,
+  className, recolhida, aoRecolher, secao, ir, alteradas, sessao, tema, aoTema, aoSair, aoBuscar, liberado, aoMinhaSenha, selos = {},
 }: {
   className?: string; recolhida: boolean; aoRecolher?: () => void; secao: string; ir: (id: string) => void; alteradas: Set<string>;
   sessao: { nome: string; papel: string; foto?: string }; tema: "claro" | "escuro"; aoTema: () => void; aoSair: () => void; aoBuscar: () => void;
-  liberado: (id: string) => boolean; aoMinhaSenha: () => void;
+  liberado: (id: string) => boolean; aoMinhaSenha: () => void; selos?: Record<string, number>;
 }) {
   const grupos: { titulo: string; itens: ItemNav[] }[] = [
     { titulo: "Igreja", itens: MODULOS },
@@ -478,7 +492,7 @@ function Lateral({
             <div key={g.titulo}>
               {recolhida ? <div className="mx-2 mb-1.5 border-t border-white/[0.07]" /> : <p className="mb-1 px-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35 [@media(max-height:800px)]:mb-0.5">{g.titulo}</p>}
               <ul className="grid gap-px">
-                {itens.map((it) => <li key={it.id}><ItemMenu it={it} ativo={secao === it.id} livre={liberado(it.id)} recolhida={recolhida} alterada={alteradas.has(it.id)} ir={ir} /></li>)}
+                {itens.map((it) => <li key={it.id}><ItemMenu it={it} ativo={secao === it.id} livre={liberado(it.id)} recolhida={recolhida} alterada={alteradas.has(it.id)} ir={ir} selo={selos[it.id]} /></li>)}
               </ul>
             </div>
           );
@@ -547,7 +561,7 @@ function Lateral({
   );
 }
 
-function ItemMenu({ it, ativo, livre, recolhida, alterada, ir }: { it: ItemNav; ativo: boolean; livre: boolean; recolhida: boolean; alterada: boolean; ir: (id: string) => void }) {
+function ItemMenu({ it, ativo, livre, recolhida, alterada, ir, selo }: { it: ItemNav; ativo: boolean; livre: boolean; recolhida: boolean; alterada: boolean; ir: (id: string) => void; selo?: number }) {
   const breve = EM_BREVE.has(it.id);
   return (
     <button
@@ -566,6 +580,7 @@ function ItemMenu({ it, ativo, livre, recolhida, alterada, ir }: { it: ItemNav; 
       {!recolhida && <span className="flex-1 truncate text-left">{it.rotulo}</span>}
       {!recolhida && breve && <span className="rounded border border-white/15 px-1 text-[9.5px] font-semibold uppercase tracking-wide text-white/30">Em breve</span>}
       {!recolhida && !livre && !breve && <Lock size={11} className="shrink-0 text-white/25" aria-hidden />}
+      {livre && !!selo && <span className={cn("ef-num grid h-[17px] min-w-[17px] place-items-center rounded-full bg-destaque px-1 text-[10px] font-bold text-white", recolhida && "absolute right-1 top-0.5")} title={`${selo} pendências`}>{selo}</span>}
       {livre && alterada && <span className={cn("size-1.5 shrink-0 rounded-full bg-amber-400", recolhida && "absolute right-2 top-1.5")} title="Alterações não publicadas" />}
     </button>
   );

@@ -1,7 +1,7 @@
 /** Aba "Escalas" do Participar: o que eu sirvo, meus ministérios e minhas ausências. */
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { CalendarOff, ChevronRight, Crown, Plus, Trash2 } from "lucide-react";
+import { CalendarOff, ChevronRight, Crown, Plus, Trash2, CalendarRange } from "lucide-react";
 import { toast } from "sonner";
 import { escAusencia, escAusenciaRemover, escResponder, type escInicio } from "@/lib/api-escalas";
 import { dataBR, dataComDia, hora } from "@/lib/datas";
@@ -89,6 +89,16 @@ export function MinhasEscalas({ d, recarregar }: { d: DadosEscalas; recarregar: 
           })}
         </div>
         {d.ministerios.some((m) => m.lider) && <p className="text-[12.5px] text-[var(--a-suave)]">Você lidera: toque no ministério para montar e publicar as escalas.</p>}
+        {d.ministerios.some((m) => m.lider) && (
+          <Link to="/app/calendario" className="a-cartao flex items-center gap-3 border-l-[3px] !border-l-[#00436f] p-3.5">
+            <span className="grid size-11 shrink-0 place-items-center bg-[var(--a-realce)] text-[var(--a-azul)]"><CalendarRange size={20} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15.5px] font-bold">Calendário do próximo ano</span>
+              <span className="block text-[12.5px] text-[var(--a-suave)]">Peça as datas do seu departamento para o pastor aprovar.</span>
+            </span>
+            <ChevronRight size={18} className="text-[var(--a-suave)]" />
+          </Link>
+        )}
       </section>
 
       <section className="grid gap-3">

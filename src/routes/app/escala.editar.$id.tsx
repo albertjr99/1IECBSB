@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, CalendarOff, Check, Loader2, Music, Plus, Search, Send, Sparkles, Trash2, UserRound, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarOff, Check, Loader2, Music, Plus, Search, Send, Sparkles, Trash2, UserRound, X, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import { escMinisterio, escSalvar, escVer } from "@/lib/api-escalas";
 import { diaDe, TONS, duracaoRoteiro, sugerirEquipe, type ItemRoteiro, type Musica } from "@/lib/escalas";
@@ -55,6 +55,9 @@ function EditarEscala() {
   const equipe = mi?.equipe ?? [];
   const nomes = useMemo(() => Object.fromEntries(equipe.map((p) => [p.membroId, p.nome])), [equipe]);
   const ausentes = useMemo(() => new Set((mi?.ausencias ?? []).filter((a) => f && a.de <= f.dia && f.dia <= a.ate).map((a) => a.membroId)), [mi, f?.dia]);
+  // com crianças: sem certidão válida na data não entra na sugestão (e o servidor recusa)
+  const semCertidao = useMemo(() => new Map((mi?.bloqueios ?? []).filter((b) => f && b.desde <= f.dia).map((b) => [b.membroId, b.motivo])), [mi, f?.dia]);
+  const indisponiveis = useMemo(() => new Set([...ausentes, ...semCertidao.keys()]), [ausentes, semCertidao]);
 
   if (!mi || !f) return <div className="min-h-dvh"><Cabecalho titulo={nova ? "Nova escala" : "Editar escala"} /><Loader2 className="mx-auto mt-16 animate-spin text-[var(--a-suave)]" /></div>;
   const m = mi.ministerio;
@@ -94,7 +97,7 @@ function EditarEscala() {
         <section className="grid gap-3">
           <div className="flex items-end justify-between gap-2">
             <p className="a-sobre">Equipe</p>
-            <button disabled={!vazias} onClick={() => { mudar((x) => { x.vagas = sugerirEquipe(x.vagas, equipe, ausentes); }); toast.success("Sugestão pronta: quem serviu menos e não marcou ausência. Ajuste à vontade."); }} className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--a-azul)] disabled:opacity-40"><Sparkles size={15} /> Sugerir equipe</button>
+            <button disabled={!vazias} onClick={() => { mudar((x) => { x.vagas = sugerirEquipe(x.vagas, equipe, indisponiveis); }); toast.success("Sugestão pronta: quem serviu menos e não marcou ausência. Ajuste à vontade."); }} className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--a-azul)] disabled:opacity-40"><Sparkles size={15} /> Sugerir equipe</button>
           </div>
           <div className="a-cartao">
             {grupos.map(({ fn, vagas }) => (
@@ -109,6 +112,7 @@ function EditarEscala() {
                     <button onClick={() => setEscolher(v.chave)} className={cn("flex h-11 min-w-0 flex-1 items-center gap-2 border px-3 text-left text-[15px]", v.membroId ? "border-[var(--a-borda)] bg-[var(--a-sup)] font-semibold" : "border-dashed border-[var(--a-borda)] text-[var(--a-suave)]")}>
                       {v.membroId ? <Rosto id={v.membroId} nome={nomes[v.membroId] ?? ""} foto={equipe.find((p) => p.membroId === v.membroId)?.foto} tam={28} /> : <UserRound size={16} className="shrink-0 text-[var(--a-suave)]" />}
                       <span className="truncate">{v.membroId ? nomes[v.membroId] ?? "—" : "Escolher pessoa"}</span>
+                      {v.membroId && semCertidao.has(v.membroId) && <ShieldAlert size={15} className="ml-auto shrink-0 text-[var(--a-vermelho)]" aria-label="Sem certidão válida" />}
                       {v.membroId && ausentes.has(v.membroId) && <CalendarOff size={15} className="ml-auto shrink-0 text-[var(--a-vermelho)]" aria-label="Marcou ausência" />}
                     </button>
                     <button onClick={() => mudar((x) => { x.vagas = x.vagas.filter((y) => y.chave !== v.chave); })} className="grid size-9 place-items-center text-[var(--a-suave)]" aria-label="Tirar a vaga"><X size={17} /></button>
@@ -173,7 +177,7 @@ function EditarEscala() {
       {vagaAberta && (
         <Folha titulo={m.funcoes.find((x) => x.id === vagaAberta.funcaoId)?.nome ?? "Escolher"} aoFechar={() => setEscolher(null)}>
           <Escolha
-            equipe={equipe} funcaoId={vagaAberta.funcaoId} atual={vagaAberta.membroId} ausentes={ausentes}
+            equipe={equipe} funcaoId={vagaAberta.funcaoId} atual={vagaAberta.membroId} ausentes={ausentes} semCertidao={semCertidao}
             jaNaEscala={new Set(f.vagas.filter((v) => v.chave !== vagaAberta.chave).map((v) => v.membroId).filter(Boolean) as string[])}
             ausencias={mi.ausencias} dia={f.dia}
             aoEscolher={(membroId) => { mudar((x) => { x.vagas.find((v) => v.chave === vagaAberta.chave)!.membroId = membroId; }); setEscolher(null); }}
@@ -185,20 +189,23 @@ function EditarEscala() {
   );
 }
 
-function Escolha({ equipe, funcaoId, atual, ausentes, jaNaEscala, ausencias, dia, aoEscolher }: {
-  equipe: Min["equipe"]; funcaoId: string; atual?: string; ausentes: Set<string>; jaNaEscala: Set<string>; ausencias: Min["ausencias"]; dia: string; aoEscolher: (id?: string) => void;
+function Escolha({ equipe, funcaoId, atual, ausentes, jaNaEscala, ausencias, dia, aoEscolher, semCertidao = new Map() }: {
+  equipe: Min["equipe"]; funcaoId: string; atual?: string; ausentes: Set<string>; jaNaEscala: Set<string>; ausencias: Min["ausencias"]; dia: string; aoEscolher: (id?: string) => void; semCertidao?: Map<string, string>;
 }) {
-  const com = equipe.filter((p) => p.funcoes.includes(funcaoId)).sort((a, b) => Number(ausentes.has(a.membroId)) - Number(ausentes.has(b.membroId)) || a.vezes90 - b.vezes90);
+  const fora = (id: string) => Number(ausentes.has(id) || semCertidao.has(id));
+  const com = equipe.filter((p) => p.funcoes.includes(funcaoId)).sort((a, b) => fora(a.membroId) - fora(b.membroId) || a.vezes90 - b.vezes90);
   const outros = equipe.filter((p) => !p.funcoes.includes(funcaoId));
   const Linha = ({ p }: { p: Min["equipe"][number] }) => {
     const aus = ausencias.find((a) => a.membroId === p.membroId && a.de <= dia && dia <= a.ate);
+    const cert = semCertidao.get(p.membroId);
     return (
-      <button onClick={() => aoEscolher(p.membroId)} className={cn("flex w-full items-center gap-3 border-b border-[var(--a-borda)] px-1 py-2.5 text-left last:border-0", p.membroId === atual && "bg-[var(--a-realce)]")}>
-        <Rosto id={p.membroId} nome={p.nome} foto={p.foto} tam={40} className={aus ? "opacity-50" : ""} />
+      <button disabled={Boolean(cert)} onClick={() => aoEscolher(p.membroId)} className={cn("flex w-full items-center gap-3 border-b border-[var(--a-borda)] px-1 py-2.5 text-left last:border-0 disabled:cursor-not-allowed", p.membroId === atual && "bg-[var(--a-realce)]")}>
+        <Rosto id={p.membroId} nome={p.nome} foto={p.foto} tam={40} className={aus || cert ? "opacity-50" : ""} />
         <span className="min-w-0 flex-1">
           <span className={cn("block text-[15px] font-semibold", aus && "text-[var(--a-suave)]")}>{p.nome}</span>
           <span className="block text-[12px] text-[var(--a-suave)]">{p.vezes90 ? `${p.vezes90}× em 90 dias` : "Não serviu nos últimos 90 dias"}{p.ultima ? ` · última ${dataBR(diaDe(p.ultima))}` : ""}{jaNaEscala.has(p.membroId) ? " · já está nesta escala" : ""}</span>
           {aus && <span className="flex items-center gap-1 text-[12px] font-semibold text-[var(--a-vermelho)]"><CalendarOff size={12} /> Ausente{aus.motivo ? `: ${aus.motivo}` : ""}</span>}
+          {cert && <span className="flex items-center gap-1 text-[12px] font-semibold text-[var(--a-vermelho)]"><ShieldAlert size={12} /> {cert}: não pode ser escalado(a)</span>}
         </span>
         {p.membroId === atual && <Check size={18} className="text-[var(--a-azul)]" />}
       </button>

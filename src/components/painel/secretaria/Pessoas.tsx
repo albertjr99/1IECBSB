@@ -1,0 +1,403 @@
+/**
+ * Secretaria → Pessoas: lista com busca e filtros, ficha completa (no modelo
+ * "Cadastro de Membros e Congregados"), edição, impressão e exportação.
+ */
+import { useMemo, useState, type ReactNode } from "react";
+import { ArrowDownUp, Download, IdCard, Pencil, Plus, Printer, Search, Smartphone, X } from "lucide-react";
+import { toast } from "sonner";
+import { secSalvarFicha, type FichaEntrada } from "@/lib/api-secretaria";
+import {
+  ADMISSAO_ROTULO, ESCOLARIDADE_ROTULO, ESTADO_CIVIL_ROTULO, FAIXAS, INTERESSES, OFICIO_ROTULO, SEXO_ROTULO, UFS, VINCULO_ROTULO,
+  faixaDe, idade, type Escolaridade, type EstadoCivil, type Ficha, type Oficio, type Sexo, type TipoAdmissao, type Vinculo,
+} from "@/lib/secretaria";
+import { formatarCelular } from "@/lib/membros";
+import { cn } from "@/lib/utils";
+import { Avatar } from "../Avatar";
+import { Camada } from "../Camada";
+import { dataCurta, fotoUrl, Vazio, type Dados, type Pessoa } from "./comum";
+
+type Ordem = "nome" | "idade" | "ficha" | "admissao";
+
+export function Pessoas({ dados, aoMudar, abrirId, aoAbrir }: { dados: Dados; aoMudar: () => void; abrirId: string | null; aoAbrir: (id: string | null) => void }) {
+  const [q, setQ] = useState("");
+  const [vinc, setVinc] = useState<Vinculo | "" | "sem">("");
+  const [sexo, setSexo] = useState<Sexo | "">("");
+  const [faixa, setFaixa] = useState("");
+  const [ordem, setOrdem] = useState<Ordem>("nome");
+  const [editando, setEditando] = useState<Pessoa | "nova" | null>(null);
+  const hoje = dados.hoje;
+
+  const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const lista = useMemo(() => {
+    const t = norm(q.trim());
+    return dados.pessoas
+      .filter((p) => !t || norm(`${p.nome} ${p.celular} ${p.email} ${p.ficha?.endereco.bairro ?? ""} ${p.ficha?.profissao ?? ""} ${p.ficha?.numero ?? ""}`).includes(t))
+      .filter((p) => (vinc === "sem" ? !p.ficha : !vinc || p.ficha?.vinculo === vinc))
+      .filter((p) => !sexo || p.ficha?.sexo === sexo)
+      .filter((p) => !faixa || faixaDe(idade(p.nascimento, hoje)) === faixa)
+      .sort((a, b) => {
+        if (ordem === "idade") return (idade(b.nascimento, hoje) ?? -1) - (idade(a.nascimento, hoje) ?? -1);
+        if (ordem === "ficha") return (a.ficha?.numero ?? 1e9) - (b.ficha?.numero ?? 1e9);
+        if (ordem === "admissao") return (b.ficha?.admissao?.data ?? "").localeCompare(a.ficha?.admissao?.data ?? "");
+        return a.nome.localeCompare(b.nome, "pt-BR");
+      });
+  }, [dados.pessoas, q, vinc, sexo, faixa, ordem, hoje]);
+
+  const aberta = abrirId ? dados.pessoas.find((p) => p.id === abrirId) : undefined;
+
+  const exportar = () => {
+    const cab = ["Ficha", "Nome", "Vínculo", "Sexo", "Nascimento", "Idade", "Celular", "E-mail", "Bairro", "Cidade", "UF", "Estado civil", "Profissão", "Admissão", "Forma de admissão", "Ofício"];
+    const linhas = lista.map((p) => [
+      p.ficha?.numero ?? "", p.nome, p.ficha ? VINCULO_ROTULO[p.ficha.vinculo] : "Sem ficha", p.ficha ? SEXO_ROTULO[p.ficha.sexo] : "", dataCurta(p.nascimento), idade(p.nascimento, hoje) ?? "",
+      p.celular, p.email, p.ficha?.endereco.bairro ?? "", p.ficha?.endereco.cidade ?? "", p.ficha?.endereco.uf ?? "", p.ficha ? ESTADO_CIVIL_ROTULO[p.ficha.estadoCivil] : "",
+      p.ficha?.profissao ?? "", dataCurta(p.ficha?.admissao?.data), p.ficha?.admissao ? ADMISSAO_ROTULO[p.ficha.admissao.tipo] : "", p.ficha ? OFICIO_ROTULO[p.ficha.oficio] : "",
+    ]);
+    const csv = [cab, ...linhas].map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `membros-1iecb-${hoje}.csv`; a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`${lista.length} pessoas exportadas. Abre no Excel e no Google Planilhas.`);
+  };
+
+  const filtro = "ef-campo !h-10 !w-auto !text-[13.5px]";
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="relative w-full lg:w-auto lg:min-w-[340px] lg:flex-1">
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-p-suave" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, telefone, bairro, profissão ou nº da ficha" className="ef-campo !h-10 !pl-9 !text-[14px]" />
+        </label>
+        <select value={vinc} onChange={(e) => setVinc(e.target.value as Vinculo | "")} className={filtro} aria-label="Vínculo">
+          <option value="">Todos os vínculos</option>
+          {(Object.keys(VINCULO_ROTULO) as Vinculo[]).map((k) => <option key={k} value={k}>{VINCULO_ROTULO[k]}s</option>)}
+          <option value="sem">Sem ficha</option>
+        </select>
+        <select value={sexo} onChange={(e) => setSexo(e.target.value as Sexo | "")} className={filtro} aria-label="Sexo"><option value="">Ambos os sexos</option><option value="M">Masculino</option><option value="F">Feminino</option></select>
+        <select value={faixa} onChange={(e) => setFaixa(e.target.value)} className={filtro} aria-label="Faixa etária"><option value="">Todas as idades</option>{FAIXAS.map((f) => <option key={f.rotulo} value={f.rotulo}>{f.rotulo} anos</option>)}</select>
+        <label className="relative">
+          <ArrowDownUp size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-p-suave" />
+          <select value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className={cn(filtro, "!pl-8")} aria-label="Ordenar"><option value="nome">Nome</option><option value="idade">Mais velhos</option><option value="ficha">Nº da ficha</option><option value="admissao">Admissão mais recente</option></select>
+        </label>
+        <button onClick={exportar} className="ef-btn ef-btn-sec !h-10" title="Baixar a lista filtrada (CSV)"><Download size={15} /> Exportar</button>
+        <button onClick={() => setEditando("nova")} className="ef-btn ef-btn-pri !h-10"><Plus size={15} /> Nova ficha</button>
+      </div>
+
+      <p className="text-[12.5px] text-p-suave">{lista.length} de {dados.pessoas.length} pessoas</p>
+
+      {lista.length === 0 ? <Vazio>Ninguém com esses filtros.</Vazio> : (
+        <div className="ef-peca overflow-x-auto">
+          <table className="w-full min-w-[760px] text-[13.5px]">
+            <thead>
+              <tr className="border-b border-p-borda text-left text-[11px] font-bold uppercase tracking-[0.1em] text-p-suave">
+                <th className="w-14 py-2.5 pl-4">Nº</th><th className="py-2.5">Nome</th><th className="py-2.5">Vínculo</th><th className="py-2.5 text-right">Idade</th><th className="py-2.5 pl-6">Celular</th><th className="py-2.5">Bairro</th><th className="py-2.5 pr-4 text-right">App</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map((p) => (
+                <tr key={p.id} onClick={() => aoAbrir(p.id)} className="cursor-pointer border-b border-p-borda/70 transition-colors last:border-0 hover:bg-p-hover">
+                  <td className="ef-num py-2 pl-4 text-p-suave">{p.ficha?.numero ?? "—"}</td>
+                  <td className="py-2">
+                    <span className="flex items-center gap-2.5">
+                      <Avatar nome={p.nome} foto={fotoUrl(p)} tamanho={30} />
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold text-p-texto">{p.nome}</span>
+                        {p.ficha?.oficio && p.ficha.oficio !== "membro" && <span className="block text-[11.5px] text-p-suave">{OFICIO_ROTULO[p.ficha.oficio]}</span>}
+                      </span>
+                    </span>
+                  </td>
+                  <td className="py-2">{p.ficha ? <span className={cn("text-[12.5px] font-semibold", p.ficha.vinculo === "membro" ? "text-p-acento" : "text-p-texto-2")}>{VINCULO_ROTULO[p.ficha.vinculo]}</span> : <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-amber-700"><IdCard size={13} /> Sem ficha</span>}</td>
+                  <td className="ef-num py-2 text-right text-p-texto-2">{idade(p.nascimento, hoje) ?? "—"}</td>
+                  <td className="ef-num py-2 pl-6 text-p-texto-2">{p.celular ? formatarCelular(p.celular) : "—"}</td>
+                  <td className="py-2 text-p-texto-2">{p.ficha?.endereco.bairro ?? "—"}</td>
+                  <td className="py-2 pr-4 text-right">{p.usaApp ? <Smartphone size={15} className="ml-auto text-p-acento" aria-label="Usa o app" /> : <span className="text-[11.5px] text-p-suave">—</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {aberta && !editando && <FichaVista p={aberta} dados={dados} aoFechar={() => aoAbrir(null)} aoEditar={() => setEditando(aberta)} />}
+      {editando && <FichaForm p={editando === "nova" ? undefined : editando} aoFechar={() => setEditando(null)} aoSalvar={(id) => { setEditando(null); aoMudar(); aoAbrir(id); }} />}
+    </div>
+  );
+}
+
+// ─── Ficha: leitura ─────────────────────────────────────────────────────────
+
+function Linha({ r, v, largo }: { r: string; v?: ReactNode; largo?: boolean }) {
+  return (
+    <div className={cn("min-w-0", largo && "sm:col-span-2")}>
+      <dt className="text-[11px] font-bold uppercase tracking-[0.12em] text-p-suave">{r}</dt>
+      <dd className="mt-0.5 text-[14px] text-p-texto">{v || <span className="text-p-suave">—</span>}</dd>
+    </div>
+  );
+}
+function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-p-borda pt-4">
+      <h3 className="ef-h2 mb-3 !text-[11.5px] !text-p-acento">{titulo}</h3>
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{children}</dl>
+    </section>
+  );
+}
+
+function FichaVista({ p, dados, aoFechar, aoEditar }: { p: Pessoa; dados: Dados; aoFechar: () => void; aoEditar: () => void }) {
+  const f = p.ficha;
+  const hoje = dados.hoje;
+  const ministerios = dados.ministerios.filter((m) => m.membros.some((x) => x.membroId === p.id));
+  return (
+    <Camada>
+      <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-[2px]" onClick={aoFechar}>
+        <aside className="ef flex h-full w-full max-w-[640px] flex-col bg-p-superficie shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Ficha de ${p.nome}`}>
+          <header className="flex items-start gap-4 border-b border-p-borda px-6 py-5">
+            <Avatar nome={p.nome} foto={fotoUrl(p)} tamanho={64} />
+            <div className="min-w-0 flex-1">
+              <p className="ef-sobre !text-[10.5px]">Ficha nº {f?.numero ?? "—"}{p.exemplo ? " · exemplo" : ""}</p>
+              <h2 className="mt-1 text-[21px] font-bold leading-tight text-p-texto">{p.nome}</h2>
+              <p className="mt-1 text-[13px] text-p-suave">
+                {f ? VINCULO_ROTULO[f.vinculo] : "Sem ficha"} · {idade(p.nascimento, hoje) ?? "?"} anos{f?.oficio && f.oficio !== "membro" ? ` · ${OFICIO_ROTULO[f.oficio]}` : ""}
+              </p>
+            </div>
+            <button onClick={aoFechar} className="grid size-9 place-items-center text-p-suave hover:bg-p-hover hover:text-p-texto" aria-label="Fechar"><X size={18} /></button>
+          </header>
+          <div className="flex flex-wrap gap-2 border-b border-p-borda px-6 py-3">
+            <button onClick={aoEditar} className="ef-btn ef-btn-pri !h-9"><Pencil size={14} /> {f ? "Editar ficha" : "Preencher ficha"}</button>
+            {f && <button onClick={() => imprimirFicha(p, f)} className="ef-btn ef-btn-sec !h-9"><Printer size={14} /> Imprimir</button>}
+          </div>
+          <div className="grid flex-1 content-start gap-5 overflow-y-auto px-6 py-5">
+            {!f && <Vazio>Esta pessoa usa o aplicativo, mas a ficha de cadastro ainda não foi preenchida.</Vazio>}
+            <Bloco titulo="Identificação">
+              <Linha r="Nascimento" v={`${dataCurta(p.nascimento)}${idade(p.nascimento, hoje) !== null ? ` (${idade(p.nascimento, hoje)} anos)` : ""}`} />
+              <Linha r="Sexo" v={f && SEXO_ROTULO[f.sexo]} />
+              <Linha r="Naturalidade" v={f && [f.naturalidade, f.ufNatal].filter(Boolean).join(" – ")} />
+              <Linha r="Nacionalidade" v={f?.nacionalidade} />
+              <Linha r="Pai" v={f?.pai} />
+              <Linha r="Mãe" v={f?.mae} />
+              <Linha r="Identidade / órgão" v={f?.identidade} />
+              <Linha r="CPF" v={f?.cpf} />
+            </Bloco>
+            <Bloco titulo="Contato e endereço">
+              <Linha r="Celular" v={p.celular && formatarCelular(p.celular)} />
+              <Linha r="E-mail" v={p.email} />
+              <Linha r="Tel. residencial" v={f?.telResidencial} />
+              <Linha r="Congrega em" v={f?.congregaEm} />
+              <Linha largo r="Endereço" v={f && `${f.endereco.logradouro} · ${f.endereco.bairro} · ${f.endereco.cidade}–${f.endereco.uf} · CEP ${f.endereco.cep}`} />
+            </Bloco>
+            <Bloco titulo="Família">
+              <Linha r="Estado civil" v={f && ESTADO_CIVIL_ROTULO[f.estadoCivil]} />
+              <Linha r="Casamento" v={f?.casamento && dataCurta(f.casamento)} />
+              <Linha largo r="Cônjuge" v={f?.conjuge && `${f.conjuge.nome}${f.conjuge.nascimento ? ` · nasc. ${dataCurta(f.conjuge.nascimento)}` : ""}`} />
+              <Linha largo r={`Filhos${f?.filhos.length ? ` (${f.filhos.length})` : ""}`} v={f?.filhos.length ? <ul className="grid gap-0.5">{f.filhos.map((x) => <li key={x.nome}>{x.nome}{x.nascimento ? <span className="text-p-suave"> · {dataCurta(x.nascimento)} ({idade(x.nascimento, hoje)} anos)</span> : null}</li>)}</ul> : undefined} />
+            </Bloco>
+            <Bloco titulo="Formação e trabalho">
+              <Linha r="Escolaridade" v={f?.escolaridade && ESCOLARIDADE_ROTULO[f.escolaridade]} />
+              <Linha r="Área" v={f?.area} />
+              <Linha r="Profissão" v={f?.profissao} />
+              <Linha r="Local de trabalho" v={f?.localTrabalho} />
+              <Linha r="Tel. trabalho" v={f?.telTrabalho} />
+            </Bloco>
+            <Bloco titulo="Vida na igreja">
+              <Linha r="Procedência religiosa" v={f?.procedencia} />
+              <Linha r="Admissão na 1ª IEC" v={f?.admissao && `${dataCurta(f.admissao.data)} · ${ADMISSAO_ROTULO[f.admissao.tipo]}`} />
+              <Linha r="Batismo" v={f?.batismo?.data && dataCurta(f.batismo.data)} />
+              <Linha r="Igreja de batismo" v={f?.batismo?.igreja} />
+              <Linha r="Pastor de batismo" v={f?.batismo?.pastor} />
+              <Linha r="Ofício eclesiástico" v={f && `${OFICIO_ROTULO[f.oficio]}${f.consagracao ? ` · consagração ${dataCurta(f.consagracao)}` : ""}`} />
+              <Linha largo r="Ministérios exercidos antes" v={f?.ministeriosAntes} />
+              <Linha largo r="Áreas de interesse" v={f?.interesses.length ? f.interesses.join(" · ") : undefined} />
+              <Linha largo r="Serve hoje em" v={ministerios.length ? ministerios.map((m) => `${m.nome}${m.membros.find((x) => x.membroId === p.id)?.lider ? " (liderança)" : ""}`).join(" · ") : undefined} />
+            </Bloco>
+            <Bloco titulo="Observações">
+              <Linha largo r="Outras informações" v={f?.observacoes} />
+              <Linha r="Atualizada em" v={f && `${dataCurta(f.atualizadoEm)} por ${f.atualizadoPor}`} />
+              <Linha r="Aplicativo" v={p.usaApp ? "Usa o app" : "Ainda não usa o app"} />
+            </Bloco>
+          </div>
+        </aside>
+      </div>
+    </Camada>
+  );
+}
+
+// ─── Ficha: impressão no modelo da igreja ───────────────────────────────────
+
+function imprimirFicha(p: Pessoa, f: Ficha) {
+  const e = (t?: string | number) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  const c = (r: string, v?: string | number, span = 1) => `<td colspan="${span}"><b>${r}</b>${e(v) || "&nbsp;"}</td>`;
+  const filhos = [0, 1, 2, 3, 4, 5].map((i) => f.filhos[i]);
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha ${f.numero} – ${e(p.nome)}</title>
+<style>@page{size:A4;margin:14mm}body{font-family:Montserrat,Arial,sans-serif;color:#1d2b36;margin:0}
+h1{font-size:13pt;letter-spacing:.06em;margin:0;color:#00436f}h2{font-size:8.5pt;letter-spacing:.2em;margin:2pt 0 10pt;color:#5b7f99}
+header{display:flex;align-items:center;gap:12pt;border-bottom:2pt solid #00436f;padding-bottom:8pt;margin-bottom:10pt}header img{height:34pt}
+table{width:100%;border-collapse:collapse}td{border:.6pt solid #5b7f99;padding:3pt 5pt;vertical-align:top;font-size:9.5pt;height:22pt}
+td b{display:block;font-size:6.5pt;letter-spacing:.08em;text-transform:uppercase;color:#00436f;margin-bottom:1pt}
+.reservado{font-size:7pt;color:#5b7f99;margin-top:8pt}</style></head><body>
+<header><img src="/marca/logo-horizontal-colorida.svg" alt="" onerror="this.remove()"><div><h1>CADASTRO DE MEMBROS E CONGREGADOS</h1><h2>INFORMAÇÕES RESERVADAS</h2></div></header>
+<table>
+<tr>${c("Ficha nº", f.numero)}${c("Nome", p.nome, 4)}${c("Congrega em", f.congregaEm, 2)}</tr>
+<tr>${c("Situação", VINCULO_ROTULO[f.vinculo])}${c("Sexo", SEXO_ROTULO[f.sexo])}${c("Nascimento", dataCurta(p.nascimento))}${c("Nacionalidade", f.nacionalidade)}${c("Naturalidade", f.naturalidade, 2)}${c("UF", f.ufNatal)}</tr>
+<tr>${c("Pai", f.pai, 3)}${c("Mãe", f.mae, 4)}</tr>
+<tr>${c("Endereço residencial", f.endereco.logradouro, 3)}${c("Bairro", f.endereco.bairro)}${c("Cidade", f.endereco.cidade)}${c("UF", f.endereco.uf)}${c("CEP", f.endereco.cep)}</tr>
+<tr>${c("E-mail", p.email, 2)}${c("Tel. residencial", f.telResidencial)}${c("Tel. celular", formatarCelular(p.celular))}${c("Identidade / órgão exped.", f.identidade, 2)}${c("CPF", f.cpf)}</tr>
+<tr>${c("Estado civil", ESTADO_CIVIL_ROTULO[f.estadoCivil])}${c("Data de casam.", dataCurta(f.casamento) === "—" ? "" : dataCurta(f.casamento))}${c("Cônjuge", f.conjuge?.nome, 4)}${c("Data de nascim.", f.conjuge?.nascimento ? dataCurta(f.conjuge.nascimento) : "")}</tr>
+${[0, 1, 2].map((i) => `<tr>${c(i === 0 ? "Filhos" : "", filhos[i] ? `${i + 1}. ${filhos[i]!.nome}` : `${i + 1}.`, 2)}${c(i === 0 ? "Data de nascim." : "", filhos[i]?.nascimento ? dataCurta(filhos[i]!.nascimento) : "")}${c(i === 0 ? "Filhos" : "", filhos[i + 3] ? `${i + 4}. ${filhos[i + 3]!.nome}` : `${i + 4}.`, 3)}${c(i === 0 ? "Data de nascim." : "", filhos[i + 3]?.nascimento ? dataCurta(filhos[i + 3]!.nascimento) : "")}</tr>`).join("")}
+<tr>${c("Nível de escolaridade", f.escolaridade ? ESCOLARIDADE_ROTULO[f.escolaridade] : "")}${c("Área", f.area)}${c("Profissão", f.profissao, 2)}${c("Local de trabalho", f.localTrabalho, 2)}${c("Tel. trabalho", f.telTrabalho)}</tr>
+<tr>${c("Procedência religiosa", f.procedencia, 3)}${c("Data de admis. 1ª IEC", f.admissao ? dataCurta(f.admissao.data) : "")}${c("Tipo de admis. 1ª IEC", f.admissao ? ADMISSAO_ROTULO[f.admissao.tipo] : "", 2)}${c("Data de batismo", f.batismo?.data ? dataCurta(f.batismo.data) : "")}</tr>
+<tr>${c("Igreja de batismo", f.batismo?.igreja, 3)}${c("Pastor de batismo", f.batismo?.pastor, 2)}${c("Ofício eclesiástico", OFICIO_ROTULO[f.oficio])}${c("Data de consag.", f.consagracao ? dataCurta(f.consagracao) : "")}</tr>
+<tr>${c("Ministério(s) exercidos antes", f.ministeriosAntes, 3)}${c("Área(s) de interesse na 1ª IEC", f.interesses.join(", "), 4)}</tr>
+<tr><td colspan="7" style="height:60pt"><b>Observações / outras informações julgadas pertinentes</b>${e(f.observacoes)}</td></tr>
+</table>
+<p class="reservado">1ª Igreja Evangélica Congregacional de Brasília · documento de uso interno da secretaria · impresso em ${new Date().toLocaleDateString("pt-BR")}</p>
+<script>window.onload=()=>{setTimeout(()=>window.print(),300)}</script></body></html>`;
+  const w = window.open("", "_blank", "width=900,height=1000");
+  if (!w) { toast.error("O navegador bloqueou a janela de impressão. Libere pop-ups para este site."); return; }
+  w.document.write(html);
+  w.document.close();
+}
+
+// ─── Ficha: edição ──────────────────────────────────────────────────────────
+
+type Form = FichaEntrada;
+
+function inicial(p?: Pessoa): Form {
+  const f = p?.ficha;
+  return {
+    membroId: p?.id,
+    basico: { nome: p?.nome ?? "", celular: p?.celular ?? "", email: p?.email ?? "", nascimento: p?.nascimento ?? "" },
+    ficha: {
+      numero: f?.numero, vinculo: f?.vinculo ?? "membro", congregaEm: f?.congregaEm ?? "Sede – SHCS SQ 415, Asa Sul", sexo: f?.sexo ?? ("" as Sexo),
+      nacionalidade: f?.nacionalidade ?? "Brasileira", naturalidade: f?.naturalidade ?? "", ufNatal: f?.ufNatal ?? "DF", pai: f?.pai ?? "", mae: f?.mae ?? "",
+      endereco: f?.endereco ?? { logradouro: "", bairro: "", cidade: "Brasília", uf: "DF", cep: "" },
+      telResidencial: f?.telResidencial ?? "", identidade: f?.identidade ?? "", cpf: f?.cpf ?? "",
+      estadoCivil: f?.estadoCivil ?? "solteiro", casamento: f?.casamento ?? "", conjuge: f?.conjuge ?? { nome: "", nascimento: "" }, filhos: f?.filhos ?? [],
+      escolaridade: f?.escolaridade, area: f?.area ?? "", profissao: f?.profissao ?? "", localTrabalho: f?.localTrabalho ?? "", telTrabalho: f?.telTrabalho ?? "",
+      procedencia: f?.procedencia ?? "", admissao: f?.admissao ?? { data: "", tipo: "batismo" }, batismo: f?.batismo ?? { data: "", igreja: "", pastor: "" },
+      oficio: f?.oficio ?? "membro", consagracao: f?.consagracao ?? "", ministeriosAntes: f?.ministeriosAntes ?? "", interesses: f?.interesses ?? [], observacoes: f?.observacoes ?? "",
+    },
+  };
+}
+
+function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () => void; aoSalvar: (id: string) => void }) {
+  const [form, setForm] = useState<Form>(() => inicial(p));
+  const [salvando, setSalvando] = useState(false);
+  const m = (fn: (x: Form) => void) => setForm((a) => { const c = structuredClone(a); fn(c); return c; });
+  const f = form.ficha;
+  const salvar = async () => {
+    setSalvando(true);
+    try {
+      const r = await secSalvarFicha({ data: form });
+      toast.success(`Ficha nº ${r.numero} salva.`);
+      aoSalvar(r.membroId);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Erro ao salvar"); } finally { setSalvando(false); }
+  };
+  const campo = "ef-campo !h-10 !text-[14.5px]";
+  const C = ({ r, children, largo, className }: { r: string; children: ReactNode; largo?: 2 | 3; className?: string }) => (
+    <label className={cn("grid min-w-0 gap-1.5", largo === 2 && "sm:col-span-2", largo === 3 && "sm:col-span-3", className)}>
+      <span className="text-[12.5px] font-bold text-p-texto-2">{r}</span>{children}
+    </label>
+  );
+  const Secao = ({ t, children }: { t: string; children: ReactNode }) => (
+    <fieldset className="grid gap-3 border-t border-p-borda pt-4 sm:grid-cols-3">
+      <legend className="ef-h2 -mt-1 mb-1 pr-2 !text-[11.5px] !text-p-acento">{t}</legend>{children}
+    </fieldset>
+  );
+  const txt = (v: string | undefined, set: (v: string) => void, extra?: { tipo?: string; ph?: string }) => <input type={extra?.tipo ?? "text"} value={v ?? ""} placeholder={extra?.ph} onChange={(e) => set(e.target.value)} className={campo} />;
+
+  return (
+    <Camada>
+      <div className="fixed inset-0 z-[60] flex justify-end bg-black/35 backdrop-blur-[2px]" onClick={aoFechar}>
+        <aside className="ef flex h-full w-full max-w-[860px] flex-col bg-p-superficie shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Ficha de cadastro">
+          <header className="flex items-center justify-between gap-3 border-b border-p-borda px-6 py-4">
+            <div>
+              <p className="ef-sobre !text-[10.5px]">Cadastro de membros e congregados</p>
+              <h2 className="mt-1 text-[19px] font-bold text-p-texto">{p ? `Ficha de ${p.nome.split(" ")[0]}` : "Nova ficha"}</h2>
+            </div>
+            <button onClick={aoFechar} className="grid size-9 place-items-center text-p-suave hover:bg-p-hover" aria-label="Fechar"><X size={18} /></button>
+          </header>
+          {/* o formulário usa render direto (sem componentes internos) para os campos não perderem o foco */}
+          <div className="grid flex-1 content-start gap-5 overflow-y-auto px-6 py-5">
+            {Secao({ t: "Identificação", children: <>
+              {C({ r: "Nome completo", largo: 2, children: txt(form.basico.nome, (v) => m((x) => { x.basico.nome = v; })) })}
+              {C({ r: "Situação", children: <select value={f.vinculo} onChange={(e) => m((x) => { x.ficha.vinculo = e.target.value as Vinculo; })} className={campo}>{(Object.keys(VINCULO_ROTULO) as Vinculo[]).map((k) => <option key={k} value={k}>{VINCULO_ROTULO[k]}</option>)}</select> })}
+              {C({ r: "Nascimento", children: txt(form.basico.nascimento, (v) => m((x) => { x.basico.nascimento = v; }), { tipo: "date" }) })}
+              {C({ r: "Sexo", children: <div className="ef-chaves !flex">{(["M", "F"] as Sexo[]).map((s) => <button key={s} type="button" aria-pressed={f.sexo === s} onClick={() => m((x) => { x.ficha.sexo = s; })} className="flex-1">{SEXO_ROTULO[s]}</button>)}</div> })}
+              {C({ r: "Congrega em", children: txt(f.congregaEm, (v) => m((x) => { x.ficha.congregaEm = v; })) })}
+              {C({ r: "Nacionalidade", children: txt(f.nacionalidade, (v) => m((x) => { x.ficha.nacionalidade = v; })) })}
+              {C({ r: "Naturalidade (cidade)", children: txt(f.naturalidade, (v) => m((x) => { x.ficha.naturalidade = v; })) })}
+              {C({ r: "UF", children: <select value={f.ufNatal} onChange={(e) => m((x) => { x.ficha.ufNatal = e.target.value; })} className={campo}>{UFS.map((u) => <option key={u}>{u}</option>)}</select> })}
+              {C({ r: "Pai", children: txt(f.pai, (v) => m((x) => { x.ficha.pai = v; })) })}
+              {C({ r: "Mãe", largo: 2, children: txt(f.mae, (v) => m((x) => { x.ficha.mae = v; })) })}
+              {C({ r: "Identidade / órgão expedidor", children: txt(f.identidade, (v) => m((x) => { x.ficha.identidade = v; }), { ph: "0.000.000 SSP/DF" }) })}
+              {C({ r: "CPF", children: txt(f.cpf, (v) => m((x) => { x.ficha.cpf = v; }), { ph: "000.000.000-00" }) })}
+            </> })}
+            {Secao({ t: "Endereço e contato", children: <>
+              {C({ r: "Endereço residencial", largo: 2, children: txt(f.endereco.logradouro, (v) => m((x) => { x.ficha.endereco.logradouro = v; })) })}
+              {C({ r: "Bairro", children: txt(f.endereco.bairro, (v) => m((x) => { x.ficha.endereco.bairro = v; })) })}
+              {C({ r: "Cidade", children: txt(f.endereco.cidade, (v) => m((x) => { x.ficha.endereco.cidade = v; })) })}
+              {C({ r: "UF", children: <select value={f.endereco.uf} onChange={(e) => m((x) => { x.ficha.endereco.uf = e.target.value; })} className={campo}>{UFS.map((u) => <option key={u}>{u}</option>)}</select> })}
+              {C({ r: "CEP", children: txt(f.endereco.cep, (v) => m((x) => { x.ficha.endereco.cep = v; }), { ph: "70000-000" }) })}
+              {C({ r: "Celular (WhatsApp)", children: txt(form.basico.celular, (v) => m((x) => { x.basico.celular = v; }), { tipo: "tel", ph: "(61) 90000-0000" }) })}
+              {C({ r: "Tel. residencial", children: txt(f.telResidencial, (v) => m((x) => { x.ficha.telResidencial = v; }), { tipo: "tel" }) })}
+              {C({ r: "E-mail", children: txt(form.basico.email, (v) => m((x) => { x.basico.email = v; }), { tipo: "email" }) })}
+            </> })}
+            {Secao({ t: "Família", children: <>
+              {C({ r: "Estado civil", children: <select value={f.estadoCivil} onChange={(e) => m((x) => { x.ficha.estadoCivil = e.target.value as EstadoCivil; })} className={campo}>{(Object.keys(ESTADO_CIVIL_ROTULO) as EstadoCivil[]).map((k) => <option key={k} value={k}>{ESTADO_CIVIL_ROTULO[k]}</option>)}</select> })}
+              {C({ r: "Data de casamento", children: txt(f.casamento, (v) => m((x) => { x.ficha.casamento = v; }), { tipo: "date" }) })}
+              <span className="hidden sm:block" />
+              {C({ r: "Cônjuge", largo: 2, children: txt(f.conjuge?.nome, (v) => m((x) => { x.ficha.conjuge = { ...x.ficha.conjuge, nome: v }; })) })}
+              {C({ r: "Nascimento do cônjuge", children: txt(f.conjuge?.nascimento, (v) => m((x) => { x.ficha.conjuge = { nome: x.ficha.conjuge?.nome ?? "", nascimento: v }; }), { tipo: "date" }) })}
+              <div className="grid gap-2 sm:col-span-3">
+                <span className="text-[12.5px] font-bold text-p-texto-2">Filhos</span>
+                {f.filhos.map((fi, i) => (
+                  <div key={i} className="grid grid-cols-[1fr_170px_auto] gap-2">
+                    <input value={fi.nome} onChange={(e) => m((x) => { x.ficha.filhos[i]!.nome = e.target.value; })} placeholder={`Filho(a) ${i + 1}`} className={campo} />
+                    <input type="date" value={fi.nascimento ?? ""} onChange={(e) => m((x) => { x.ficha.filhos[i]!.nascimento = e.target.value; })} className={campo} aria-label="Nascimento" />
+                    <button type="button" onClick={() => m((x) => { x.ficha.filhos.splice(i, 1); })} className="grid size-10 place-items-center text-p-suave hover:bg-p-hover" aria-label="Tirar"><X size={15} /></button>
+                  </div>
+                ))}
+                <button type="button" onClick={() => m((x) => { x.ficha.filhos.push({ nome: "", nascimento: "" }); })} className="ef-adicionar !h-10"><Plus size={14} /> Incluir filho(a)</button>
+              </div>
+            </> })}
+            {Secao({ t: "Formação e trabalho", children: <>
+              {C({ r: "Escolaridade", children: <select value={f.escolaridade ?? ""} onChange={(e) => m((x) => { x.ficha.escolaridade = (e.target.value || undefined) as Escolaridade | undefined; })} className={campo}><option value="">—</option>{(Object.keys(ESCOLARIDADE_ROTULO) as Escolaridade[]).map((k) => <option key={k} value={k}>{ESCOLARIDADE_ROTULO[k]}</option>)}</select> })}
+              {C({ r: "Área", children: txt(f.area, (v) => m((x) => { x.ficha.area = v; }), { ph: "Ex.: Saúde" }) })}
+              {C({ r: "Profissão", children: txt(f.profissao, (v) => m((x) => { x.ficha.profissao = v; })) })}
+              {C({ r: "Local de trabalho", largo: 2, children: txt(f.localTrabalho, (v) => m((x) => { x.ficha.localTrabalho = v; })) })}
+              {C({ r: "Tel. trabalho", children: txt(f.telTrabalho, (v) => m((x) => { x.ficha.telTrabalho = v; }), { tipo: "tel" }) })}
+            </> })}
+            {Secao({ t: "Vida na igreja", children: <>
+              {C({ r: "Procedência religiosa", largo: 2, children: txt(f.procedencia, (v) => m((x) => { x.ficha.procedencia = v; })) })}
+              {C({ r: "Ofício eclesiástico", children: <select value={f.oficio} onChange={(e) => m((x) => { x.ficha.oficio = e.target.value as Oficio; })} className={campo}>{(Object.keys(OFICIO_ROTULO) as Oficio[]).map((k) => <option key={k} value={k}>{OFICIO_ROTULO[k]}</option>)}</select> })}
+              {C({ r: "Data de admissão na 1ª IEC", children: txt(f.admissao?.data, (v) => m((x) => { x.ficha.admissao = { tipo: x.ficha.admissao?.tipo ?? "batismo", data: v }; }), { tipo: "date" }) })}
+              {C({ r: "Tipo de admissão", children: <select value={f.admissao?.tipo ?? "batismo"} onChange={(e) => m((x) => { x.ficha.admissao = { data: x.ficha.admissao?.data ?? "", tipo: e.target.value as TipoAdmissao }; })} className={campo}>{(Object.keys(ADMISSAO_ROTULO) as TipoAdmissao[]).map((k) => <option key={k} value={k}>{ADMISSAO_ROTULO[k]}</option>)}</select> })}
+              {C({ r: "Data de consagração", children: txt(f.consagracao, (v) => m((x) => { x.ficha.consagracao = v; }), { tipo: "date" }) })}
+              {C({ r: "Data de batismo", children: txt(f.batismo?.data, (v) => m((x) => { x.ficha.batismo = { ...x.ficha.batismo, data: v }; }), { tipo: "date" }) })}
+              {C({ r: "Igreja de batismo", children: txt(f.batismo?.igreja, (v) => m((x) => { x.ficha.batismo = { ...x.ficha.batismo, igreja: v }; })) })}
+              {C({ r: "Pastor de batismo", children: txt(f.batismo?.pastor, (v) => m((x) => { x.ficha.batismo = { ...x.ficha.batismo, pastor: v }; })) })}
+              {C({ r: "Ministério(s) exercidos antes", largo: 3, children: txt(f.ministeriosAntes, (v) => m((x) => { x.ficha.ministeriosAntes = v; })) })}
+              <div className="grid gap-2 sm:col-span-3">
+                <span className="text-[12.5px] font-bold text-p-texto-2">Área(s) de interesse na 1ª IEC</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {INTERESSES.map((i) => {
+                    const on = f.interesses.includes(i);
+                    return <button key={i} type="button" aria-pressed={on} onClick={() => m((x) => { x.ficha.interesses = on ? x.ficha.interesses.filter((y) => y !== i) : [...x.ficha.interesses, i]; })} className={cn("border px-2.5 py-1 text-[12.5px] font-semibold transition-colors", on ? "border-p-acento bg-p-acento text-white" : "border-p-borda-forte text-p-texto-2 hover:border-p-acento")}>{i}</button>;
+                  })}
+                </div>
+              </div>
+            </> })}
+            {Secao({ t: "Observações", children: <>
+              {C({ r: "Outras informações julgadas pertinentes", largo: 3, children: <textarea rows={3} value={f.observacoes ?? ""} onChange={(e) => m((x) => { x.ficha.observacoes = e.target.value; })} className="ef-campo !text-[14.5px]" /> })}
+            </> })}
+            <p className="text-[12px] text-p-suave">Informações reservadas: a ficha só aparece aqui na área da Secretaria. Nada dela vai para o aplicativo de outros membros.</p>
+          </div>
+          <footer className="flex justify-end gap-2 border-t border-p-borda px-6 py-3">
+            <button onClick={aoFechar} className="ef-btn ef-btn-fantasma">Cancelar</button>
+            <button onClick={salvar} disabled={salvando} className="ef-btn ef-btn-pri">{salvando ? "Salvando…" : "Salvar ficha"}</button>
+          </footer>
+        </aside>
+      </div>
+    </Camada>
+  );
+}

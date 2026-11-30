@@ -55,6 +55,19 @@ async function avisar(ids: string[], titulo: string, texto: string, escalaId: st
   await enviarPush([...new Set(ids)], { titulo, texto, dados: { tela: "escala", id: escalaId } });
 }
 
+/** Ministério com crianças: ninguém sem certidão válida na data entra na escala. */
+async function conferirCertidoes(m: MinisterioApp, ids: string[], inicio: string) {
+  const { exigeCertidao } = await import("./secretaria");
+  if (!exigeCertidao(m) || !ids.length) return;
+  const { semCertidaoValida } = await import("../server/secretaria");
+  const { diaDe } = await import("./escalas");
+  const fora = await semCertidaoValida([...new Set(ids)], diaDe(inicio));
+  if (!fora.size) return;
+  const nomes = await nomesDosMembros();
+  const lista = [...fora].map((id) => nomes[id] ?? "alguém").join(", ");
+  throw new Error(`Sem certidão de antecedentes válida nesta data: ${lista}. Para servir com crianças, a certidão precisa estar em dia. Fale com a secretaria.`);
+}
+
 const quandoCurto = async (iso: string) => {
   const { dataComDia, hora } = await import("./datas");
   const { diaDe } = await import("./escalas");
@@ -123,6 +136,9 @@ export const escVer = createServerFn({ method: "GET" })
       const ind = await lerIndisponibilidades();
       const dia = diaDe(e.inicio);
       const porMin = new Map((await lerMinisterios()).map((x) => [x.id, x.nome]));
+      const { exigeCertidao } = await import("./secretaria");
+      const { semCertidaoValida } = await import("../server/secretaria");
+      const semCert = exigeCertidao(m) ? await semCertidaoValida(e.vagas.map((v) => v.membroId).filter(Boolean) as string[], dia) : new Set<string>();
       for (const v of e.vagas) {
         if (!v.membroId) continue;
         const a: string[] = [];
@@ -131,6 +147,7 @@ export const escVer = createServerFn({ method: "GET" })
         // escala repetida do mesmo ministério não é choque da pessoa (vira um aviso só, abaixo)
         for (const c of choques(escalas, e, v.membroId).filter((x) => x.ministerioId !== e.ministerioId)) a.push(`Também escalado(a) em ${porMin.get(c.ministerioId) ?? "outro ministério"} · ${c.titulo}`);
         if (e.vagas.filter((x) => x.membroId === v.membroId).length > 1) a.push("Está em mais de uma função nesta escala");
+        if (semCert.has(v.membroId)) a.push("Sem certidão de antecedentes válida nesta data — não pode servir com crianças");
         if (a.length) alertas[v.id] = a;
       }
     }
@@ -214,6 +231,20 @@ export const escMinisterio = createServerFn({ method: "GET" })
     const eu = await exigirMembro();
     const { m } = await exigirLider(data.id, eu.id);
     const membros = await lerMembros();
+    const { exigeCertidao, situacaoCertidoes, somarDias } = await import("./secretaria");
+    const exige = exigeCertidao(m);
+    const bloqueios: { membroId: string; desde: string; motivo: string }[] = [];
+    if (exige) {
+      const { lerCertidoes } = await import("../server/secretaria");
+      const { diaBrasilia } = await import("./datas");
+      const certs = await lerCertidoes();
+      const hoje = diaBrasilia();
+      for (const x of m.membros) {
+        const st = situacaoCertidoes(certs, x.membroId, hoje);
+        if (!st.habilitado) bloqueios.push({ membroId: x.membroId, desde: "0000-01-01", motivo: st.geral === "vencida" ? "Certidão de antecedentes vencida" : "Ainda não apresentou a certidão de antecedentes" });
+        else if (st.venceEm) bloqueios.push({ membroId: x.membroId, desde: somarDias(st.venceEm, 1), motivo: "Certidão de antecedentes vence antes desta data" });
+      }
+    }
     const nomes = await nomesDosMembros();
     const todas = await lerEscalas();
     const doMin = todas.filter((e) => e.ministerioId === m.id);
@@ -246,6 +277,9 @@ export const escMinisterio = createServerFn({ method: "GET" })
       /** para incluir gente nova no ministério */
       membrosIgreja: membros.filter((x) => x.situacao === "ativo" && !ids.has(x.id)).map((x) => ({ id: x.id, nome: x.nome, foto: fotosAtuais[x.id] })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
       musicasUsadas: [...musicasUsadas.values()].sort((a, b) => b.vezes - a.vezes).slice(0, 200),
+      /** com crianças: quem está sem certidão válida não pode ser escalado a partir de `desde` */
+      exigeCertidao: exige,
+      bloqueios,
     };
   });
 
@@ -275,6 +309,7 @@ export const escSalvar = createServerFn({ method: "POST" })
       if (!funcoes.has(v.funcaoId)) throw new Error("Há uma função que não existe mais neste ministério.");
       if (v.membroId && !pessoas.has(v.membroId)) throw new Error("Há uma pessoa que não faz parte do ministério.");
     }
+    await conferirCertidoes(m, data.vagas.map((v) => v.membroId).filter(Boolean) as string[], new Date(data.inicio).toISOString());
     const l = await lerEscalas();
     const agora = new Date().toISOString();
     let e = data.id ? l.find((x) => x.id === data.id) : undefined;
