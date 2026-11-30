@@ -5,13 +5,13 @@
  * agenda oficial.
  */
 import { useMemo, useState } from "react";
-import { CalendarPlus, Check, ChevronDown, Clock, Lock, MapPin, Pencil, Printer, Trash2, Unlock, Users, X } from "lucide-react";
+import { CalendarPlus, Check, ChevronDown, Clock, Lock, MapPin, Pencil, Trash2, Unlock, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { secAgendaConfig, secEventoExcluir, secEventoSalvar, secPedidoDecidir } from "@/lib/api-secretaria";
 import { MESES, SITUACAO_PEDIDO_ROTULO, TIPO_EVENTO_ROTULO, diaDaSemana, diasDoEvento, somarDias, type EventoAgenda, type PedidoAgenda, type TipoEvento } from "@/lib/secretaria";
 import { cn } from "@/lib/utils";
 import { Camada } from "../Camada";
-import { dataCurta, Vazio, type Dados } from "./comum";
+import { BotaoPdf, dataCurta, Vazio, type Dados } from "./comum";
 
 const SEM = ["D", "S", "T", "Q", "Q", "S", "S"];
 const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -80,7 +80,7 @@ export function Calendario({ dados, aoMudar }: { dados: Dados; aoMudar: () => vo
           {aberto && <button onClick={async () => { await secAgendaConfig({ data: {} }); toast.success("Pedidos fechados."); aoMudar(); }} className="ef-btn ef-btn-fantasma !h-8 !px-2 !text-[10.5px]">Fechar</button>}
         </div>
         <div className="flex gap-2">
-          <button onClick={() => imprimirAgenda(ag.ano, ag.eventos)} className="ef-btn ef-btn-sec !h-10"><Printer size={15} /> Imprimir</button>
+          <BotaoPdf tipo="calendario" rotulo="Baixar PDF" />
           <button onClick={() => setEditando({ data: `${ano}-01-01`, tipo: "igreja" })} className="ef-btn ef-btn-pri !h-10"><CalendarPlus size={15} /> Novo compromisso</button>
         </div>
       </section>
@@ -322,17 +322,4 @@ function Recusar({ p, aoFechar, aoConfirmar }: { p: PedidoAgenda; aoFechar: () =
       </div>
     </Camada>
   );
-}
-
-function imprimirAgenda(ano: number, eventos: EventoAgenda[]) {
-  const e = (t?: string) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-  const meses = Array.from({ length: 12 }, (_, i) => {
-    const mm = `${ano}-${p2(i + 1)}`;
-    const evs = eventos.filter((x) => x.data.startsWith(mm)).sort((a, b) => a.data.localeCompare(b.data));
-    return `<section><h3>${MESES[i]}</h3>${evs.length ? `<ul>${evs.map((x) => `<li><span>${e(periodo(x))}</span>${e(x.titulo)}${x.departamento ? ` <em>· ${e(x.departamento)}</em>` : ""}${x.hora ? ` <em>· ${e(x.hora)}</em>` : ""}</li>`).join("")}</ul>` : "<p>—</p>"}</section>`;
-  }).join("");
-  const w = window.open("", "_blank", "width=900,height=1000");
-  if (!w) { toast.error("O navegador bloqueou a janela de impressão. Libere pop-ups para este site."); return; }
-  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Agenda ${ano} – 1ª IEC Brasília</title><style>@page{size:A4;margin:14mm}body{font-family:Montserrat,Arial,sans-serif;color:#1d2b36;margin:0}header{display:flex;align-items:center;gap:14pt;border-bottom:2pt solid #00436f;padding-bottom:8pt;margin-bottom:12pt}header img{height:34pt}h1{font-size:15pt;color:#00436f;margin:0}main{columns:2;column-gap:18pt}section{break-inside:avoid;margin-bottom:10pt}h3{font-size:9pt;letter-spacing:.18em;text-transform:uppercase;color:#00436f;margin:0 0 4pt;border-bottom:.6pt solid #d9e6ef}ul{list-style:none;margin:0;padding:0}li{font-size:9pt;line-height:1.45}li span{display:inline-block;width:64pt;color:#5b7f99}em{color:#5b7f99;font-style:normal}p{font-size:9pt;color:#5b7f99;margin:0}</style></head><body><header><img src="/marca/logo-horizontal-colorida.svg" alt="" onerror="this.remove()"><h1>Agenda da igreja · ${ano}</h1></header><main>${meses}</main><script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`);
-  w.document.close();
 }

@@ -366,3 +366,18 @@ export const obterAoVivo = createServerFn({ method: "GET" })
       return { aoVivo: null, agendado: null, verificadoEm: new Date().toISOString() };
     }
   });
+
+/** Administrador: ver (e usar) o painel como outro perfil. */
+export const trocarVisao = createServerFn({ method: "POST" })
+  .validator((d: { papel: "admin" | "pastor" | "comunicacao" | "secretaria" }) => {
+    if (!["admin", "pastor", "comunicacao", "secretaria"].includes(d?.papel)) throw new Error("Perfil inválido.");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { definirVisao } = await import("../server/auth");
+    const { registrar } = await import("../server/armazem");
+    await definirVisao(data.papel);
+    const { sessaoAtual } = await import("../server/auth");
+    await registrar(sessaoAtual()?.nome ?? "", "Trocou a visão do painel", data.papel);
+    return { ok: true };
+  });

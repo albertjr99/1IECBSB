@@ -10,7 +10,7 @@ import { MENSAGEM_BODAS, MENSAGEM_PARABENS, MESES, diaDaSemana, idade, linkEmail
 import { primeiroNome } from "@/lib/membros";
 import { cn } from "@/lib/utils";
 import { Avatar } from "../Avatar";
-import { fotoUrl, Vazio, type Dados, type Pessoa } from "./comum";
+import { BotaoPdf, fotoUrl, Vazio, type Dados, type Pessoa } from "./comum";
 
 const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 type Tipo = "nascimento" | "bodas";
@@ -84,6 +84,7 @@ export function Aniversariantes({ dados, aoMudar }: { dados: Dados; aoMudar: () 
           </div>
           <button onClick={() => setEditandoModelo((v) => !v)} className="ef-btn ef-btn-sec !h-9"><PencilLine size={14} /> Mensagem</button>
           <button onClick={copiarLista} disabled={!linhas.length} className="ef-btn ef-btn-sec !h-9"><ClipboardCopy size={14} /> Copiar lista</button>
+          <BotaoPdf tipo="aniversariantes" mes={mes} rotulo="PDF do mês" className="!h-9" />
         </div>
       </div>
 

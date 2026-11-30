@@ -24,7 +24,7 @@ export function CartaoGrafico({ titulo, sub, tabela, children, className, acao }
           <h3 className="text-[15px] font-bold text-p-texto">{titulo}</h3>
           {sub && <p className="mt-0.5 text-[12.5px] text-p-suave">{sub}</p>}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1 print:hidden">
           {acao}
           {tabela && (
             <button onClick={() => setVerTabela((v) => !v)} aria-pressed={verTabela} title={verTabela ? "Ver gráfico" : "Ver em tabela"} className={cn("grid size-8 place-items-center text-p-suave hover:bg-p-hover hover:text-p-texto", verTabela && "bg-p-realce text-p-acento")}>

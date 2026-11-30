@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { secDados, secExemplos } from "@/lib/api-secretaria";
 import { situacaoCertidoes } from "@/lib/secretaria";
 import { cn } from "@/lib/utils";
-import type { Dados, Pessoa } from "./comum";
+import { BotaoPdf, type Dados, type Pessoa } from "./comum";
 import { Inicio, type Aba } from "./Inicio";
 import { Visao } from "./Visao";
 import { FichaForm, FichaVista, Pessoas } from "./Pessoas";
@@ -98,7 +98,15 @@ export function ModuloSecretaria() {
         {aba === "aniversariantes" && <Aniversariantes dados={dados} aoMudar={carregar} />}
         {aba === "certidoes" && <Certidoes dados={dados} aoMudar={carregar} />}
         {aba === "calendario" && <Calendario dados={dados} aoMudar={carregar} />}
-        {aba === "numeros" && (semFichas ? <p className="text-[15px] text-p-suave">Os números aparecem quando houver fichas preenchidas.</p> : <Visao dados={dados} ir={ir} />)}
+        {aba === "numeros" && (semFichas ? <p className="text-[15px] text-p-suave">Os números aparecem quando houver fichas preenchidas.</p> : (
+          <div className="grid gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[15px] text-p-texto-2">Um retrato da igreja hoje. Toque no ícone de tabela de cada cartão para ver os números.</p>
+              <BotaoPdf tipo="numeros" rotulo="Baixar relatório em PDF" className="!h-12" />
+            </div>
+            <Visao dados={dados} ir={ir} />
+          </div>
+        ))}
       </div>
 
       {pessoaAberta && !editando && !convite && (

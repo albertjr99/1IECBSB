@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { Avatar } from "../Avatar";
 import { Camada } from "../Camada";
 import { IconeMinisterio } from "@/components/escalas/icones";
-import { dataCurta, fotoUrl, SeloCertidao, Vazio, type Dados } from "./comum";
+import { BotaoPdf, dataCurta, fotoUrl, SeloCertidao, Vazio, type Dados } from "./comum";
 
 const PESO: Record<SituacaoCertidao, number> = { ausente: 0, vencida: 1, vencendo: 2, valida: 3 };
 
@@ -61,7 +61,7 @@ export function Certidoes({ dados, aoMudar }: { dados: Dados; aoMudar: () => voi
           <button aria-pressed={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos · {linhas.length}</button>
           <button aria-pressed={filtro === "problemas"} onClick={() => setFiltro("problemas")}>Pendências · {linhas.length - contagem("valida")}</button>
         </div>
-        <p className="text-[12.5px] text-p-suave">{ministerios.map((m) => m.nome).join(" · ")}</p>
+        <div className="flex items-center gap-3"><p className="text-[12.5px] text-p-suave">{ministerios.map((m) => m.nome).join(" · ")}</p><BotaoPdf tipo="certidoes" rotulo="PDF" /></div>
       </div>
 
       {visiveis.length === 0 ? <Vazio>Nenhuma pendência. Todo mundo está com as certidões em dia.</Vazio> : (

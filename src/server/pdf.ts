@@ -3,7 +3,7 @@
  * Na Vercel usa o Chromium empacotado (@sparticuz/chromium); localmente, o
  * Chrome instalado (CHROME_PATH) ou o caminho padrão do Linux.
  */
-export async function gerarPdf(url: string): Promise<Uint8Array> {
+export async function gerarPdf(url: string, seletor = ".bol-pagina"): Promise<Uint8Array> {
   const puppeteer = (await import("puppeteer-core")).default;
   let executablePath: string;
   let args: string[];
@@ -20,7 +20,7 @@ export async function gerarPdf(url: string): Promise<Uint8Array> {
     const page = await browser.newPage();
     await page.goto(url, { waitUntil: "networkidle0", timeout: 45_000 });
     await page.evaluate(() => document.fonts.ready.then(() => true));
-    await page.waitForSelector(".bol-pagina", { timeout: 10_000 });
+    await page.waitForSelector(seletor, { timeout: 15_000 });
     return await page.pdf({ preferCSSPageSize: true, printBackground: true });
   } finally {
     await browser.close();

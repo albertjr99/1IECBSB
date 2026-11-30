@@ -31,7 +31,13 @@ export type Usuario = {
   /** foto de perfil (data URL, já reduzida no navegador) */
   foto?: string;
 };
-export type Sessao = { usuario: string; nome: string; papel: Papel; exp: number; trocarSenha?: boolean; foto?: string };
+export type Sessao = {
+  usuario: string; nome: string; papel: Papel; exp: number; trocarSenha?: boolean; foto?: string;
+  /** administrador vendo o painel como outro perfil (permissões desse perfil valem de verdade) */
+  verComo?: Papel;
+  /** o perfil real quando está "vendo como" */
+  papelReal?: Papel;
+};
 
 /** "Hilário" → "hilario": é assim que o nome de acesso é guardado e comparado. */
 export function normalizarUsuario(t: string) {
@@ -203,7 +209,20 @@ export async function sessaoFresca(): Promise<Sessao | null> {
   if (!s) return null;
   const u = (await listarUsuarios()).find((x) => x.usuario === s.usuario);
   if (!u) return null;
-  return { ...s, nome: u.nome, papel: u.papel, ...(u.trocarSenha ? { trocarSenha: true } : { trocarSenha: false }), ...(u.foto ? { foto: u.foto } : {}) };
+  const vendo = u.papel === "admin" && s.verComo && s.verComo !== "admin" ? s.verComo : undefined;
+  return { ...s, nome: u.nome, papel: vendo ?? u.papel, ...(vendo ? { papelReal: u.papel, verComo: vendo } : { verComo: undefined, papelReal: undefined }), ...(u.trocarSenha ? { trocarSenha: true } : { trocarSenha: false }), ...(u.foto ? { foto: u.foto } : {}) };
+}
+
+/** Administrador escolhe como ver o painel (o próprio cookie guarda a escolha). */
+export async function definirVisao(papel: Papel) {
+  const s = sessaoAtual();
+  if (!s) throw new Error("Sessão expirada. Entre novamente.");
+  const u = (await listarUsuarios()).find((x) => x.usuario === s.usuario);
+  if (!u || u.papel !== "admin") throw new Error("Só administradores podem trocar a visão do painel.");
+  const nova: Sessao = { ...s, ...(papel === "admin" ? { verComo: undefined } : { verComo: papel }) };
+  delete nova.papelReal;
+  const dados = Buffer.from(JSON.stringify(nova)).toString("base64url");
+  setCookie(COOKIE, `${dados}.${assinar(dados)}`, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: Math.max(60, Math.floor((s.exp - Date.now()) / 1000)) });
 }
 
 /** Exige sessão e acesso à área; a pessoa com senha provisória só pode criar a própria senha. */

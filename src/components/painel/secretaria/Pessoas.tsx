@@ -14,7 +14,7 @@ import { formatarCelular } from "@/lib/membros";
 import { cn } from "@/lib/utils";
 import { Avatar, fotoQuadrada } from "../Avatar";
 import { Camada } from "../Camada";
-import { dataCurta, fotoUrl, Vazio, type Dados, type Pessoa } from "./comum";
+import { BotaoPdf, dataCurta, fotoUrl, Vazio, type Dados, type Pessoa } from "./comum";
 
 type Ordem = "nome" | "idade" | "ficha" | "admissao";
 
@@ -86,7 +86,8 @@ export function Pessoas({ dados, aoAbrir, aoNova, aoLink }: { dados: Dados; aoAb
           <button key={k} onClick={() => setVinc(k)} className={chip(vinc === k)}>{r}</button>
         ))}
         <button onClick={() => setMais((v) => !v)} className={cn(chip(mais || !!sexo || !!faixa), "ml-auto")}><SlidersHorizontal size={15} /> Mais filtros</button>
-        <button onClick={exportar} className={chip(false)} title="Baixar a lista (abre no Excel)"><Download size={15} /> Baixar lista</button>
+        <button onClick={exportar} className={chip(false)} title="Baixar a lista (abre no Excel)"><Download size={15} /> Planilha</button>
+        <BotaoPdf tipo="pessoas" rotulo="PDF" className="!h-10" />
       </div>
       {mais && (
         <div className="flex flex-wrap items-center gap-2 bg-p-sutil px-4 py-3">

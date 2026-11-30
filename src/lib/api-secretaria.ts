@@ -22,22 +22,13 @@ async function fotos() {
 
 // ─── Painel: tudo de uma vez ────────────────────────────────────────────────
 
-export const secDados = createServerFn({ method: "GET" }).handler(async () => {
-  const { exigirAcesso } = await import("../server/auth");
+/** Tudo o que a área da Secretaria mostra (usado pelo painel e pelos relatórios em PDF). */
+async function dadosSecretaria(eu: { nome: string; papel: string }) {
   const { lerMembros } = await import("../server/membros");
   const { lerMinisterios } = await import("../server/escalas");
   const { lerFichas, lerCertidoes, lerAgenda } = await import("../server/secretaria");
   const { exigeCertidao } = await import("./secretaria");
-  const s = await exigirAcesso("secretaria");
-  // primeira vez: a área já abre com os 100 exemplos (uma vez só; removidos, não voltam)
-  const { ler, gravar } = await import("../server/armazem");
-  if (!(await ler<boolean>("secretaria:exemplo:auto"))) {
-    await gravar("secretaria:exemplo:auto", true);
-    if (!(await lerFichas()).length) {
-      const { criarExemplosSecretaria } = await import("../server/exemplo-secretaria");
-      await criarExemplosSecretaria().catch(() => null);
-    }
-  }
+  const s = eu;
   const versao = await fotos();
   const fichas = new Map((await lerFichas()).map((f) => [f.membroId, f]));
   const membros = await lerMembros();
@@ -58,6 +49,22 @@ export const secDados = createServerFn({ method: "GET" }).handler(async () => {
     eu: { nome: s.nome, papel: s.papel },
     exemplos: membros.some((m) => m.exemplo && fichas.get(m.id)?.exemplo),
   };
+}
+
+export const secDados = createServerFn({ method: "GET" }).handler(async () => {
+  const { exigirAcesso } = await import("../server/auth");
+  const { lerFichas } = await import("../server/secretaria");
+  const s = await exigirAcesso("secretaria");
+  // primeira vez: a área já abre com os 100 exemplos (uma vez só; removidos, não voltam)
+  const { ler, gravar } = await import("../server/armazem");
+  if (!(await ler<boolean>("secretaria:exemplo:auto"))) {
+    await gravar("secretaria:exemplo:auto", true);
+    if (!(await lerFichas()).length) {
+      const { criarExemplosSecretaria } = await import("../server/exemplo-secretaria");
+      await criarExemplosSecretaria().catch(() => null);
+    }
+  }
+  return dadosSecretaria(s);
 });
 
 /** Quantos alertas a secretaria tem agora (para o selo do menu). */
@@ -641,4 +648,17 @@ export const fichaEnviar = createServerFn({ method: "POST" })
     await gravarConvites(l);
     deleteCookie(COOKIE_FICHA, { path: "/" });
     return { ok: true };
+  });
+
+/** Dados para o relatório em PDF (a página de impressão chega com um selo assinado de poucos minutos). */
+export const secRelatorio = createServerFn({ method: "GET" })
+  .validator((d: { tipo: string; t?: string }) => d)
+  .handler(async ({ data }) => {
+    const { tokenValido } = await import("../server/boletins");
+    const { sessaoFresca } = await import("../server/auth");
+    const { pode } = await import("./permissoes");
+    const s = await sessaoFresca().catch(() => null);
+    const ok = tokenValido(`sec-${data.tipo}`, data.t) || (s && !s.trocarSenha && pode(s.papel, "secretaria"));
+    if (!ok) throw new Error("Relatório indisponível.");
+    return dadosSecretaria({ nome: s?.nome ?? "Secretaria", papel: s?.papel ?? "secretaria" });
   });

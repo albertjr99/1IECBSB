@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, Clock, FileX2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, FileDown, FileX2, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import type { secDados } from "@/lib/api-secretaria";
 import { SITUACAO_CERTIDAO_ROTULO, type SituacaoCertidao } from "@/lib/secretaria";
 import { cn } from "@/lib/utils";
@@ -49,5 +51,29 @@ export function Abas<T extends string>({ abas, atual, aoMudar }: { abas: { id: T
         </button>
       ))}
     </nav>
+  );
+}
+
+/** Baixa o relatório em PDF, na identidade da igreja. */
+export function BotaoPdf({ tipo, mes, rotulo = "Baixar PDF", className }: { tipo: "numeros" | "pessoas" | "aniversariantes" | "certidoes" | "calendario"; mes?: number; rotulo?: string; className?: string }) {
+  const [gerando, setGerando] = useState(false);
+  const baixar = async () => {
+    setGerando(true);
+    try {
+      const r = await fetch(`/api/secretaria/relatorio?tipo=${tipo}${mes ? `&mes=${mes}` : ""}`);
+      if (!r.ok) throw new Error("Não foi possível gerar o PDF.");
+      if (!(r.headers.get("content-type") ?? "").includes("pdf")) { window.open(r.url, "_blank"); return; }
+      const nome = /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? `relatorio-${tipo}.pdf`;
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement("a");
+      a.href = url; a.download = nome; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      toast.success("PDF pronto.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setGerando(false); }
+  };
+  return (
+    <button onClick={baixar} disabled={gerando} className={cn("ef-btn ef-btn-sec !h-10", className)} title="Relatório em PDF, na identidade da igreja">
+      {gerando ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={15} />} {gerando ? "Gerando…" : rotulo}
+    </button>
   );
 }

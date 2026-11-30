@@ -22,6 +22,7 @@ import { ModuloBoletim } from "@/components/painel/boletim/ModuloBoletim";
 import { Contorno, ModuloDeliberacao } from "@/components/painel/Modulos";
 import { ModuloSecretaria } from "@/components/painel/secretaria/ModuloSecretaria";
 import { secAlertas } from "@/lib/api-secretaria";
+import { EscolherVisao, ROTULO_VISAO, type Visao } from "@/components/painel/EscolherVisao";
 import "@/components/painel/boletim/editor.css";
 
 export const Route = createFileRoute("/admin/")({
@@ -82,6 +83,13 @@ function Painel() {
   const liberado = useCallback((id: string) => !EM_BREVE.has(id) && pode(papel, areaDoItem(id)), [papel]);
   const [secao, setSecao] = useState(() => telaInicial(papel));
   const [minhaSenha, setMinhaSenha] = useState(false);
+  // administradores escolhem como ver o painel (uma vez por sessão do navegador)
+  const adminReal = dados.sessao.papelReal === "admin" || papel === "admin";
+  const [escolhendoVisao, setEscolhendoVisao] = useState(false);
+  useEffect(() => {
+    if (!adminReal || dados.sessao.trocarSenha) return;
+    try { if (!sessionStorage.getItem("iecb_visao_ok")) setEscolhendoVisao(true); } catch { /* */ }
+  }, [adminReal, dados.sessao.trocarSenha]);
   // pendências da secretaria (certidões e pedidos de datas) no selo do menu
   const [selos, setSelos] = useState<Record<string, number>>({});
   useEffect(() => {
@@ -266,7 +274,7 @@ function Painel() {
         sessao={dados.sessao}
         tema={tema}
         aoTema={() => setTema(tema === "escuro" ? "claro" : "escuro")}
-        aoSair={async () => { await sair(); router.navigate({ to: "/admin/entrar" }); }}
+        aoSair={async () => { try { sessionStorage.removeItem("iecb_visao_ok"); } catch { /* */ } await sair(); router.navigate({ to: "/admin/entrar" }); }}
         aoBuscar={() => setBusca(true)}
         liberado={liberado}
         aoMinhaSenha={() => setMinhaSenha(true)}
@@ -285,7 +293,7 @@ function Painel() {
               sessao={dados.sessao}
               tema={tema}
               aoTema={() => setTema(tema === "escuro" ? "claro" : "escuro")}
-              aoSair={async () => { await sair(); router.navigate({ to: "/admin/entrar" }); }}
+              aoSair={async () => { try { sessionStorage.removeItem("iecb_visao_ok"); } catch { /* */ } await sair(); router.navigate({ to: "/admin/entrar" }); }}
               aoBuscar={() => setBusca(true)}
               liberado={liberado}
               aoMinhaSenha={() => setMinhaSenha(true)}
@@ -305,6 +313,11 @@ function Painel() {
           </nav>
 
           <div className="ml-auto flex items-center gap-1.5">
+            {adminReal && (
+              <button onClick={() => setEscolhendoVisao(true)} title="Trocar a visão do painel" className={cn("order-last ml-1 inline-flex h-9 items-center gap-2 border px-3 text-[12.5px] font-semibold transition-colors", dados.sessao.verComo ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100" : "border-p-borda text-p-texto-2 hover:border-p-acento hover:text-p-acento")}>
+                <Eye size={15} /> <span className="hidden sm:inline">Ver como:</span> {ROTULO_VISAO[(dados.sessao.verComo ?? "admin") as Visao]}
+              </button>
+            )}
             <button onClick={() => setMinhaSenha(true)} title="Meu perfil" className="order-last ml-2 hidden items-center gap-2.5 border-l border-p-borda pl-4 text-left md:flex">
               <span className="leading-tight">
                 <span className="block max-w-[160px] truncate text-[13px] font-bold text-p-texto">{dados.sessao.nome}</span>
@@ -396,6 +409,20 @@ function Painel() {
       )}
 
       {busca && <PaletaBusca aoFechar={() => setBusca(false)} ir={ir} alteradas={alteradas} liberado={liberado} />}
+      {escolhendoVisao && (
+        <EscolherVisao
+          nome={dados.sessao.nome}
+          atual={(dados.sessao.verComo ?? "admin") as Visao}
+          aoFechar={() => { try { sessionStorage.setItem("iecb_visao_ok", "1"); } catch { /* */ } setEscolhendoVisao(false); }}
+          aoEscolher={async (v) => {
+            try { sessionStorage.setItem("iecb_visao_ok", "1"); } catch { /* */ }
+            setEscolhendoVisao(false);
+            await router.invalidate();
+            setSecao(telaInicial(v));
+            toast.success(v === "admin" ? "Você está vendo o painel como administrador." : `Agora você vê e edita como ${ROTULO_VISAO[v]}.`);
+          }}
+        />
+      )}
       {minhaSenha && <JanelaPerfil nome={dados.sessao.nome} papel={dados.sessao.papel} usuario={dados.sessao.usuario} foto={dados.sessao.foto ?? null} aoFechar={() => setMinhaSenha(false)} aoMudarFoto={() => router.invalidate()} />}
       {dados.sessao.trocarSenha && <CriarSenha nome={dados.sessao.nome} aoConcluir={() => router.invalidate()} />}
 

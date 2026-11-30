@@ -43,10 +43,12 @@ import { Route as ApiEscalasLembretesRouteImport } from './routes/api/escalas.le
 import { Route as ApiFotoIdRouteImport } from './routes/api/foto.$id'
 import { Route as ApiHubRetornoRouteImport } from './routes/api/hub.retorno'
 import { Route as ApiHubSincronizarRouteImport } from './routes/api/hub.sincronizar'
+import { Route as ApiSecretariaRelatorioRouteImport } from './routes/api/secretaria.relatorio'
 import { Route as AppBoletimDataRouteImport } from './routes/app/boletim.$data'
 import { Route as AppEscalaIdRouteImport } from './routes/app/escala.$id'
 import { Route as AppMinisterioIdRouteImport } from './routes/app/ministerio.$id'
 import { Route as ImpressaoBoletimIdRouteImport } from './routes/impressao.boletim.$id'
+import { Route as ImpressaoSecretariaTipoRouteImport } from './routes/impressao.secretaria.$tipo'
 import { Route as ApiBoletimIdPdfRouteImport } from './routes/api/boletim.$id.pdf'
 import { Route as AppEscalaEditarIdRouteImport } from './routes/app/escala.editar.$id'
 
@@ -219,6 +221,11 @@ const ApiHubSincronizarRoute = ApiHubSincronizarRouteImport.update({
   path: '/api/hub/sincronizar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSecretariaRelatorioRoute = ApiSecretariaRelatorioRouteImport.update({
+  id: '/api/secretaria/relatorio',
+  path: '/api/secretaria/relatorio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppBoletimDataRoute = AppBoletimDataRouteImport.update({
   id: '/boletim/$data',
   path: '/boletim/$data',
@@ -237,6 +244,11 @@ const AppMinisterioIdRoute = AppMinisterioIdRouteImport.update({
 const ImpressaoBoletimIdRoute = ImpressaoBoletimIdRouteImport.update({
   id: '/impressao/boletim/$id',
   path: '/impressao/boletim/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImpressaoSecretariaTipoRoute = ImpressaoSecretariaTipoRouteImport.update({
+  id: '/impressao/secretaria/$tipo',
+  path: '/impressao/secretaria/$tipo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBoletimIdPdfRoute = ApiBoletimIdPdfRouteImport.update({
@@ -283,10 +295,12 @@ export interface FileRoutesByFullPath {
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
+  '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/app/boletim/$data': typeof AppBoletimDataRoute
   '/app/escala/$id': typeof AppEscalaIdRoute
   '/app/ministerio/$id': typeof AppMinisterioIdRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
+  '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
   '/hinario/': typeof SiteHinarioIndexRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
   '/app/escala/editar/$id': typeof AppEscalaEditarIdRoute
@@ -323,10 +337,12 @@ export interface FileRoutesByTo {
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
+  '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/app/boletim/$data': typeof AppBoletimDataRoute
   '/app/escala/$id': typeof AppEscalaIdRoute
   '/app/ministerio/$id': typeof AppMinisterioIdRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
+  '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
   '/hinario': typeof SiteHinarioIndexRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
   '/app/escala/editar/$id': typeof AppEscalaEditarIdRoute
@@ -366,10 +382,12 @@ export interface FileRoutesById {
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
+  '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/app/boletim/$data': typeof AppBoletimDataRoute
   '/app/escala/$id': typeof AppEscalaIdRoute
   '/app/ministerio/$id': typeof AppMinisterioIdRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
+  '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
   '/_site/hinario/': typeof SiteHinarioIndexRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
   '/app/escala/editar/$id': typeof AppEscalaEditarIdRoute
@@ -409,10 +427,12 @@ export interface FileRouteTypes {
     | '/api/foto/$id'
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
+    | '/api/secretaria/relatorio'
     | '/app/boletim/$data'
     | '/app/escala/$id'
     | '/app/ministerio/$id'
     | '/impressao/boletim/$id'
+    | '/impressao/secretaria/$tipo'
     | '/hinario/'
     | '/api/boletim/$id/pdf'
     | '/app/escala/editar/$id'
@@ -449,10 +469,12 @@ export interface FileRouteTypes {
     | '/api/foto/$id'
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
+    | '/api/secretaria/relatorio'
     | '/app/boletim/$data'
     | '/app/escala/$id'
     | '/app/ministerio/$id'
     | '/impressao/boletim/$id'
+    | '/impressao/secretaria/$tipo'
     | '/hinario'
     | '/api/boletim/$id/pdf'
     | '/app/escala/editar/$id'
@@ -491,10 +513,12 @@ export interface FileRouteTypes {
     | '/api/foto/$id'
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
+    | '/api/secretaria/relatorio'
     | '/app/boletim/$data'
     | '/app/escala/$id'
     | '/app/ministerio/$id'
     | '/impressao/boletim/$id'
+    | '/impressao/secretaria/$tipo'
     | '/_site/hinario/'
     | '/api/boletim/$id/pdf'
     | '/app/escala/editar/$id'
@@ -513,7 +537,9 @@ export interface RootRouteChildren {
   ApiFotoIdRoute: typeof ApiFotoIdRoute
   ApiHubRetornoRoute: typeof ApiHubRetornoRoute
   ApiHubSincronizarRoute: typeof ApiHubSincronizarRoute
+  ApiSecretariaRelatorioRoute: typeof ApiSecretariaRelatorioRoute
   ImpressaoBoletimIdRoute: typeof ImpressaoBoletimIdRoute
+  ImpressaoSecretariaTipoRoute: typeof ImpressaoSecretariaTipoRoute
   ApiBoletimIdPdfRoute: typeof ApiBoletimIdPdfRoute
 }
 
@@ -757,6 +783,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHubSincronizarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/secretaria/relatorio': {
+      id: '/api/secretaria/relatorio'
+      path: '/api/secretaria/relatorio'
+      fullPath: '/api/secretaria/relatorio'
+      preLoaderRoute: typeof ApiSecretariaRelatorioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/app/boletim/$data': {
       id: '/app/boletim/$data'
       path: '/boletim/$data'
@@ -783,6 +816,13 @@ declare module '@tanstack/react-router' {
       path: '/impressao/boletim/$id'
       fullPath: '/impressao/boletim/$id'
       preLoaderRoute: typeof ImpressaoBoletimIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/impressao/secretaria/$tipo': {
+      id: '/impressao/secretaria/$tipo'
+      path: '/impressao/secretaria/$tipo'
+      fullPath: '/impressao/secretaria/$tipo'
+      preLoaderRoute: typeof ImpressaoSecretariaTipoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/boletim/$id/pdf': {
@@ -883,7 +923,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFotoIdRoute: ApiFotoIdRoute,
   ApiHubRetornoRoute: ApiHubRetornoRoute,
   ApiHubSincronizarRoute: ApiHubSincronizarRoute,
+  ApiSecretariaRelatorioRoute: ApiSecretariaRelatorioRoute,
   ImpressaoBoletimIdRoute: ImpressaoBoletimIdRoute,
+  ImpressaoSecretariaTipoRoute: ImpressaoSecretariaTipoRoute,
   ApiBoletimIdPdfRoute: ApiBoletimIdPdfRoute,
 }
 export const routeTree = rootRouteImport

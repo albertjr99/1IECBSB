@@ -431,3 +431,8 @@
 .agenda-cartao { border-top: 4px solid #00436f; box-shadow: 0 1px 2px rgba(0,42,71,0.08), 0 26px 50px -28px rgba(0,42,71,0.55); animation: cal-cartao-entra .6s cubic-bezier(.2,.8,.2,1); transform-style: preserve-3d; }
 .agenda-cartao:hover .cal-reflexo { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .agenda-dia, .agenda-cartao { animation: none !important; } .agenda-dia-sel { transform: none; } }
+
+/* Sem a barra de cursor piscando sobre textos (navegação por cursor do navegador):
+   ela só aparece onde se digita. */
+:where(body) :where(*:not(input):not(textarea):not(select):not([contenteditable="true"]):not([contenteditable=""])) { caret-color: transparent; }
+:where(input, textarea, [contenteditable="true"], [contenteditable=""]), [contenteditable="true"] *, [contenteditable=""] * { caret-color: auto; }
