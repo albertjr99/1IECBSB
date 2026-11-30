@@ -1,5 +1,5 @@
 /** Peças visuais do app — identidade da 1ª IEC Brasília. */
-import { ChevronLeft } from "lucide-react-native";
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -36,12 +36,12 @@ export function Cartao({ children, style, filete, onPress }: { children: ReactNo
   const { c } = useTema();
   const base: StyleProp<ViewStyle> = [
     // claro: sem contorno, só uma sombra macia; escuro: contorno fino (sombra não aparece)
-    { backgroundColor: c.sup, borderWidth: c.escuro ? StyleSheet.hairlineWidth * 2 : 0, borderColor: c.borda, borderRadius: RAIO, shadowColor: "#002A47", shadowOpacity: c.escuro ? 0 : 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 6 }, elevation: c.escuro ? 0 : 2 },
+    { backgroundColor: c.sup, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: c.escuro ? c.borda : "#E3ECF3", borderRadius: RAIO, shadowColor: "#002A47", shadowOpacity: c.escuro ? 0 : 0.06, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: c.escuro ? 0 : 1 },
     filete && { borderTopWidth: 3, borderTopColor: c.escuro ? c.azul : AZUL },
     style,
   ];
   if (!onPress) return <View style={base}>{children}</View>;
-  return <Pressable onPress={onPress} style={({ pressed }) => [base, pressed && { opacity: 0.82 }]}>{children}</Pressable>;
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [base, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}>{children}</Pressable>;
 }
 
 export function Botao({ children, onPress, tipo = "pri", carregando, desativado, icone, style }: { children: ReactNode; onPress?: () => void; tipo?: "pri" | "sec" | "fantasma" | "perigo" | "branco"; carregando?: boolean; desativado?: boolean; icone?: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -51,12 +51,14 @@ export function Botao({ children, onPress, tipo = "pri", carregando, desativado,
   const borda = { pri: AZUL, sec: c.escuro ? c.azul : AZUL, fantasma: "transparent", perigo: VERMELHO, branco: "#FFFFFF" }[tipo];
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!(desativado || carregando), busy: !!carregando }}
       disabled={desativado || carregando}
       onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress?.(); }}
       style={({ pressed }) => [{ height: 52, paddingHorizontal: 20, borderRadius: RAIO, backgroundColor: fundo, borderWidth: 1.5, borderColor: borda, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, opacity: desativado ? 0.45 : pressed ? 0.85 : 1 }, style]}
     >
       {carregando ? <ActivityIndicator color={cor} /> : icone}
-      <Text style={{ fontFamily: F.negrito, fontSize: 12.5, letterSpacing: 1.6, textTransform: "uppercase", color: cor }}>{children}</Text>
+      <Text style={{ fontFamily: F.negrito, fontSize: 13, letterSpacing: 1.2, textTransform: "uppercase", color: cor }}>{children}</Text>
     </Pressable>
   );
 }
@@ -83,9 +85,10 @@ export function Logo({ tipo = "horizontal", negativo, largura = 220 }: { tipo?: 
 }
 
 export function Avatar({ nome, foto, tam = 44 }: { nome: string; foto?: string; tam?: number }) {
-  if (foto) return <Image source={{ uri: foto }} style={{ width: tam, height: tam, borderRadius: RAIO }} />;
+  // avatares são redondos (o manual permite círculos para avatares e ícones)
+  if (foto) return <Image source={{ uri: foto }} style={{ width: tam, height: tam, borderRadius: tam / 2 }} />;
   return (
-    <View style={{ width: tam, height: tam, borderRadius: RAIO, backgroundColor: AZUL, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: tam, height: tam, borderRadius: tam / 2, backgroundColor: AZUL, alignItems: "center", justifyContent: "center" }}>
       <Text style={{ fontFamily: F.negrito, color: "#fff", fontSize: tam * 0.36 }}>{iniciais(nome)}</Text>
     </View>
   );
@@ -161,22 +164,78 @@ export function Marcado({ texto, style, s = 15 }: { texto: string; style?: Style
   );
 }
 
+/** Linha fina entre itens de lista (recuada, alinhada ao texto). */
 export function Separador() {
   const { c } = useTema();
-  return <View style={{ height: 1, backgroundColor: c.borda }} />;
+  return <View style={{ height: StyleSheet.hairlineWidth * 2, marginLeft: 70, backgroundColor: c.escuro ? c.borda : "#E8EFF5" }} />;
 }
 
-/** Linha de menu (ícone, texto, seta). */
+
+/** Linha de menu (ícone em círculo, texto, seta). */
 export function Linha({ icone, titulo, sub, onPress, direita, perigo }: { icone?: ReactNode; titulo: string; sub?: string; onPress?: () => void; direita?: ReactNode; perigo?: boolean }) {
+  return <ItemLista primeiro esquerda={icone ? <IconeCirculo tam={40} fundo={perigo ? "#FBEAEA" : undefined}>{icone}</IconeCirculo> : undefined} titulo={titulo} sub={sub} onPress={onPress} direita={direita} perigo={perigo} />;
+}
+
+/** Ícone dentro de um círculo suave (padrão de listas e avisos). */
+export function IconeCirculo({ children, tam = 44, cor, fundo }: { children: ReactNode; tam?: number; cor?: string; fundo?: string }) {
+  const { c } = useTema();
+  return <View style={{ width: tam, height: tam, borderRadius: tam / 2, backgroundColor: fundo ?? c.realce, alignItems: "center", justifyContent: "center", borderWidth: cor ? 0 : 0 }}>{children}</View>;
+}
+
+/** Cabeçalho de seção: sobretítulo da marca + ação clara à direita (botão em pílula). */
+export function Secao({ titulo, acao, children, style }: { titulo: string; acao?: { rotulo: string; icone?: ReactNode; onPress: () => void }; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { c } = useTema();
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: pressed ? c.realce : "transparent" })}>
-      {icone}
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontFamily: F.semi, fontSize: 15, color: perigo ? VERMELHO : c.texto }}>{titulo}</Text>
-        {sub ? <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: c.suave, marginTop: 2 }}>{sub}</Text> : null}
+    <View style={[{ gap: 12 }, style]}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 36 }}>
+        <Sobre>{titulo}</Sobre>
+        {acao ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={acao.rotulo}
+            hitSlop={8}
+            onPress={() => { Haptics.selectionAsync().catch(() => {}); acao.onPress(); }}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: pressed ? c.borda : c.realce })}
+          >
+            {acao.icone}
+            <Text style={{ fontFamily: F.negrito, fontSize: 13.5, color: c.azul }}>{acao.rotulo}</Text>
+          </Pressable>
+        ) : null}
       </View>
-      {direita}
-    </Pressable>
+      {children}
+    </View>
+  );
+}
+
+/** Estado vazio acolhedor: ícone em círculo, título, explicação e (se houver) um botão. */
+export function Vazio({ icone, titulo, texto, acao }: { icone: ReactNode; titulo: string; texto?: string; acao?: { rotulo: string; icone?: ReactNode; onPress: () => void } }) {
+  const { c } = useTema();
+  return (
+    <Cartao style={{ paddingVertical: 26, paddingHorizontal: 22, alignItems: "center", gap: 10 }}>
+      <IconeCirculo tam={60}>{icone}</IconeCirculo>
+      <T f={F.negrito} s={16.5} centro>{titulo}</T>
+      {texto ? <T s={14} cor={c.suave} centro style={{ maxWidth: 320 }}>{texto}</T> : null}
+      {acao ? <Botao tipo="sec" icone={acao.icone} onPress={acao.onPress} style={{ marginTop: 6, alignSelf: "stretch" }}>{acao.rotulo}</Botao> : null}
+    </Cartao>
+  );
+}
+
+/** Item de lista confortável: elemento à esquerda, título e linha de apoio, e seta. */
+export function ItemLista({ esquerda, titulo, sub, direita, onPress, perigo, primeiro }: { esquerda?: ReactNode; titulo: string; sub?: string; direita?: ReactNode; onPress?: () => void; perigo?: boolean; primeiro?: boolean }) {
+  const { c } = useTema();
+  const corpo = (pressed: boolean) => (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, minHeight: 64, paddingVertical: 10, backgroundColor: pressed ? c.realce : "transparent" }}>
+      {esquerda}
+      <View style={{ flex: 1, gap: 2, paddingVertical: 2 }}>
+        <Text numberOfLines={2} style={{ fontFamily: F.semi, fontSize: 15.5, lineHeight: 21, color: perigo ? VERMELHO : c.texto }}>{titulo}</Text>
+        {sub ? <Text numberOfLines={2} style={{ fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: c.suave }}>{sub}</Text> : null}
+      </View>
+      {direita ?? (onPress ? <ChevronRight size={18} color={c.suave} /> : null)}
+    </View>
+  );
+  return (
+    <View style={{ borderTopWidth: primeiro ? 0 : StyleSheet.hairlineWidth * 2, borderTopColor: c.escuro ? c.borda : "#E8EFF5", marginLeft: primeiro ? 0 : 0 }}>
+      {onPress ? <Pressable accessibilityRole="button" accessibilityLabel={sub ? `${titulo}. ${sub}` : titulo} onPress={onPress}>{({ pressed }) => corpo(pressed)}</Pressable> : corpo(false)}
+    </View>
   );
 }

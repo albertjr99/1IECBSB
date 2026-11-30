@@ -13,7 +13,7 @@ export type Cores = {
   fundo: string; sup: string; borda: string; texto: string; suave: string; azul: string; realce: string; escuro: boolean;
 };
 
-export const CLARO: Cores = { fundo: "#F3F6F9", sup: "#FFFFFF", borda: "#D9E6EF", texto: "#1D2B36", suave: "#5B7F99", azul: AZUL, realce: "#E8F0F6", escuro: false };
+export const CLARO: Cores = { fundo: "#F3F6F9", sup: "#FFFFFF", borda: "#D9E6EF", texto: "#1D2B36", suave: "#4E7189", azul: AZUL, realce: "#E8F0F6", escuro: false };
 export const ESCURO: Cores = { fundo: "#0B1219", sup: "#121C26", borda: "#22313F", texto: "#E6EDF3", suave: "#8AA3B8", azul: "#8FB6D3", realce: "#16283A", escuro: true };
 
 export const F = {

@@ -2,12 +2,12 @@
 import { Rostos } from "./Pessoa";
 import { DataBloco, StatusIcone } from "./EscalaUI";
 import { router } from "expo-router";
-import { CalendarOff, CalendarRange, CheckCircle2, ChevronRight, CircleDashed, Plus, Trash2, XCircle } from "lucide-react-native";
+import { CalendarCheck, CalendarOff, CalendarRange, CheckCircle2, Users, ChevronRight, CircleDashed, Plus, Trash2, XCircle } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
-import { Botao, Cartao, Sobre, T } from "./ui";
+import { Botao, Cartao, IconeCirculo, ItemLista, Secao, Sobre, T, Vazio } from "./ui";
 import { Folha, Rotulo } from "./Folha";
-import { CampoData } from "./Calendario";
+import { CampoData, dataLonga } from "./Calendario";
 import { IconeMinisterio } from "./IconeMinisterio";
 import { diaDe, marcarAusencia, removerAusencia, responderEscala, type EscalaVista, type InicioEscalas, type Resposta } from "@/lib/escalas";
 import { AZUL, F, VERMELHO, useTema } from "@/lib/tema";
@@ -45,6 +45,8 @@ export function MinhasEscalas({ d, recarregar }: { d: InicioEscalas; recarregar:
   const [ausencia, setAusencia] = useState<{ de: string; ate: string; motivo: string } | null>(null);
   const [recusa, setRecusa] = useState<{ e: EscalaVista; motivo: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [todasRecentes, setTodasRecentes] = useState(false);
+  const novaAusencia = () => { const h = hojeBrasilia(); setAusencia({ de: h, ate: h, motivo: "" }); };
 
   const responder = async (e: EscalaVista, resposta: "confirmado" | "recusado", motivo?: string) => {
     setEnviando(true);
@@ -57,10 +59,7 @@ export function MinhasEscalas({ d, recarregar }: { d: InicioEscalas; recarregar:
 
   if (!d.ministerios.length) {
     return (
-      <Cartao style={{ padding: 22, gap: 8, alignItems: "center" }}>
-        <T f={F.negrito} s={16} centro>Você ainda não está em nenhum ministério</T>
-        <T s={14} cor={c.suave} centro>Quando a liderança incluir você (Louvor, Recepção, Multimídia…), as suas escalas aparecem aqui para confirmar.</T>
-      </Cartao>
+      <Vazio icone={<Users size={26} color={c.azul} />} titulo="Você ainda não está em nenhum ministério" texto="Quando a liderança incluir você (Louvor, Recepção, Multimídia…), as suas escalas aparecem aqui para confirmar." />
     );
   }
 
@@ -68,7 +67,7 @@ export function MinhasEscalas({ d, recarregar }: { d: InicioEscalas; recarregar:
     <View style={{ gap: 24 }}>
       <View style={{ gap: 12 }}>
         <Sobre>Quando eu sirvo</Sobre>
-        {d.proximas.length === 0 ? <Cartao style={{ padding: 18 }}><T s={14} cor={c.suave}>Nenhuma escala publicada com o seu nome por enquanto.</T></Cartao> : d.proximas.map((e) => {
+        {d.proximas.length === 0 ? <Vazio icone={<CalendarCheck size={26} color={c.azul} />} titulo="Nenhuma escala por agora" texto="Quando a liderança publicar uma escala com o seu nome, ela aparece aqui para você confirmar." /> : d.proximas.map((e) => {
           const minhas = e.vagas.filter((v) => e.minhas.includes(v.id));
           const pendente = minhas.some((v) => v.resposta === "pendente");
           const perto = ["Hoje", "Amanhã"].includes(falta(e.inicio));
@@ -100,17 +99,25 @@ export function MinhasEscalas({ d, recarregar }: { d: InicioEscalas; recarregar:
 
       <View style={{ gap: 12 }}>
         <Sobre>Meus ministérios</Sobre>
-        {d.ministerios.map((m) => (
-          <Cartao key={m.id} onPress={m.lider ? () => router.push(`/ministerio/${m.id}`) : undefined} style={{ padding: 14, flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><IconeMinisterio chave={m.icone} size={20} color={c.azul} /></View>
-            <View style={{ flex: 1, gap: 1 }}>
-              <T f={F.negrito} s={16}>{m.nome}</T>
-              <T s={13} cor={c.suave} linhas={1}>{[m.lider ? "Você lidera" : null, m.funcoes.join(", ") || null].filter(Boolean).join(" · ") || `${m.pessoas} pessoas`}</T>
-              {m.lider && (m.recusas > 0 || m.rascunhos > 0) ? <T s={12.5} f={F.semi} cor={c.azul}>{[m.recusas ? `${m.recusas} sem substituto` : null, m.rascunhos ? `${m.rascunhos} em rascunho` : null].filter(Boolean).join(" · ")}</T> : null}
-            </View>
-            {m.lider ? <ChevronRight size={18} color={c.suave} /> : null}
-          </Cartao>
-        ))}
+        <Cartao style={{ padding: 0, overflow: "hidden" }}>
+          {d.ministerios.map((m, i) => (
+            <ItemLista
+              key={m.id}
+              primeiro={i === 0}
+              onPress={m.lider ? () => router.push(`/ministerio/${m.id}`) : undefined}
+              esquerda={<IconeCirculo><IconeMinisterio chave={m.icone} size={20} color={c.azul} /></IconeCirculo>}
+              titulo={m.nome}
+              sub={[m.lider ? "Você lidera" : null, m.funcoes.join(", ") || null].filter(Boolean).join(" · ") || `${m.pessoas} pessoas`}
+              direita={m.lider ? (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  {m.recusas + m.rascunhos > 0 ? <View accessibilityLabel={`${m.recusas} sem substituto, ${m.rascunhos} em rascunho`} style={{ minWidth: 24, height: 24, paddingHorizontal: 7, borderRadius: 12, backgroundColor: m.recusas ? VERMELHO : c.realce, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 12, color: m.recusas ? "#fff" : c.azul }}>{m.recusas + m.rascunhos}</Text></View> : null}
+                  <ChevronRight size={18} color={c.suave} />
+                </View>
+              ) : <View />}
+            />
+          ))}
+        </Cartao>
+        {d.ministerios.some((m) => m.lider && m.recusas + m.rascunhos > 0) ? <T s={12.5} cor={c.suave}>O número ao lado mostra o que pede a sua atenção: vagas sem substituto e escalas em rascunho.</T> : null}
         {d.ministerios.some((m) => m.lider) ? (
           <Cartao onPress={() => router.push("/calendario")} style={{ padding: 14, flexDirection: "row", alignItems: "center", gap: 14, borderLeftWidth: 3, borderLeftColor: "#00436F" }}>
             <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><CalendarRange size={20} color={c.azul} /></View>
@@ -123,36 +130,49 @@ export function MinhasEscalas({ d, recarregar }: { d: InicioEscalas; recarregar:
         ) : null}
       </View>
 
-      <View style={{ gap: 12 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Sobre>Minhas ausências</Sobre>
-          <Pressable hitSlop={8} onPress={() => { const h = hojeBrasilia(); setAusencia({ de: h, ate: h, motivo: "" }); }} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Plus size={16} color={c.azul} /><T s={14} f={F.semi} cor={c.azul}>Marcar</T></Pressable>
-        </View>
-        {d.ausencias.length === 0 ? <T s={13.5} cor={c.suave}>Vai viajar ou não poderá servir em algumas datas? Marque aqui e a liderança já vê ao montar a escala.</T> : (
-          <Cartao style={{ padding: 0 }}>
+      <Secao titulo="Minhas ausências" acao={d.ausencias.length ? { rotulo: "Marcar", icone: <Plus size={16} color={c.azul} />, onPress: novaAusencia } : undefined}>
+        {d.ausencias.length === 0 ? (
+          <Vazio
+            icone={<CalendarOff size={26} color={c.azul} />}
+            titulo="Vai ficar fora alguns dias?"
+            texto="Marque as datas em que não poderá servir. A liderança vê na hora de montar a escala e não chama você."
+            acao={{ rotulo: "Marcar ausência", icone: <Plus size={17} color={c.escuro ? c.texto : AZUL} />, onPress: novaAusencia }}
+          />
+        ) : (
+          <Cartao style={{ padding: 0, overflow: "hidden" }}>
             {d.ausencias.map((a, i) => (
-              <View key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.fundo }}>
-                <CalendarOff size={18} color={c.suave} />
-                <View style={{ flex: 1 }}><T f={F.semi} s={15}>{a.de === a.ate ? dataBR(a.de) : `${dataBR(a.de)} a ${dataBR(a.ate)}`}</T>{a.motivo ? <T s={12.5} cor={c.suave}>{a.motivo}</T> : null}</View>
-                <Pressable hitSlop={10} onPress={async () => { await removerAusencia(a.id).catch(() => {}); recarregar(); }} accessibilityLabel="Remover"><Trash2 size={17} color={c.suave} /></Pressable>
-              </View>
+              <ItemLista
+                key={a.id}
+                primeiro={i === 0}
+                esquerda={<IconeCirculo><CalendarOff size={19} color={c.azul} /></IconeCirculo>}
+                titulo={a.de === a.ate ? dataLonga(a.de) : `${dataBR(a.de).slice(0, 5)} a ${dataBR(a.ate)}`}
+                sub={a.motivo || "Fora nestes dias"}
+                direita={
+                  <Pressable accessibilityRole="button" accessibilityLabel="Tirar esta ausência" hitSlop={10} onPress={() => Alert.alert("Tirar esta ausência?", "Você volta a aparecer como disponível nestas datas.", [{ text: "Voltar", style: "cancel" }, { text: "Tirar", style: "destructive", onPress: async () => { await removerAusencia(a.id).catch(() => {}); recarregar(); } }])} style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" }}>
+                    <Trash2 size={18} color={c.suave} />
+                  </Pressable>
+                }
+              />
             ))}
           </Cartao>
         )}
-      </View>
+      </Secao>
 
       {d.recentes.length ? (
-        <View style={{ gap: 10 }}>
-          <Sobre>Servi recentemente</Sobre>
-          <Cartao style={{ padding: 0 }}>
-            {d.recentes.map((e, i) => (
-              <Pressable key={e.id} onPress={() => router.push(`/escala/${e.id}`)} style={{ flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.borda }}>
-                <T s={12.5} f={F.semi} cor={c.suave} style={{ width: 82 }}>{dataBR(diaDe(e.inicio))}</T>
-                <T s={14} linhas={1} style={{ flex: 1 }}>{e.ministerio} · {e.titulo}</T>
-              </Pressable>
+        <Secao titulo="Servi recentemente" acao={d.recentes.length > 4 ? { rotulo: todasRecentes ? "Ver menos" : `Ver todas (${d.recentes.length})`, onPress: () => setTodasRecentes((v) => !v) } : undefined}>
+          <Cartao style={{ padding: 0, overflow: "hidden" }}>
+            {(todasRecentes ? d.recentes : d.recentes.slice(0, 4)).map((e, i) => (
+              <ItemLista
+                key={e.id}
+                primeiro={i === 0}
+                onPress={() => router.push(`/escala/${e.id}`)}
+                esquerda={<DataBloco iso={e.inicio} tam={44} claro />}
+                titulo={e.titulo}
+                sub={`${e.ministerio} · ${falta(e.inicio)}`}
+              />
             ))}
           </Cartao>
-        </View>
+        </Secao>
       ) : null}
 
       <Folha aberta={!!ausencia} titulo="Marcar ausência" aoFechar={() => setAusencia(null)}>
