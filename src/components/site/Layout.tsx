@@ -97,7 +97,7 @@ function Cabecalho() {
   const g = c.geral;
 
   return (
-    <header className="sticky top-0 z-40">
+    <header className="sticky top-0 z-40" data-editar="geral" data-editar-rotulo="Topo: redes sociais e contatos">
       {(
 
         <div className="hidden bg-marca-funda text-[13px] text-white/85 md:block">
@@ -236,7 +236,11 @@ function Rodape() {
   );
 }
 
+/** Que parte do conteúdo cada página edita (para clicar e editar no painel). */
+const EDITAR_PAGINA: Record<string, string> = { "/sobre": "sobre", "/lideranca": "lideranca", "/ministerios": "ministerios", "/programacao": "programacao", "/mensagens": "mensagens", "/contribua": "contribua", "/contato": "contato" };
+
 export function LayoutSite({ children }: { children: ReactNode }) {
+  const pagina = useRouterState({ select: (s) => s.location.pathname }).replace(/\/$/, "") || "/";
   // telas largas: a página inteira cresce na proporção da tela (ver lib/escala-site)
   useEffect(() => {
     aplicarEscala();
@@ -248,8 +252,8 @@ export function LayoutSite({ children }: { children: ReactNode }) {
       <script dangerouslySetInnerHTML={{ __html: SCRIPT_ESCALA }} />
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2">Pular para o conteúdo</a>
       <Cabecalho />
-      <main id="conteudo" className="flex-1">{children}</main>
-      <Rodape />
+      <main id="conteudo" className="flex-1" {...(EDITAR_PAGINA[pagina] ? { "data-editar": EDITAR_PAGINA[pagina] } : {})}>{children}</main>
+      <div data-editar="contato" data-editar-rotulo="Rodapé"><Rodape /></div>
       <AvisoCookies />
       <Efeitos />
       <AvisoEvento />

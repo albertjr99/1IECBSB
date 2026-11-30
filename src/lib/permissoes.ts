@@ -46,7 +46,7 @@ export function areaDoItem(id: string): Area {
 /** Primeira tela ao entrar: a primeira área que o perfil pode usar. */
 export function telaInicial(papel: string | undefined) {
   if (papel === "secretaria") return "secretaria";
-  if (pode(papel, "site")) return "inicio";
+  if (pode(papel, "site")) return "editar-site";
   if (pode(papel, "boletim")) return "boletim";
   if (pode(papel, "deliberacao")) return "deliberacao";
   return "alteracoes";

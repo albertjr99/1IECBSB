@@ -1,3 +1,4 @@
+import { emPrevia } from "@/lib/contexto";
 /** Aviso de cookies (LGPD) e bloqueio de conteúdo de terceiros até o visitante permitir. */
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -9,7 +10,8 @@ export function AvisoCookies() {
   const c = useConsentimento();
   const [detalhes, setDetalhes] = useState(false);
   const [midia, setMidia] = useState(true);
-  const visivel = c.pronto && (!c.decidido || c.preferenciasAbertas);
+  // na prévia do painel o aviso só atrapalharia a edição
+  const visivel = c.pronto && (!c.decidido || c.preferenciasAbertas) && !emPrevia();
 
   useEffect(() => {
     if (c.preferenciasAbertas) { setDetalhes(true); setMidia(c.midia); }

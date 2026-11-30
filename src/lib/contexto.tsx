@@ -24,9 +24,11 @@ export function ConteudoProvider({ inicial, children }: { inicial: Conteudo; chi
     };
     window.addEventListener("message", ouvir);
     let desfazer = () => {};
+    let desfazerEditar = () => {};
     import("./foco-previa").then((m) => { desfazer = m.instalarFocoPrevia(CANAL_PREVIA); });
+    if (new URLSearchParams(window.location.search).get("editar") === "1") import("./editar-previa").then((m) => { desfazerEditar = m.instalarEditarPrevia(CANAL_PREVIA); });
     window.parent.postMessage({ tipo: `${CANAL_PREVIA}-pronta` }, window.location.origin);
-    return () => { window.removeEventListener("message", ouvir); desfazer(); };
+    return () => { window.removeEventListener("message", ouvir); desfazer(); desfazerEditar(); };
   }, []);
 
   return <Ctx.Provider value={conteudo}>{children}</Ctx.Provider>;

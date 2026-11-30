@@ -24,7 +24,7 @@ function Programacao() {
         <AgendaSemanal />
         {p.aviso && <p className="mt-4 text-center text-sm text-tinta-suave">{p.aviso}</p>}
       </section>
-      <section id="eventos" className="scroll-mt-36 border-t border-linha bg-papel">
+      <section id="eventos" data-editar="eventos" className="scroll-mt-36 border-t border-linha bg-papel">
         <div className="container-site py-20">
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div>

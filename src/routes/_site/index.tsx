@@ -224,14 +224,15 @@ function Inicio() {
   const m = inicio.mostrar;
   return (
     <>
-      <Hero />
-      {m.programacao && <Programacao />}
-      {m.boasVindas && <BoasVindas />}
-      {m.mensagens && <UltimasMensagens />}
-      {m.eventos && <Eventos />}
-      {m.versiculo && <Versiculo />}
-      {m.contribua && <Contribua />}
-      {m.localizacao && <Localizacao />}
+      {/* data-editar: no painel, clicar no bloco abre a edição dele */}
+      <div data-editar="inicio" data-editar-rotulo="Destaque do topo"><Hero /></div>
+      {m.programacao && <div data-editar="programacao"><Programacao /></div>}
+      {m.boasVindas && <div data-editar="inicio" data-editar-rotulo="Boas-vindas"><BoasVindas /></div>}
+      {m.mensagens && <div data-editar="mensagens"><UltimasMensagens /></div>}
+      {m.eventos && <div data-editar="eventos"><Eventos /></div>}
+      {m.versiculo && <div data-editar="inicio" data-editar-rotulo="Versículo"><Versiculo /></div>}
+      {m.contribua && <div data-editar="contribua"><Contribua /></div>}
+      {m.localizacao && <div data-editar="geral" data-editar-rotulo="Endereço e mapa"><Localizacao /></div>}
     </>
   );
 }
