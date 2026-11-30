@@ -189,6 +189,28 @@ export function ModuloDeliberacao() {
   );
 }
 
+export function ModuloSecretaria() {
+  return (
+    <EmBreve
+      titulo="Secretaria"
+      texto="A área da secretaria da igreja: gestão de pessoas, aniversariantes, certidões e o calendário do próximo ano."
+      situacao="Em construção"
+      itens={[
+        "Cadastro dos membros no modelo da ficha da igreja, ligado ao aplicativo.",
+        "Painel com gráficos: faixa etária, sexo e outros indicadores da congregação.",
+        "Aniversariantes do mês, com parabéns em um toque por WhatsApp e e-mail.",
+        "Certidões de antecedentes do Departamento Infantil: arquivo, validade, avisos e bloqueio nas escalas.",
+        "Calendário do próximo ano: pedidos dos departamentos e uniões para aprovação do pastor.",
+      ]}
+      passos={[
+        { texto: "Conta da secretaria (Isabel) criada", feito: true },
+        { texto: "Receber a ficha padrão de cadastro dos membros" },
+        { texto: "Receber a agenda atual do pastor para o próximo ano" },
+      ]}
+    />
+  );
+}
+
 export function ModuloFinancas() {
   return (
     <EmBreve

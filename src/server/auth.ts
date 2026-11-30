@@ -91,22 +91,30 @@ async function aplicarFotosDaEquipe(lista: Usuario[]): Promise<Usuario[]> {
  * administrador gera a senha provisória de cada uma em Usuários, e a
  * pessoa cria a própria senha no primeiro acesso. Nenhuma senha fica no código.
  */
-const CONTAS_EQUIPE = "usuarios:equipe:v1";
-const EQUIPE: Omit<Usuario, "hash" | "criadoEm">[] = [
-  { usuario: "hilario", nome: "Pr. Hilário José", papel: "pastor" },
-  { usuario: "aluizio", nome: "Pr. Aluízio Lourenço", papel: "pastor", apelidos: ["aloisio", "aluisio", "aloizio"] },
-  { usuario: "renan", nome: "Renan", papel: "admin" },
-  { usuario: "comunicacao", nome: "Equipe de Comunicação", papel: "comunicacao" },
+/** Cada lote de contas é criado uma vez só (a marca fica gravada). */
+const LOTES_EQUIPE: { chave: string; contas: Omit<Usuario, "hash" | "criadoEm">[] }[] = [
+  {
+    chave: "usuarios:equipe:v1",
+    contas: [
+      { usuario: "hilario", nome: "Pr. Hilário José", papel: "pastor" },
+      { usuario: "aluizio", nome: "Pr. Aluízio Lourenço", papel: "pastor", apelidos: ["aloisio", "aluisio", "aloizio"] },
+      { usuario: "renan", nome: "Renan", papel: "admin" },
+      { usuario: "comunicacao", nome: "Equipe de Comunicação", papel: "comunicacao" },
+    ],
+  },
+  { chave: "usuarios:equipe:v2", contas: [{ usuario: "isabel", nome: "Isabel", papel: "secretaria", apelidos: ["secretaria"] }] },
 ];
 let equipePronta = false;
 async function criarContasDaEquipe(lista: Usuario[]): Promise<Usuario[]> {
   if (equipePronta || lista.length === 0) return lista;
-  if (await ler<boolean>(CONTAS_EQUIPE)) { equipePronta = true; return lista; }
-  const agora = new Date().toISOString();
-  const novas = EQUIPE.filter((c) => !lista.some((u) => u.usuario === c.usuario)).map((c) => ({ ...c, hash: "", criadoEm: agora, trocarSenha: true }));
-  const final = [...lista, ...novas];
-  if (novas.length) await gravar("usuarios", final);
-  await gravar(CONTAS_EQUIPE, true);
+  let final = lista;
+  for (const lote of LOTES_EQUIPE) {
+    if (await ler<boolean>(lote.chave)) continue;
+    const agora = new Date().toISOString();
+    const novas = lote.contas.filter((c) => !final.some((u) => u.usuario === c.usuario)).map((c) => ({ ...c, hash: "", criadoEm: agora, trocarSenha: true }));
+    if (novas.length) { final = [...final, ...novas]; await gravar("usuarios", final); }
+    await gravar(lote.chave, true);
+  }
   equipePronta = true;
   return final;
 }

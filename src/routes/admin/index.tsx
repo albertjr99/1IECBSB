@@ -3,7 +3,7 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import {
   CalendarCheck,
   AlertTriangle, Check, ChevronDown, ChevronsLeft, ChevronsRight, CircleDot, Command, ExternalLink, Eye, EyeOff, Gavel, History, Loader2,
-  BookHeart, KeyRound, LifeBuoy, Lock, LogOut, PenTool, Menu, Monitor, Moon, Newspaper, RotateCw, Search, Smartphone, Sun, Tablet, Undo2, Upload, Users, X, type LucideIcon,
+  BookHeart, BookUser, KeyRound, LifeBuoy, Lock, LogOut, PenTool, Menu, Monitor, Moon, Newspaper, RotateCw, Search, Smartphone, Sun, Tablet, Undo2, Upload, Users, X, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Conteudo } from "@/lib/conteudo";
@@ -19,7 +19,7 @@ import { ModuloEscalas } from "@/components/painel/ModuloEscalas";
 import { NovaVersao } from "@/components/painel/NovaVersao";
 import { Avatar } from "@/components/painel/Avatar";
 import { ModuloBoletim } from "@/components/painel/boletim/ModuloBoletim";
-import { Contorno, ModuloDeliberacao } from "@/components/painel/Modulos";
+import { Contorno, ModuloDeliberacao, ModuloSecretaria } from "@/components/painel/Modulos";
 import "@/components/painel/boletim/editor.css";
 
 export const Route = createFileRoute("/admin/")({
@@ -40,6 +40,7 @@ type Dispositivo = "computador" | "tablet" | "celular";
 type ItemNav = { id: string; rotulo: string; Icone: LucideIcon; breve?: boolean; descricao?: string };
 
 const MODULOS: ItemNav[] = [
+  { id: "secretaria", rotulo: "Secretaria", Icone: BookUser, descricao: "Membros, aniversariantes, certidões do Departamento Infantil e calendário da igreja." },
   { id: "boletim", rotulo: "Boletim", Icone: Newspaper, descricao: "Boletim dominical no modelo da igreja." },
   { id: "membros", rotulo: "Membros do app", Icone: Smartphone, descricao: "Cadastro, aprovação e acesso ao aplicativo dos membros." },
   { id: "escalas", rotulo: "Ministérios e escalas", Icone: CalendarCheck, descricao: "Ministérios, funções, liderança e escalas de serviço." },
@@ -345,6 +346,7 @@ function Painel() {
               {secao === "suporte" && liberado("suporte") && <ModuloSuporte />}
               {secao === "boletim" && liberado("boletim") && <ModuloBoletim />}
               {secao === "deliberacao" && liberado("deliberacao") && <Contorno><ModuloDeliberacao /></Contorno>}
+              {secao === "secretaria" && liberado("secretaria") && <Contorno><ModuloSecretaria /></Contorno>}
             </main>
           ) : (
             <>

@@ -5,14 +5,16 @@
  * perfil não acessa, e o servidor recusa qualquer chamada fora do perfil —
  * esconder o botão não basta.
  */
-export type Papel = "admin" | "pastor" | "comunicacao" | "editor";
+export type Papel = "admin" | "pastor" | "secretaria" | "comunicacao" | "editor";
 
 /** Áreas do painel. "site" = todas as seções de edição do site. */
-export type Area = "site" | "boletim" | "deliberacao" | "financas" | "agentes" | "alteracoes" | "usuarios" | "suporte" | "membros" | "escalas";
+export type Area = "site" | "boletim" | "deliberacao" | "financas" | "agentes" | "alteracoes" | "usuarios" | "suporte" | "membros" | "escalas" | "secretaria";
 
 export const PERMISSOES: Record<Papel, readonly Area[]> = {
-  admin: ["site", "boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas"],
-  pastor: ["boletim", "deliberacao", "alteracoes", "suporte", "membros", "escalas"],
+  admin: ["site", "boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria"],
+  pastor: ["boletim", "deliberacao", "alteracoes", "suporte", "membros", "escalas", "secretaria"],
+  // a secretaria usa só a área dela
+  secretaria: ["secretaria"],
   comunicacao: ["site", "agentes", "suporte"],
   // perfil antigo ("Editor"): equivale à comunicação
   editor: ["site", "agentes", "suporte"],
@@ -20,7 +22,8 @@ export const PERMISSOES: Record<Papel, readonly Area[]> = {
 
 export const PAPEIS: { valor: Exclude<Papel, "editor">; rotulo: string; descricao: string }[] = [
   { valor: "admin", rotulo: "Administrador", descricao: "Acesso a tudo, inclusive usuários." },
-  { valor: "pastor", rotulo: "Pastor", descricao: "Boletim, membros do app, ministérios e escalas, deliberações, controle de alterações e suporte de TI." },
+  { valor: "pastor", rotulo: "Pastor", descricao: "Boletim, Secretaria, membros do app, ministérios e escalas, deliberações, controle de alterações e suporte de TI." },
+  { valor: "secretaria", rotulo: "Secretaria", descricao: "Só a área da Secretaria: membros, aniversariantes, certidões do Departamento Infantil e calendário da igreja." },
   { valor: "comunicacao", rotulo: "Comunicação", descricao: "Toda a edição do site, hinário, Agentes de IA e suporte de TI. Sem boletim, deliberações e controle de alterações." },
 ];
 
@@ -34,12 +37,13 @@ export function pode(papel: string | undefined, area: Area) {
 
 /** Área de cada item do menu do painel. */
 export function areaDoItem(id: string): Area {
-  if (["boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas"].includes(id)) return id as Area;
+  if (["boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria"].includes(id)) return id as Area;
   return "site";
 }
 
 /** Primeira tela ao entrar: a primeira área que o perfil pode usar. */
 export function telaInicial(papel: string | undefined) {
+  if (papel === "secretaria") return "secretaria";
   if (pode(papel, "site")) return "inicio";
   if (pode(papel, "boletim")) return "boletim";
   if (pode(papel, "deliberacao")) return "deliberacao";
