@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import {
   CalendarCheck,
-  AlertTriangle, Check, ChevronsLeft, ChevronsRight, CircleDot, Command, ExternalLink, Eye, EyeOff, Gavel, History, Landmark, Loader2,
+  AlertTriangle, Check, ChevronDown, ChevronsLeft, ChevronsRight, CircleDot, Command, ExternalLink, Eye, EyeOff, Gavel, History, Loader2,
   BookHeart, KeyRound, LifeBuoy, Lock, LogOut, PenTool, Menu, Monitor, Moon, Newspaper, RotateCw, Search, Smartphone, Sun, Tablet, Undo2, Upload, Users, X, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -19,7 +19,7 @@ import { ModuloEscalas } from "@/components/painel/ModuloEscalas";
 import { NovaVersao } from "@/components/painel/NovaVersao";
 import { Avatar } from "@/components/painel/Avatar";
 import { ModuloBoletim } from "@/components/painel/boletim/ModuloBoletim";
-import { Contorno, ModuloAgentes, ModuloDeliberacao, ModuloFinancas } from "@/components/painel/Modulos";
+import { Contorno, ModuloDeliberacao } from "@/components/painel/Modulos";
 import "@/components/painel/boletim/editor.css";
 
 export const Route = createFileRoute("/admin/")({
@@ -44,11 +44,12 @@ const MODULOS: ItemNav[] = [
   { id: "membros", rotulo: "Membros do app", Icone: Smartphone, descricao: "Cadastro, aprovação e acesso ao aplicativo dos membros." },
   { id: "escalas", rotulo: "Ministérios e escalas", Icone: CalendarCheck, descricao: "Ministérios, funções, liderança e escalas de serviço." },
   { id: "deliberacao", rotulo: "Deliberação", Icone: Gavel, descricao: "Votação Online e Assembleia Online." },
-  { id: "financas", rotulo: "Finanças", Icone: Landmark, breve: true, descricao: "Controle financeiro da igreja (em breve)." },
 ];
 const CRIACAO: ItemNav[] = [
-  { id: "agentes", rotulo: "Agentes de IA", Icone: PenTool, breve: true, descricao: "Gratia Ars: artes no padrão visual da igreja." },
+  { id: "agentes", rotulo: "Agentes de IA", Icone: PenTool, breve: true, descricao: "Gratia Ars: artes no padrão visual da igreja (em breve)." },
 ];
+/** Itens que aparecem no menu, apagados, para todos: ainda não abrem. */
+const EM_BREVE = new Set(["agentes"]);
 const SISTEMA: ItemNav[] = [
   { id: "suporte", rotulo: "Suporte de TI", Icone: LifeBuoy, descricao: "Chamados para a equipe da GRATIA." },
   { id: "alteracoes", rotulo: "Controle de alterações", Icone: History, descricao: "Publicações, restauração e registro de atividades." },
@@ -75,7 +76,7 @@ function Painel() {
   const [c, setC] = useState<Conteudo>(dados.rascunho ?? dados.publicado);
   const [estado, setEstado] = useState<Estado>("salvo");
   const papel = dados.sessao.papel;
-  const liberado = useCallback((id: string) => pode(papel, areaDoItem(id)), [papel]);
+  const liberado = useCallback((id: string) => !EM_BREVE.has(id) && pode(papel, areaDoItem(id)), [papel]);
   const [secao, setSecao] = useState(() => telaInicial(papel));
   const [minhaSenha, setMinhaSenha] = useState(false);
   const [gaveta, setGaveta] = useState(false);
@@ -339,13 +340,11 @@ function Painel() {
         {!dados.sessao.trocarSenha && <div className="flex min-h-0 flex-1">
           {ehModulo ? (
             <main className="ef-mesa relative min-w-0 flex-1 overflow-y-auto">
-              {secao === "agentes" && liberado("agentes") && <ModuloAgentes />}
               {secao === "membros" && liberado("membros") && <ModuloMembros />}
               {secao === "escalas" && liberado("escalas") && <ModuloEscalas />}
               {secao === "suporte" && liberado("suporte") && <ModuloSuporte />}
               {secao === "boletim" && liberado("boletim") && <ModuloBoletim />}
               {secao === "deliberacao" && liberado("deliberacao") && <Contorno><ModuloDeliberacao /></Contorno>}
-              {secao === "financas" && liberado("financas") && <Contorno><ModuloFinancas /></Contorno>}
             </main>
           ) : (
             <>
@@ -442,6 +441,10 @@ function Lateral({
     { titulo: "Conteúdo do site", itens: SECOES },
     { titulo: "Sistema", itens: SISTEMA },
   ];
+  // "em breve" aparece no grupo para quem teria acesso; o resto fora do perfil vai para "Outras áreas"
+  const podeVer = (id: string) => pode(sessao.papel, areaDoItem(id));
+  const semAcesso = grupos.flatMap((g) => g.itens).filter((it) => !liberado(it.id) && !(EM_BREVE.has(it.id) && podeVer(it.id)));
+  const [verOutras, setVerOutras] = useState(false);
 
   return (
     <aside className={cn("relative shrink-0 flex-col bg-p-lateral text-white/80 transition-[width] duration-200 print:hidden", recolhida ? "w-[68px]" : "w-[252px]", className)}>
@@ -464,41 +467,41 @@ function Lateral({
         </button>
       </div>
 
-      {/* navegação */}
+      {/* navegação: só o que o perfil usa; o resto fica recolhido no fim */}
       <nav className={cn("flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-3 [@media(max-height:800px)]:gap-2 [@media(max-height:800px)]:py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", recolhida ? "px-2.5" : "px-3")}>
-        {grupos.map((g) => (
-          <div key={g.titulo}>
-            {recolhida ? <div className="mx-2 mb-1.5 border-t border-white/[0.07]" /> : <p className="mb-1 px-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35 [@media(max-height:800px)]:mb-0.5">{g.titulo}</p>}
-            <ul className="grid gap-px">
-              {g.itens.map((it) => {
-                const ativo = secao === it.id;
-                const livre = liberado(it.id);
-                return (
-                  <li key={it.id}>
-                    <button
-                      onClick={() => ir(it.id)}
-                      disabled={!livre}
-                      aria-disabled={!livre}
-                      title={!livre ? `${it.rotulo} — fora do seu perfil de acesso` : recolhida ? `${it.rotulo}${it.breve ? " (em breve)" : ""}` : undefined}
-                      className={cn(
-                        "relative flex h-[30px] w-full items-center gap-2.5 rounded-md text-[13px] transition-colors [@media(max-height:800px)]:h-[26px]",
-                        recolhida ? "justify-center" : "px-2",
-                        !livre ? "cursor-not-allowed text-white/25" : ativo ? "bg-white/[0.12] font-medium text-white" : "text-white/70 hover:bg-white/[0.06] hover:text-white",
-                      )}
-                    >
-                      {ativo && <span className="absolute -left-3 top-1.5 bottom-1.5 w-[3px] rounded-r bg-destaque" style={recolhida ? { left: "-10px" } : undefined} />}
-                      <it.Icone size={15} className="shrink-0" strokeWidth={1.8} />
-                      {!recolhida && <span className="flex-1 truncate text-left">{it.rotulo}</span>}
-                      {!recolhida && it.breve && livre && <span className="rounded border border-white/20 px-1 text-[9.5px] font-semibold uppercase tracking-wide text-white/50">breve</span>}
-                      {!recolhida && !livre && <Lock size={11} className="shrink-0 text-white/25" aria-hidden />}
-                      {livre && alteradas.has(it.id) && <span className={cn("size-1.5 shrink-0 rounded-full bg-amber-400", recolhida && "absolute right-2 top-1.5")} title="Alterações não publicadas" />}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+        {grupos.map((g) => {
+          const itens = g.itens.filter((it) => liberado(it.id) || (EM_BREVE.has(it.id) && podeVer(it.id)));
+          if (!itens.length) return null;
+          return (
+            <div key={g.titulo}>
+              {recolhida ? <div className="mx-2 mb-1.5 border-t border-white/[0.07]" /> : <p className="mb-1 px-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35 [@media(max-height:800px)]:mb-0.5">{g.titulo}</p>}
+              <ul className="grid gap-px">
+                {itens.map((it) => <li key={it.id}><ItemMenu it={it} ativo={secao === it.id} livre={liberado(it.id)} recolhida={recolhida} alterada={alteradas.has(it.id)} ir={ir} /></li>)}
+              </ul>
+            </div>
+          );
+        })}
+
+        {semAcesso.length > 0 && !recolhida && (
+          <div className="mt-auto pt-2">
+            {(
+              <button
+                onClick={() => setVerOutras((v) => !v)}
+                aria-expanded={verOutras}
+                className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/30 hover:text-white/55"
+              >
+                <Lock size={10} aria-hidden />
+                <span className="flex-1 text-left">Outras áreas · {semAcesso.length}</span>
+                <ChevronDown size={12} className={cn("transition-transform", verOutras && "rotate-180")} aria-hidden />
+              </button>
+            )}
+            {verOutras && (
+              <ul className="mt-0.5 grid gap-px">
+                {semAcesso.map((it) => <li key={it.id}><ItemMenu it={it} ativo={false} livre={false} recolhida={false} alterada={false} ir={ir} /></li>)}
+              </ul>
+            )}
           </div>
-        ))}
+        )}
       </nav>
 
       {/* pessoa e ações */}
@@ -539,6 +542,30 @@ function Lateral({
         </button>
       )}
     </aside>
+  );
+}
+
+function ItemMenu({ it, ativo, livre, recolhida, alterada, ir }: { it: ItemNav; ativo: boolean; livre: boolean; recolhida: boolean; alterada: boolean; ir: (id: string) => void }) {
+  const breve = EM_BREVE.has(it.id);
+  return (
+    <button
+      onClick={() => ir(it.id)}
+      disabled={!livre}
+      aria-disabled={!livre}
+      title={breve ? `${it.rotulo} — em breve` : !livre ? `${it.rotulo} — fora do seu perfil de acesso` : recolhida ? it.rotulo : undefined}
+      className={cn(
+        "relative flex h-[30px] w-full items-center gap-2.5 rounded-md text-[13px] transition-colors [@media(max-height:800px)]:h-[26px]",
+        recolhida ? "justify-center" : "px-2",
+        !livre ? "cursor-not-allowed text-white/25" : ativo ? "bg-white/[0.12] font-medium text-white" : "text-white/70 hover:bg-white/[0.06] hover:text-white",
+      )}
+    >
+      {ativo && <span className="absolute -left-3 top-1.5 bottom-1.5 w-[3px] rounded-r bg-destaque" style={recolhida ? { left: "-10px" } : undefined} />}
+      <it.Icone size={15} className="shrink-0" strokeWidth={1.8} />
+      {!recolhida && <span className="flex-1 truncate text-left">{it.rotulo}</span>}
+      {!recolhida && breve && <span className="rounded border border-white/15 px-1 text-[9.5px] font-semibold uppercase tracking-wide text-white/30">Em breve</span>}
+      {!recolhida && !livre && !breve && <Lock size={11} className="shrink-0 text-white/25" aria-hidden />}
+      {livre && alterada && <span className={cn("size-1.5 shrink-0 rounded-full bg-amber-400", recolhida && "absolute right-2 top-1.5")} title="Alterações não publicadas" />}
+    </button>
   );
 }
 
