@@ -40,9 +40,8 @@ export function LeitorBoletim({ item, aoFechar }: { item: ItemBoletim; aoFechar:
   const [dir, setDir] = useState<1 | -1>(1);
   // abre numa página só, ampliada para leitura (o botão volta às páginas inteiras)
   const [zoom, setZoom] = useState(true);
-  // no celular, abre direto no modo leitura (texto corrido, letra confortável)
-  const [leitura, setLeitura] = useState(false);
-  useEffect(() => { if (window.innerWidth < 640) setLeitura(true); }, []);
+  // abre sempre no modo leitura (texto corrido, letra confortável); o botão Folhas mostra as páginas
+  const [leitura, setLeitura] = useState(true);
   const par = usePar() && !zoom;
   const toque = useRef<number | null>(null);
   const palco = useRef<HTMLDivElement>(null);
