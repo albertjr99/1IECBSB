@@ -34,14 +34,14 @@ function usePar() {
   return par;
 }
 
-export function LeitorBoletim({ item, aoFechar }: { item: ItemBoletim; aoFechar: () => void }) {
+export function LeitorBoletim({ item, aoFechar, folhas }: { item: ItemBoletim; aoFechar: () => void; folhas?: boolean }) {
   const [editor, setEditor] = useState<Boletim | null>(item.boletim ?? null);
   const [i, setI] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
   // abre numa página só, ampliada para leitura (o botão volta às páginas inteiras)
   const [zoom, setZoom] = useState(true);
   // abre sempre no modo leitura (texto corrido, letra confortável); o botão Folhas mostra as páginas
-  const [leitura, setLeitura] = useState(true);
+  const [leitura, setLeitura] = useState(!folhas);
   const par = usePar() && !zoom;
   const toque = useRef<number | null>(null);
   const palco = useRef<HTMLDivElement>(null);

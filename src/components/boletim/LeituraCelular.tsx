@@ -113,9 +113,10 @@ function partesDoBloco(b: Bloco): ParteLeitura[] {
 }
 
 /** Boletim em partes: abas no topo, uma parte por vez, "anterior / próxima" no pé. */
-export function LeituraCelular({ boletim, className }: { boletim: Boletim; className?: string }) {
+export function LeituraCelular({ boletim, className, comecarNaPrimeiraParte }: { boletim: Boletim; className?: string; comecarNaPrimeiraParte?: boolean }) {
   const partes = boletim.paginas.flatMap((p) => p.blocos).flatMap(partesDoBloco);
-  const [atual, setAtual] = useState(0);
+  // no site, já abre na primeira parte (a pastoral); o "Início" com o sumário fica na primeira aba
+  const [atual, setAtual] = useState(comecarNaPrimeiraParte && partes.length ? 1 : 0);
   const abas = useRef<HTMLDivElement>(null);
   const topo = useRef<HTMLDivElement>(null);
   const toque = useRef<number | null>(null);
