@@ -191,7 +191,25 @@ export type EventoAgenda = {
   /** dia todo bloqueado para pedidos */
   bloqueia?: boolean;
   exemplo?: boolean;
+  /** veio do calendário oficial entregue pelo pastor */
+  oficial?: boolean;
+  /** Universal, Denominacional, Local, Associação… */
+  categoria?: string;
+  /** data comemorativa, quando a programação na igreja é em outro dia */
+  dataOficial?: string;
+  /** ministério responsável */
+  responsavel?: string;
+  /** equipe de apoio */
+  apoio?: string;
+  /** ação prevista */
+  acao?: string;
+  /** "A definir", "Em planejamento", "Confirmado"… */
+  situacao?: string;
+  /** observações internas (não vão para o app) */
+  obs?: string;
 };
+
+export const SITUACOES_EVENTO = ["A definir", "Em planejamento", "Confirmado", "Realizado"];
 
 export type SituacaoPedido = "pendente" | "aprovado" | "recusado" | "cancelado";
 export const SITUACAO_PEDIDO_ROTULO: Record<SituacaoPedido, string> = { pendente: "Aguardando", aprovado: "Aprovado", recusado: "Não aprovado", cancelado: "Cancelado" };

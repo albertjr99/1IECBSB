@@ -173,6 +173,7 @@ function Certidoes({ d }: { d: D }) {
 function Calendario({ d }: { d: D }) {
   const a = d.agenda;
   const pend = a.pedidos.filter((p) => p.situacao === "pendente").sort((x, y) => x.data.localeCompare(y.data));
+  const resp = a.eventos.filter((e) => e.responsavel || e.acao || e.situacao).sort((x, y) => x.data.localeCompare(y.data));
   const per = (e: { data: string; dataFim?: string }) => (e.dataFim && e.dataFim !== e.data ? `${dc(e.data).slice(0, 5)}–${dc(e.dataFim).slice(0, 5)}` : dc(e.data).slice(0, 5));
   return (
     <>
@@ -187,6 +188,14 @@ function Calendario({ d }: { d: D }) {
           );
         })}
       </div>
+      {resp.length > 0 && (
+        <Secao titulo="Compromissos e responsáveis" n={resp.length}>
+          <table className="rel-tabela">
+            <thead><tr><th>Data</th><th>Compromisso</th><th>Responsável e apoio</th><th>Ação prevista</th><th>Situação</th></tr></thead>
+            <tbody>{resp.map((e) => <tr key={e.id}><td className="n">{per(e)}</td><td><b>{e.titulo}</b>{e.categoria ? <><br /><small>{e.categoria}</small></> : null}</td><td>{e.responsavel ?? "—"}{e.apoio ? <><br /><small>Apoio: {e.apoio}</small></> : null}</td><td>{e.acao ?? "—"}</td><td>{e.situacao ?? "—"}</td></tr>)}</tbody>
+          </table>
+        </Secao>
+      )}
       {pend.length > 0 && (
         <Secao titulo="Pedidos aguardando aprovação" n={pend.length}>
           <table className="rel-tabela">
@@ -225,6 +234,7 @@ html, body { background: #fff; }
 .rel-tabela thead th { background: #00436f; color: #fff; text-align: left; font-size: 7pt; letter-spacing: .1em; text-transform: uppercase; padding: 2mm 2.4mm; }
 .rel-tabela td { padding: 1.7mm 2.4mm; border-bottom: .5pt solid #d9e6ef; vertical-align: top; }
 .rel-tabela tbody tr:nth-child(even) td { background: #f3f6f9; }
+.rel-tabela small { color: #5b7385; font-size: 7.4pt; }
 .rel-tabela tr { break-inside: avoid; }
 .rel-tabela td.n { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rel-tabela td small { display: block; font-size: 7pt; color: #5b7f99; }

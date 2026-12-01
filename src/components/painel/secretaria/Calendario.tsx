@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 import { CalendarPlus, Check, ChevronDown, Clock, Lock, MapPin, Pencil, Trash2, Unlock, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { secAgendaConfig, secEventoExcluir, secEventoSalvar, secPedidoDecidir } from "@/lib/api-secretaria";
-import { MESES, SITUACAO_PEDIDO_ROTULO, TIPO_EVENTO_ROTULO, diaDaSemana, diasDoEvento, somarDias, type EventoAgenda, type PedidoAgenda, type TipoEvento } from "@/lib/secretaria";
+import { MESES, SITUACAO_PEDIDO_ROTULO, SITUACOES_EVENTO, TIPO_EVENTO_ROTULO, diaDaSemana, diasDoEvento, somarDias, type EventoAgenda, type PedidoAgenda, type TipoEvento } from "@/lib/secretaria";
 import { cn } from "@/lib/utils";
 import { Camada } from "../Camada";
 import { BotaoPdf, dataCurta, Vazio, type Dados } from "./comum";
@@ -231,7 +231,7 @@ function DiaAberto({ dia, info, aoFechar, aoNovo, aoEditar, aoDecidir }: {
   return (
     <Camada>
       <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4 backdrop-blur-[2px]" onClick={aoFechar}>
-        <div className="ef ef-folha w-full max-w-[480px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={dataLonga(dia)}>
+        <div className="ef ef-folha max-h-[92vh] w-full max-w-[520px] overflow-y-auto" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={dataLonga(dia)}>
           <header className="flex items-start justify-between gap-3 border-b border-p-borda px-5 py-4">
             <div><p className="ef-sobre !text-[10.5px]">{dia.slice(0, 4)}</p><h2 className="mt-1 text-[18px] font-bold capitalize text-p-texto">{dataLonga(dia)}</h2></div>
             <button onClick={aoFechar} className="grid size-9 place-items-center text-p-suave hover:bg-p-hover" aria-label="Fechar"><X size={18} /></button>
@@ -241,7 +241,14 @@ function DiaAberto({ dia, info, aoFechar, aoNovo, aoEditar, aoDecidir }: {
             {!info?.eventos.length && !info?.pedidos.length && <p className="text-[13.5px] text-p-suave">Dia livre.</p>}
             {info?.eventos.map((e) => (
               <div key={e.id} className="flex items-start justify-between gap-3 border-l-[3px] border-[var(--sec-s1)] bg-p-sutil px-3 py-2">
-                <div><p className="text-[14px] font-bold text-p-texto">{e.titulo}</p><p className="text-[12.5px] text-p-suave">{e.departamento ?? TIPO_EVENTO_ROTULO[e.tipo]}{e.hora ? ` · ${e.hora}` : ""}{e.local ? ` · ${e.local}` : ""}{e.dataFim ? ` · até ${dataCurta(e.dataFim)}` : ""}</p></div>
+                <div className="min-w-0">
+                  <p className="text-[14px] font-bold text-p-texto">{e.titulo}</p>
+                  <p className="text-[12.5px] text-p-suave">{e.departamento ?? e.categoria ?? TIPO_EVENTO_ROTULO[e.tipo]}{e.hora ? ` · ${e.hora}` : ""}{e.local ? ` · ${e.local}` : ""}{e.dataFim ? ` · até ${dataCurta(e.dataFim)}` : ""}{e.situacao ? ` · ${e.situacao}` : ""}</p>
+                  {e.dataOficial && e.dataOficial !== e.data && <p className="text-[12px] text-p-suave">Data comemorativa: {dataCurta(e.dataOficial)}</p>}
+                  {(e.responsavel || e.apoio) && <p className="mt-1 text-[12.5px] text-p-texto-2">{e.responsavel && <><b>Responsável:</b> {e.responsavel}</>}{e.responsavel && e.apoio ? " · " : ""}{e.apoio && <><b>Apoio:</b> {e.apoio}</>}</p>}
+                  {e.acao && <p className="text-[12.5px] text-p-texto-2"><b>Ação:</b> {e.acao}</p>}
+                  {e.obs && <p className="mt-1 text-[12px] italic text-p-suave">{e.obs}</p>}
+                </div>
                 <button onClick={() => aoEditar(e)} className="ef-btn ef-btn-fantasma !h-8 !px-2"><Pencil size={13} /></button>
               </div>
             ))}
@@ -260,7 +267,7 @@ function DiaAberto({ dia, info, aoFechar, aoNovo, aoEditar, aoDecidir }: {
 }
 
 function EditarEvento({ ev, ano, aoFechar, aoSalvar }: { ev: Edicao; ano: number; aoFechar: () => void; aoSalvar: () => void }) {
-  const [f, setF] = useState({ titulo: ev.titulo ?? "", data: ev.data, dataFim: ev.dataFim ?? "", hora: ev.hora ?? "", tipo: (ev.tipo ?? "igreja") as TipoEvento, local: ev.local ?? "", bloqueia: Boolean(ev.bloqueia) });
+  const [f, setF] = useState({ titulo: ev.titulo ?? "", data: ev.data, dataFim: ev.dataFim ?? "", hora: ev.hora ?? "", tipo: (ev.tipo ?? "igreja") as TipoEvento, local: ev.local ?? "", bloqueia: Boolean(ev.bloqueia), responsavel: ev.responsavel ?? "", apoio: ev.apoio ?? "", acao: ev.acao ?? "", situacao: ev.situacao ?? "", obs: ev.obs ?? "" });
   const [salvando, setSalvando] = useState(false);
   const campo = "ef-campo !h-10 !text-[14.5px]";
   const salvar = async () => {
@@ -275,7 +282,7 @@ function EditarEvento({ ev, ano, aoFechar, aoSalvar }: { ev: Edicao; ano: number
   return (
     <Camada>
       <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={aoFechar}>
-        <div className="ef ef-folha w-full max-w-[520px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Compromisso">
+        <div className="ef ef-folha max-h-[92vh] w-full max-w-[560px] overflow-y-auto" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Compromisso">
           <header className="flex items-center justify-between border-b border-p-borda px-6 py-4">
             <h2 className="text-[18px] font-bold text-p-texto">{ev.id ? "Editar compromisso" : "Novo compromisso"}</h2>
             <button onClick={aoFechar} className="grid size-9 place-items-center text-p-suave hover:bg-p-hover" aria-label="Fechar"><X size={18} /></button>
@@ -289,6 +296,15 @@ function EditarEvento({ ev, ano, aoFechar, aoSalvar }: { ev: Edicao; ano: number
               <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Tipo</span><select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value as TipoEvento })} className={campo}>{(Object.keys(TIPO_EVENTO_ROTULO) as TipoEvento[]).map((k) => <option key={k} value={k}>{TIPO_EVENTO_ROTULO[k]}</option>)}</select></label>
             </div>
             <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Local</span><input value={f.local} onChange={(e) => setF({ ...f, local: e.target.value })} placeholder="Templo" className={campo} /></label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Responsável</span><input value={f.responsavel} onChange={(e) => setF({ ...f, responsavel: e.target.value })} placeholder="Ex.: Escola Dominical" className={campo} /></label>
+              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Equipe de apoio</span><input value={f.apoio} onChange={(e) => setF({ ...f, apoio: e.target.value })} placeholder="Ex.: Diaconisas" className={campo} /></label>
+            </div>
+            <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Ação prevista</span><input value={f.acao} onChange={(e) => setF({ ...f, acao: e.target.value })} placeholder="Ex.: Presentear os pastores no culto noturno" className={campo} /></label>
+            <div className="grid grid-cols-[1fr_2fr] gap-3">
+              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Situação</span><select value={f.situacao} onChange={(e) => setF({ ...f, situacao: e.target.value })} className={campo}><option value="">—</option>{SITUACOES_EVENTO.map((x) => <option key={x}>{x}</option>)}</select></label>
+              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Observações (só no painel)</span><input value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} className={campo} /></label>
+            </div>
             <label className="flex cursor-pointer items-start gap-3 border border-p-borda px-3 py-2.5">
               <input type="checkbox" checked={f.bloqueia} onChange={(e) => setF({ ...f, bloqueia: e.target.checked })} className="mt-1 size-4 accent-[var(--p-acento)]" />
               <span><span className="block text-[13.5px] font-bold text-p-texto">Reservar o dia para a igreja toda</span><span className="block text-[12.5px] text-p-suave">Os líderes não conseguem pedir este dia para os departamentos.</span></span>

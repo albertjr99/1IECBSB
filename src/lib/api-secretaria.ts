@@ -238,7 +238,7 @@ export const secCertidaoExcluir = createServerFn({ method: "POST" })
 
 // ─── Calendário do próximo ano (painel) ─────────────────────────────────────
 
-type EventoEntrada = { id?: string; data: string; dataFim?: string; hora?: string; titulo: string; tipo: TipoEvento; local?: string; bloqueia?: boolean };
+type EventoEntrada = { id?: string; data: string; dataFim?: string; hora?: string; titulo: string; tipo: TipoEvento; local?: string; bloqueia?: boolean; responsavel?: string; apoio?: string; acao?: string; situacao?: string; obs?: string };
 
 export const secEventoSalvar = createServerFn({ method: "POST" })
   .validator((d: EventoEntrada) => {
@@ -255,7 +255,7 @@ export const secEventoSalvar = createServerFn({ method: "POST" })
     const s = await exigirAcesso("secretaria");
     const a = await lerAgenda();
     if (!data.data.startsWith(String(a.ano))) throw new Error(`O calendário é de ${a.ano}.`);
-    const base = { data: data.data, dataFim: data.dataFim && data.dataFim > data.data ? data.dataFim : undefined, hora: limpa(data.hora, 5), titulo: data.titulo.trim().slice(0, 90), tipo: data.tipo, local: limpa(data.local, 80), bloqueia: Boolean(data.bloqueia) };
+    const base = { data: data.data, dataFim: data.dataFim && data.dataFim > data.data ? data.dataFim : undefined, hora: limpa(data.hora, 5), titulo: data.titulo.trim().slice(0, 90), tipo: data.tipo, local: limpa(data.local, 80), bloqueia: Boolean(data.bloqueia), responsavel: limpa(data.responsavel, 80), apoio: limpa(data.apoio, 80), acao: limpa(data.acao, 200), situacao: limpa(data.situacao, 30), obs: limpa(data.obs, 600) };
     const e = data.id ? a.eventos.find((x) => x.id === data.id) : undefined;
     if (e) Object.assign(e, base); else a.eventos.push({ id: novoId("ev"), ...base });
     await gravarAgenda(a);
@@ -364,7 +364,7 @@ export const agVer = createServerFn({ method: "GET" }).handler(async () => {
     pedidosAte: a.pedidosAte,
     lider: meus.length > 0,
     ministerios: meus,
-    eventos: a.eventos.map(({ exemplo: _e, pedidoId: _p, ...e }) => e),
+    eventos: a.eventos.map(({ exemplo: _e, pedidoId: _p, obs: _o, ...e }) => e),
     /** dias com pedidos de outros departamentos ainda em análise */
     emAnalise: [...new Set(a.pedidos.filter((p) => p.situacao === "pendente" && p.membroId !== eu.id).map((p) => p.data))],
     meusPedidos: a.pedidos.filter((p) => meus.some((m) => m.id === p.ministerioId)).map(({ exemplo: _e, ...p }) => p).sort((x, y) => x.data.localeCompare(y.data)),

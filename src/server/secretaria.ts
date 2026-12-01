@@ -20,8 +20,23 @@ export async function lerArquivoCertidao(id: string) { return ler<{ tipo: string
 export async function gravarArquivoCertidao(id: string, a: { tipo: string; base64: string }) { await gravar(chaveArquivo(id), a); }
 export async function apagarArquivoCertidao(id: string) { await apagar(chaveArquivo(id)); }
 
+let oficialConferida = false;
 export async function lerAgenda(ano = ANO_AGENDA): Promise<Agenda> {
-  return (await ler<Agenda>(`secretaria:agenda:${ano}`)) ?? { ano, eventos: [], pedidos: [] };
+  const a = (await ler<Agenda>(`secretaria:agenda:${ano}`)) ?? { ano, eventos: [], pedidos: [] };
+  // uma vez só: o calendário oficial do pastor entra no lugar dos fictícios
+  if (ano === 2027 && !oficialConferida) {
+    const { VERSAO_AGENDA_OFICIAL, aplicarAgendaOficial } = await import("./agenda-oficial-2027");
+    const chave = "secretaria:agenda:oficial";
+    if ((await ler<string>(chave)) !== VERSAO_AGENDA_OFICIAL) {
+      const nova = aplicarAgendaOficial(a);
+      await gravarAgenda(nova);
+      await gravar(chave, VERSAO_AGENDA_OFICIAL);
+      oficialConferida = true;
+      return nova;
+    }
+    oficialConferida = true;
+  }
+  return a;
 }
 export async function gravarAgenda(a: Agenda) { await gravar(`secretaria:agenda:${a.ano}`, a); }
 

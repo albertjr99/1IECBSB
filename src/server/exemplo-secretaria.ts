@@ -350,7 +350,9 @@ export async function criarExemplosSecretaria() {
     p.decididoEm = agora;
     eventos.push(ev(p.data, p.titulo, "departamento", { dataFim: p.dataFim, hora: p.hora, local: p.local, pedidoId: p.id, departamento: p.departamento }));
   }
-  agenda.eventos = [...agenda.eventos.filter((e) => !e.exemplo), ...eventos];
+  // com o calendário oficial do pastor, os compromissos fictícios dele não entram
+  const temOficial = agenda.eventos.some((e) => e.oficial);
+  agenda.eventos = [...agenda.eventos.filter((e) => !e.exemplo), ...eventos.filter((e) => !temOficial || e.pedidoId)];
   agenda.pedidos = [...agenda.pedidos.filter((p) => !p.exemplo), ...pedidos];
   agenda.pedidosAte ??= somarDias(hoje, 21);
   await gravarAgenda(agenda);
