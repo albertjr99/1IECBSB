@@ -10,7 +10,16 @@ export function LinkSite({ para, className, children, onClick }: { para: string;
   }
   const [caminho, ancora] = para.split("#");
   return (
-    <RLink to={caminho || "/"} hash={ancora} className={className} onClick={onClick}>
+    <RLink
+      to={caminho || "/"}
+      hash={ancora}
+      className={className}
+      onClick={() => {
+        onClick?.();
+        // avisa a página quando o link aponta para ela mesma (ex.: Boletim reabre o leitor)
+        if (typeof window !== "undefined" && window.location.pathname === (caminho || "/")) window.dispatchEvent(new CustomEvent("iecb:mesma-pagina", { detail: caminho || "/" }));
+      }}
+    >
       {children}
     </RLink>
   );

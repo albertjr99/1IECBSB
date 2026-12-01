@@ -7,13 +7,20 @@ import { CapaPagina } from "@/components/site/Layout";
 import { CartaoEvento } from "@/components/site/Blocos";
 import { AgendaSemanal } from "@/components/site/AgendaSemanal";
 import { CalendarioEventos } from "@/components/site/CalendarioEventos";
+import { agendaPublica, juntarAgenda } from "@/lib/api-agenda-publica";
 
-export const Route = createFileRoute("/_site/programacao")({ component: Programacao, head: () => ({ meta: [{ title: "Programação" }] }) });
+export const Route = createFileRoute("/_site/programacao")({
+  loader: () => agendaPublica().catch(() => []),
+  component: Programacao,
+  head: () => ({ meta: [{ title: "Programação" }] }),
+});
 
 function Programacao() {
   const { programacao: p, eventos: e } = useConteudo();
   const hoje = hojeISO();
-  const publicados = e.itens.filter((x) => x.publicado);
+  // eventos cadastrados no site + o calendário da igreja mantido pela Secretaria
+  const agenda = Route.useLoaderData();
+  const publicados = juntarAgenda(e.itens.filter((x) => x.publicado), agenda);
   const proximos = publicados.filter((x) => (x.dataFim || x.data) >= hoje).sort((a, b) => a.data.localeCompare(b.data));
   const [visao, setVisao] = useState<"calendario" | "lista">("calendario");
   const passados = publicados.filter((x) => (x.dataFim || x.data) < hoje).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 6);

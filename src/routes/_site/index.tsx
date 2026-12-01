@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Clock } from "lucide-react";
 import type { Conteudo } from "@/lib/conteudo";
 import { useConteudo } from "@/lib/contexto";
+import { agendaPublica, juntarAgenda } from "@/lib/api-agenda-publica";
 import { useAoVivo } from "@/lib/ao-vivo";
 import { listarVideos } from "@/lib/api";
 import type { Video } from "@/server/youtube";
@@ -14,7 +15,7 @@ import { AgendaSemanal } from "@/components/site/AgendaSemanal";
 import { MonteFoto } from "@/components/site/Monte";
 import { emBrasilia } from "@/lib/datas";
 
-export const Route = createFileRoute("/_site/")({ component: Inicio });
+export const Route = createFileRoute("/_site/")({ loader: () => agendaPublica().catch(() => []), component: Inicio });
 
 /** Próximo culto/estudo da agenda semanal, a partir de agora. */
 function proximoEncontro(dias: Conteudo["programacao"]["dias"]) {
@@ -157,8 +158,9 @@ function UltimasMensagens() {
 
 function Eventos() {
   const { eventos: e } = useConteudo();
+  const agenda = Route.useLoaderData();
   const hoje = hojeISO();
-  const proximos = e.itens.filter((x) => x.publicado && (x.dataFim || x.data) >= hoje).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 3);
+  const proximos = juntarAgenda(e.itens.filter((x) => x.publicado), agenda).filter((x) => (x.dataFim || x.data) >= hoje).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 3);
   if (!proximos.length) return null;
   return (
     <section className="container-site py-20 sm:py-24">

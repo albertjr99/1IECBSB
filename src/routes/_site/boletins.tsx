@@ -29,8 +29,17 @@ function Capa({ b }: { b: Boletim }) {
 
 function Boletins() {
   const lista = Route.useLoaderData();
-  const [aberto, setAberto] = useState<ItemBoletim | null>(null);
   const itens = useMemo(() => [...lista].sort((a, b) => b.data.localeCompare(a.data)), [lista]);
+  // ao entrar em Boletim, o boletim mais recente já abre para leitura;
+  // fechando (X ou Esc) aparece o resto da página, com o arquivo
+  const [aberto, setAberto] = useState<ItemBoletim | null>(() => (itens[0] ? paraItem(itens[0]) : null));
+
+  // clicou em Boletim no menu de novo, já nesta página: reabre o mais recente
+  useEffect(() => {
+    const f = (e: Event) => { if ((e as CustomEvent).detail === "/boletins" && itens[0]) setAberto(paraItem(itens[0])); };
+    window.addEventListener("iecb:mesma-pagina", f);
+    return () => window.removeEventListener("iecb:mesma-pagina", f);
+  }, [itens]);
 
   // link direto: /boletins?ler=AAAA-MM-DD
   useEffect(() => {
