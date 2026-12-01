@@ -8,10 +8,10 @@
 export type Papel = "admin" | "pastor" | "secretaria" | "comunicacao" | "editor";
 
 /** Áreas do painel. "site" = todas as seções de edição do site. */
-export type Area = "site" | "boletim" | "deliberacao" | "financas" | "agentes" | "alteracoes" | "usuarios" | "suporte" | "membros" | "escalas" | "secretaria" | "marca";
+export type Area = "site" | "boletim" | "deliberacao" | "financas" | "agentes" | "alteracoes" | "usuarios" | "suporte" | "membros" | "escalas" | "secretaria" | "marca" | "atividades";
 
 export const PERMISSOES: Record<Papel, readonly Area[]> = {
-  admin: ["site", "boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "marca"],
+  admin: ["site", "boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "marca", "atividades"],
   pastor: ["boletim", "deliberacao", "alteracoes", "suporte", "membros", "escalas", "secretaria"],
   // a secretaria usa a área dela, a votação online e o suporte de TI
   secretaria: ["secretaria", "deliberacao", "suporte"],
@@ -39,7 +39,7 @@ export function pode(papel: string | undefined, area: Area) {
 export function areaDoItem(id: string): Area {
   // cores, fontes e o menu fazem parte da identidade da igreja: só a administração
   if (id === "aparencia" || id === "menu") return "marca";
-  if (["boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria"].includes(id)) return id as Area;
+  if (["boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "atividades"].includes(id)) return id as Area;
   return "site";
 }
 

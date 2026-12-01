@@ -3,7 +3,7 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import {
   CalendarCheck,
   AlertTriangle, Check, ChevronDown, ChevronsLeft, ChevronsRight, CircleDot, Command, ExternalLink, Eye, EyeOff, Gavel, History, Loader2,
-  BookHeart, BookUser, KeyRound, MousePointerClick, LifeBuoy, Lock, LogOut, PenTool, Menu, Monitor, Moon, Newspaper, RotateCw, Search, Smartphone, Sun, Tablet, Undo2, Upload, Users, X, type LucideIcon,
+  Activity, BookHeart, BookUser, KeyRound, MousePointerClick, LifeBuoy, Lock, LogOut, PenTool, Menu, Monitor, Moon, Newspaper, RotateCw, Search, Smartphone, Sun, Tablet, Undo2, Upload, Users, X, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Conteudo } from "@/lib/conteudo";
@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import { SECOES } from "@/components/painel/editores";
 import { JanelaPerfil, PainelUsuarios, PainelVersoes } from "@/components/painel/Extras";
 import { ModuloSuporte } from "@/components/painel/ModuloSuporte";
+import { PainelAtividades } from "@/components/painel/Atividades";
+import { painelPulso } from "@/lib/api-atividades";
 import { ModuloMembros } from "@/components/painel/ModulosApp";
 import { ModuloEscalas } from "@/components/painel/ModuloEscalas";
 import { NovaVersao } from "@/components/painel/NovaVersao";
@@ -73,6 +75,7 @@ const SISTEMA: ItemNav[] = [
   { id: "suporte", rotulo: "Suporte de TI", Icone: LifeBuoy, descricao: "Chamados para a equipe da GRATIA." },
   { id: "alteracoes", rotulo: "Controle de alterações", Icone: History, descricao: "Publicações, restauração e registro de atividades." },
   { id: "usuarios", rotulo: "Usuários", Icone: Users, descricao: "Quem acessa o painel e as permissões." },
+  { id: "atividades", rotulo: "Acessos e atividades", Icone: Activity, descricao: "Quem está no painel, quem entrou e onde mexeu." },
 ];
 
 // ─── Preferências locais (tema e menu) ──────────────────────────────────────
@@ -95,7 +98,9 @@ function Painel() {
   const [c, setC] = useState<Conteudo>(dados.rascunho ?? dados.publicado);
   const [estado, setEstado] = useState<Estado>("salvo");
   const papel = dados.sessao.papel;
-  const liberado = useCallback((id: string) => !EM_BREVE.has(id) && pode(papel, areaDoItem(id)), [papel]);
+  // os acessos ao painel ficam com a administração mesmo quando ela "vê como" outro perfil
+  const ehAdminReal = dados.sessao.papelReal === "admin" || papel === "admin";
+  const liberado = useCallback((id: string) => !EM_BREVE.has(id) && (id === "atividades" ? ehAdminReal : pode(papel, areaDoItem(id))), [papel, ehAdminReal]);
   const [secao, setSecao] = useState(() => telaInicial(papel));
   const [minhaSenha, setMinhaSenha] = useState(false);
   // administradores escolhem como ver o painel (uma vez por sessão do navegador)
@@ -240,7 +245,18 @@ function Painel() {
   const caminhoPrevia = def?.previa ?? "/";
   const [base, ancora] = caminhoPrevia.split("#");
   const srcPrevia = `${base}?previa=1${ancora ? `#${ancora}` : ""}`;
-  const ehModulo = [...MODULOS, ...CRIACAO].some((m) => m.id === secao) || secao === "suporte";
+  const ehModulo = [...MODULOS, ...CRIACAO].some((m) => m.id === secao) || secao === "suporte" || secao === "atividades";
+
+  // sinal de presença: a área aberta agora e, de minuto em minuto, que o painel segue aberto
+  const rotuloArea = itemAtual?.rotulo ?? (secao === "inicio" ? "Início" : secao);
+  useEffect(() => {
+    if (dados.sessao.trocarSenha) return;
+    const enviar = () => { if (document.visibilityState === "visible") void painelPulso({ data: { area: rotuloArea } }).catch(() => {}); };
+    enviar();
+    const t = setInterval(enviar, 60_000);
+    document.addEventListener("visibilitychange", enviar);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", enviar); };
+  }, [rotuloArea, dados.sessao.trocarSenha]);
   const mostrarPrevia = !!def && previaVisivel === "sim";
 
   const fazerPublicacao = async () => {
@@ -387,6 +403,7 @@ function Painel() {
               {secao === "boletim" && liberado("boletim") && <ModuloBoletim />}
               {secao === "deliberacao" && liberado("deliberacao") && <Contorno><ModuloDeliberacao /></Contorno>}
               {secao === "secretaria" && liberado("secretaria") && <ModuloSecretaria />}
+              {secao === "atividades" && liberado("atividades") && <Contorno><PainelAtividades /></Contorno>}
             </main>
           ) : secao === "editar-site" && liberado("editar-site") ? (
             <EditorVisual c={c} mudar={mudar} liberado={liberado} formulario={formulario} foco={foco} alteradas={alteradas} irPara={ir} />

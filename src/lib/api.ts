@@ -43,16 +43,29 @@ export const entrar = createServerFn({ method: "POST" })
     if (!u) {
       const n = normalizarUsuario(data.usuario);
       const conta = (await lu()).find((x) => x.usuario === n || x.apelidos?.includes(n));
+      const { descreverDispositivo } = await import("../server/atividades");
+      // tentativa errada fica no registro (com o nome digitado, nunca a senha)
+      await registrar(conta?.nome ?? `“${data.usuario.trim().slice(0, 40)}”`, "Tentou entrar sem sucesso", descreverDispositivo()).catch(() => {});
       if (conta && !conta.hash) throw new Error("Seu acesso ainda não tem senha. Peça ao administrador a senha provisória.");
       throw new Error("Nome ou senha incorretos.");
     }
     abrirSessao(u);
-    await registrar(u.nome, "Entrou no painel");
+    const { descreverDispositivo, iniciarPresenca } = await import("../server/atividades");
+    const dispositivo = descreverDispositivo();
+    await registrar(u.nome, "Entrou no painel", dispositivo);
+    await iniciarPresenca(u.usuario, u.nome, dispositivo).catch(() => {});
     return { nome: u.nome };
   });
 
 export const sair = createServerFn({ method: "POST" }).handler(async () => {
-  const { encerrarSessao } = await import("../server/auth");
+  const { encerrarSessao, sessaoAtual } = await import("../server/auth");
+  const s = sessaoAtual();
+  if (s) {
+    const { registrar } = await import("../server/armazem");
+    const { encerrarPresenca } = await import("../server/atividades");
+    await registrar(s.nome, "Saiu do painel").catch(() => {});
+    await encerrarPresenca(s.usuario).catch(() => {});
+  }
   encerrarSessao();
   return { ok: true };
 });
@@ -88,6 +101,13 @@ async function protegerMarca(c: Conteudo, papel: string): Promise<Conteudo> {
   return pub ? { ...c, aparencia: pub.aparencia, menu: pub.menu } : c;
 }
 
+/** Nome de cada parte do conteúdo, como aparece no menu do painel. */
+const PARTE_DO_SITE: Record<string, string> = {
+  geral: "Dados da igreja", aparencia: "Identidade visual", menu: "Menu", inicio: "Página inicial", programacao: "Agenda semanal",
+  eventos: "Eventos", sobre: "A Igreja", lideranca: "Liderança", ministerios: "Ministérios", mensagens: "Mensagens",
+  contribua: "Contribua", contato: "Contato e rodapé", rodape: "Contato e rodapé", hinario: "Hinário",
+};
+
 export const salvarRascunho = createServerFn({ method: "POST" })
   .validator((d: { conteudo: Conteudo }) => {
     if (!d?.conteudo || typeof d.conteudo !== "object") throw new Error("Conteúdo inválido.");
@@ -98,7 +118,25 @@ export const salvarRascunho = createServerFn({ method: "POST" })
     const { gravar } = await import("../server/armazem");
     const s = await exigirAcesso("site");
     const em = new Date().toISOString();
-    await gravar("conteudo:rascunho", { conteudo: completarConteudo(await protegerMarca(data.conteudo, s.papel)), em, autor: s.nome });
+    const { ler, registrar } = await import("../server/armazem");
+    const antes = (await ler<{ conteudo: Conteudo }>("conteudo:rascunho"))?.conteudo ?? completarConteudo(await ler("conteudo:publicado"));
+    const novo = completarConteudo(await protegerMarca(data.conteudo, s.papel));
+    await gravar("conteudo:rascunho", { conteudo: novo, em, autor: s.nome });
+    // registro: que partes do site a pessoa mexeu (sem repetir a mesma parte a cada tecla)
+    try {
+      const mexidas = (Object.keys(novo) as (keyof Conteudo)[]).filter((k) => JSON.stringify(novo[k]) !== JSON.stringify((antes as Conteudo)[k]));
+      if (mexidas.length) {
+        const chaveLog = `painel:rascunho-log:${s.usuario}`;
+        const ultimos = (await ler<Record<string, string>>(chaveLog)) ?? {};
+        const agora = Date.now();
+        const novas = mexidas.filter((k) => !ultimos[k] || agora - Date.parse(ultimos[k]!) > 20 * 60_000);
+        if (novas.length) {
+          await registrar(s.nome, "Editou o site (rascunho)", [...new Set(novas.map((k) => PARTE_DO_SITE[k] ?? k))].join(", "));
+          for (const k of novas) ultimos[k] = em;
+          await gravar(chaveLog, ultimos);
+        }
+      }
+    } catch { /* o registro não pode impedir o salvamento */ }
     return { em };
   });
 

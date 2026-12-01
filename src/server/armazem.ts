@@ -218,18 +218,24 @@ export async function registrar(autor: string, acao: string, detalhe = "") {
   if (!db) {
     const lista = (await lerLocal<RegistroAuditoria[]>("auditoria")) ?? [];
     lista.unshift({ id: (lista[0]?.id ?? 0) + 1, criadoEm: new Date().toISOString(), autor, acao, detalhe });
-    await gravarLocal("auditoria", lista.slice(0, 300));
+    await gravarLocal("auditoria", lista.slice(0, 3000));
     return;
   }
   await prepararTabelas(db);
   await db`INSERT INTO site_auditoria (autor, acao, detalhe) VALUES (${autor}, ${acao}, ${detalhe})`;
 }
 
-export async function listarAuditoria(): Promise<RegistroAuditoria[]> {
+export async function listarAuditoria(filtro: { desde?: string; ate?: string; limite?: number } = {}): Promise<RegistroAuditoria[]> {
   const db = sql();
-  if (!db) return (await lerLocal<RegistroAuditoria[]>("auditoria")) ?? [];
+  const limite = Math.min(filtro.limite ?? 200, 5000);
+  if (!db) {
+    const l = (await lerLocal<RegistroAuditoria[]>("auditoria")) ?? [];
+    return l.filter((a) => (!filtro.desde || a.criadoEm >= filtro.desde) && (!filtro.ate || a.criadoEm < filtro.ate)).slice(0, limite);
+  }
   await prepararTabelas(db);
-  const linhas = (await db`SELECT id, criado_em, autor, acao, detalhe FROM site_auditoria ORDER BY id DESC LIMIT 200`) as {
+  const desde = filtro.desde ?? "1970-01-01T00:00:00Z";
+  const ate = filtro.ate ?? "9999-12-31T00:00:00Z";
+  const linhas = (await db`SELECT id, criado_em, autor, acao, detalhe FROM site_auditoria WHERE criado_em >= ${desde} AND criado_em < ${ate} ORDER BY id DESC LIMIT ${limite}`) as {
     id: number; criado_em: string | Date; autor: string; acao: string; detalhe: string;
   }[];
   return linhas.map((l) => ({ id: l.id, criadoEm: new Date(l.criado_em).toISOString(), autor: l.autor, acao: l.acao, detalhe: l.detalhe }));
