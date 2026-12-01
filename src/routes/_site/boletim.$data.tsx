@@ -30,9 +30,8 @@ function BoletimPagina() {
   const b = Route.useLoaderData();
   const titulo = `${b.titulo} – ${dataPorExtenso(b.data)}`;
   const pdf = `/api/boletim/${b.data}/pdf?v=${encodeURIComponent(b.atualizadoEm)}`;
-  // no celular, o boletim abre em modo leitura (texto corrido); no computador, nas folhas
-  const [modo, setModo] = useState<"leitura" | "folhas">("folhas");
-  useEffect(() => { if (window.innerWidth < 640) setModo("leitura"); }, []);
+  // abre sempre em modo leitura (texto corrido); "Folhas" mostra as páginas
+  const [modo, setModo] = useState<"leitura" | "folhas">("leitura");
   // as abas do modo leitura grudam logo abaixo do cabeçalho do site
   const [topo, setTopo] = useState(0);
   useEffect(() => {
