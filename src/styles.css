@@ -447,3 +447,5 @@
 }
 .faixa-link:hover { background: #fff; color: #00436f; }
 @media (max-width: 639px) { .faixa-link { padding: 0 0.6rem; letter-spacing: 0.08em; } }
+@keyframes surgir { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { [class*="animate-[surgir"] { animation: none !important; } }

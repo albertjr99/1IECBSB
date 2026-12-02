@@ -1,4 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { dataDoBoletimAtual } from "@/lib/api-boletim";
+import { diaBrasilia } from "@/lib/datas";
+import { emPrevia } from "@/lib/contexto";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowRight, Clock, LockKeyhole, Mail, MapPin, Menu, Phone, X } from "lucide-react";
 import { useConteudo } from "@/lib/contexto";
@@ -76,6 +79,28 @@ function SeloAoVivo() {
   );
 }
 
+/** Selo "novo" no Boletim: do domingo da edição até terça. */
+let dataBoletimPromessa: Promise<string | null> | null = null;
+function useBoletimNovo() {
+  const [novo, setNovo] = useState(false);
+  useEffect(() => {
+    if (emPrevia()) return;
+    dataBoletimPromessa ??= dataDoBoletimAtual().catch(() => null);
+    let vivo = true;
+    void dataBoletimPromessa.then((d) => {
+      if (!vivo || !d) return;
+      const dias = (Date.parse(`${diaBrasilia()}T12:00:00Z`) - Date.parse(`${d}T12:00:00Z`)) / 86_400_000;
+      setNovo(dias >= 0 && dias <= 2);
+    });
+    return () => { vivo = false; };
+  }, []);
+  return novo;
+}
+
+function SeloNovo() {
+  return <span className="ml-1.5 inline-block bg-destaque px-[5px] py-[2px] align-[2px] text-[9px] font-extrabold leading-none tracking-[0.08em] text-white">NOVO</span>;
+}
+
 function Cabecalho() {
   const c = useConteudo();
   const [aberto, setAberto] = useState(false);
@@ -93,7 +118,8 @@ function Cabecalho() {
   const itens = c.menu.filter((m) => m.visivel);
   const principal = itens.filter((m) => m.id !== "contribua");
   const contribua = itens.find((m) => m.id === "contribua");
-  const ativo = (para: string) => (para === "/" ? caminho === "/" : caminho.startsWith(para));
+  const ativo = (para: string) => (para === "/" ? caminho === "/" : para === "/boletins" ? caminho.startsWith("/boletim") : caminho.startsWith(para));
+  const boletimNovo = useBoletimNovo();
   const g = c.geral;
 
   return (
@@ -138,6 +164,7 @@ function Cabecalho() {
                   )}
                 >
                   {m.rotulo}
+                  {boletimNovo && m.para === "/boletins" && <SeloNovo />}
                 </LinkSite>
               ))}
             </nav>
@@ -175,6 +202,7 @@ function Cabecalho() {
                 )}
               >
                 {m.rotulo}
+                {boletimNovo && m.para === "/boletins" && <SeloNovo />}
               </LinkSite>
             ))}
             <div className="mt-2 border-t border-linha/50 pt-3"><Redes /></div>

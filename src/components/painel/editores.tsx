@@ -123,7 +123,7 @@ export function EditorInicio({ c, mudar }: P) {
   const b = c.inicio.boasVindas;
   const m = c.inicio.mostrar;
   const nomes: Record<keyof typeof m, string> = {
-    programacao: "Programação semanal", visita: "Planeje sua visita", boasVindas: "Quem somos (boas-vindas)", mensagens: "Últimas mensagens (YouTube)",
+    boletim: "Boletim desta semana", programacao: "Programação semanal", visita: "Planeje sua visita", boasVindas: "Quem somos (boas-vindas)", mensagens: "Últimas mensagens (YouTube)",
     eventos: "Próximos eventos", versiculo: "Versículo", contribua: "Chamada de dízimos e ofertas", localizacao: "Localização e mapa",
   };
   return (

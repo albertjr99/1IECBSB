@@ -4,6 +4,8 @@ import { ArrowRight, Baby, BookOpen, Clock, MapPin, MessageCircle, Phone } from 
 import type { Conteudo } from "@/lib/conteudo";
 import { useConteudo } from "@/lib/contexto";
 import { agendaPublica, juntarAgenda } from "@/lib/api-agenda-publica";
+import { boletimDaSemana } from "@/lib/api-boletim";
+import { dataImpressa } from "@/lib/boletim";
 import { useAoVivo } from "@/lib/ao-vivo";
 import { listarVideos } from "@/lib/api";
 import type { Video } from "@/server/youtube";
@@ -15,7 +17,13 @@ import { AgendaSemanal } from "@/components/site/AgendaSemanal";
 import { MonteFoto } from "@/components/site/Monte";
 import { emBrasilia } from "@/lib/datas";
 
-export const Route = createFileRoute("/_site/")({ loader: () => agendaPublica().catch(() => []), component: Inicio });
+export const Route = createFileRoute("/_site/")({
+  loader: async () => {
+    const [agenda, boletim] = await Promise.all([agendaPublica().catch(() => []), boletimDaSemana().catch(() => null)]);
+    return { agenda, boletim };
+  },
+  component: Inicio,
+});
 
 /** Próximo culto/estudo da agenda semanal, a partir de agora. */
 function proximoEncontro(dias: Conteudo["programacao"]["dias"]) {
@@ -94,6 +102,36 @@ function Programacao() {
       <div className="mt-8"><AgendaSemanal /></div>
       {p.aviso && <p className="mt-4 text-center text-sm text-tinta-suave">{p.aviso}</p>}
      </div>
+    </section>
+  );
+}
+
+/** Boletim desta semana, logo abaixo do topo: pastoral, avisos e os botões. */
+function BoletimSemana() {
+  const { boletim: b } = Route.useLoaderData();
+  if (!b) return null;
+  const pdf = `/api/boletim/${b.data}/pdf?baixar=1&v=${encodeURIComponent(b.atualizadoEm)}`;
+  const [d, , mes] = dataImpressa(b.data).split(" ");
+  return (
+    <section className="relative z-[1] bg-white">
+      <div className="container-site -mt-2 pb-4 pt-12 sm:pt-14">
+        <div className="grid items-center gap-x-10 gap-y-6 border-t-4 border-marca bg-white p-6 shadow-[0_22px_50px_-28px_rgba(0,42,71,0.45)] ring-1 ring-linha sm:p-8 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="min-w-0">
+            <p className="rotulo-secao !text-[11.5px]">Boletim desta semana</p>
+            <h2 className="mt-2 text-[1.7rem] font-bold tracking-[-0.02em] text-marca">{d} de {mes}</h2>
+            {b.pastoral && <p className="mt-1 text-[15px] text-tinta">{b.pastoral.rotulo.charAt(0).toUpperCase() + b.pastoral.rotulo.slice(1).toLowerCase()}: <b>{b.pastoral.titulo}</b></p>}
+            {b.avisos.length > 0 && (
+              <ul className="mt-3 grid gap-1 text-[14.5px] text-tinta">
+                {b.avisos.map((a) => <li key={a} className="flex items-center gap-2.5"><span aria-hidden className="size-1.5 shrink-0 bg-marca" />{a}</li>)}
+              </ul>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2.5 md:flex-col md:items-stretch">
+            <LinkSite para="/boletins" className="btn-primario">Ler o boletim <ArrowRight size={16} /></LinkSite>
+            <a href={pdf} className="btn-contorno">Baixar PDF</a>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -219,7 +257,7 @@ function UltimasMensagens() {
 
 function Eventos() {
   const { eventos: e } = useConteudo();
-  const agenda = Route.useLoaderData();
+  const { agenda } = Route.useLoaderData();
   const hoje = hojeISO();
   const proximos = juntarAgenda(e.itens.filter((x) => x.publicado), agenda).filter((x) => (x.dataFim || x.data) >= hoje).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 3);
   if (!proximos.length) return null;
@@ -289,6 +327,7 @@ function Inicio() {
     <>
       {/* data-editar: no painel, clicar no bloco abre a edição dele */}
       <div data-editar="inicio" data-editar-rotulo="Destaque do topo"><Hero /></div>
+      {m.boletim && <BoletimSemana />}
       {m.programacao && <div data-editar="programacao"><Programacao /></div>}
       {m.visita && <div data-editar="inicio" data-editar-rotulo="Planeje sua visita"><Visita /></div>}
       {m.boasVindas && <div data-editar="inicio" data-editar-rotulo="Boas-vindas"><BoasVindas /></div>}

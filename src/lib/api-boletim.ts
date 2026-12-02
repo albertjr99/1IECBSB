@@ -159,3 +159,28 @@ export const obterBoletimImpressao = createServerFn({ method: "GET" })
     if (b.publicado || tokenValido(b.id, data.t) || sessaoAtual()) return b;
     return null;
   });
+
+/** O boletim desta semana, resumido: bloco da página inicial e selo "novo" do menu. */
+export const boletimDaSemana = createServerFn({ method: "GET" }).handler(async () => {
+  const { indice, obter } = await import("../server/boletins");
+  const { pastorais, avisosPublicos, avisoAnotar, tituloAviso, limpo } = await import("./boletim-web");
+  const r = (await indice()).filter((b) => b.publicado).sort((a, b) => b.data.localeCompare(a.data))[0];
+  if (!r) return null;
+  const b = await obter(r.id);
+  if (!b) return null;
+  const p = pastorais(b)[0];
+  const { avisos } = avisosPublicos(b);
+  const ordem = [...avisos.filter(avisoAnotar), ...avisos.filter((a) => !avisoAnotar(a))];
+  return {
+    data: b.data,
+    atualizadoEm: b.atualizadoEm,
+    pastoral: p ? { rotulo: limpo(p.rotulo) || "Pastoral", titulo: limpo(p.titulo), autor: limpo(p.autor) } : null,
+    avisos: ordem.slice(0, 3).map(tituloAviso),
+  };
+});
+
+/** Só a data da edição mais recente publicada (selo "novo" do menu). */
+export const dataDoBoletimAtual = createServerFn({ method: "GET" }).handler(async () => {
+  const { indice } = await import("../server/boletins");
+  return (await indice()).filter((b) => b.publicado).map((b) => b.data).sort().at(-1) ?? null;
+});

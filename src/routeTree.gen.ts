@@ -34,6 +34,7 @@ import { Route as AppOfertarRouteImport } from './routes/app/ofertar'
 import { Route as AppParticiparRouteImport } from './routes/app/participar'
 import { Route as FichaTokenRouteImport } from './routes/ficha.$token'
 import { Route as VotarTokenRouteImport } from './routes/votar.$token'
+import { Route as SiteBoletimIndexRouteImport } from './routes/_site/boletim.index'
 import { Route as SiteBoletimDataRouteImport } from './routes/_site/boletim.$data'
 import { Route as SiteHinarioIndexRouteImport } from './routes/_site/hinario.index'
 import { Route as SiteHinarioNumeroRouteImport } from './routes/_site/hinario.$numero'
@@ -47,8 +48,10 @@ import { Route as ApiSecretariaRelatorioRouteImport } from './routes/api/secreta
 import { Route as AppBoletimDataRouteImport } from './routes/app/boletim.$data'
 import { Route as AppEscalaIdRouteImport } from './routes/app/escala.$id'
 import { Route as AppMinisterioIdRouteImport } from './routes/app/ministerio.$id'
+import { Route as ImpressaoBoletimOgDataRouteImport } from './routes/impressao.boletim-og.$data'
 import { Route as ImpressaoBoletimIdRouteImport } from './routes/impressao.boletim.$id'
 import { Route as ImpressaoSecretariaTipoRouteImport } from './routes/impressao.secretaria.$tipo'
+import { Route as ApiBoletimIdOgRouteImport } from './routes/api/boletim.$id.og'
 import { Route as ApiBoletimIdPdfRouteImport } from './routes/api/boletim.$id.pdf'
 import { Route as AppEscalaEditarIdRouteImport } from './routes/app/escala.editar.$id'
 
@@ -176,6 +179,11 @@ const VotarTokenRoute = VotarTokenRouteImport.update({
   path: '/votar/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SiteBoletimIndexRoute = SiteBoletimIndexRouteImport.update({
+  id: '/boletim/',
+  path: '/boletim/',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteBoletimDataRoute = SiteBoletimDataRouteImport.update({
   id: '/boletim/$data',
   path: '/boletim/$data',
@@ -241,6 +249,11 @@ const AppMinisterioIdRoute = AppMinisterioIdRouteImport.update({
   path: '/ministerio/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const ImpressaoBoletimOgDataRoute = ImpressaoBoletimOgDataRouteImport.update({
+  id: '/impressao/boletim-og/$data',
+  path: '/impressao/boletim-og/$data',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ImpressaoBoletimIdRoute = ImpressaoBoletimIdRouteImport.update({
   id: '/impressao/boletim/$id',
   path: '/impressao/boletim/$id',
@@ -249,6 +262,11 @@ const ImpressaoBoletimIdRoute = ImpressaoBoletimIdRouteImport.update({
 const ImpressaoSecretariaTipoRoute = ImpressaoSecretariaTipoRouteImport.update({
   id: '/impressao/secretaria/$tipo',
   path: '/impressao/secretaria/$tipo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBoletimIdOgRoute = ApiBoletimIdOgRouteImport.update({
+  id: '/api/boletim/$id/og',
+  path: '/api/boletim/$id/og',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBoletimIdPdfRoute = ApiBoletimIdPdfRouteImport.update({
@@ -299,9 +317,12 @@ export interface FileRoutesByFullPath {
   '/app/boletim/$data': typeof AppBoletimDataRoute
   '/app/escala/$id': typeof AppEscalaIdRoute
   '/app/ministerio/$id': typeof AppMinisterioIdRoute
+  '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
+  '/boletim/': typeof SiteBoletimIndexRoute
   '/hinario/': typeof SiteHinarioIndexRoute
+  '/api/boletim/$id/og': typeof ApiBoletimIdOgRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
   '/app/escala/editar/$id': typeof AppEscalaEditarIdRoute
 }
@@ -341,9 +362,12 @@ export interface FileRoutesByTo {
   '/app/boletim/$data': typeof AppBoletimDataRoute
   '/app/escala/$id': typeof AppEscalaIdRoute
   '/app/ministerio/$id': typeof AppMinisterioIdRoute
+  '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
+  '/boletim': typeof SiteBoletimIndexRoute
   '/hinario': typeof SiteHinarioIndexRoute
+  '/api/boletim/$id/og': typeof ApiBoletimIdOgRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
   '/app/escala/editar/$id': typeof AppEscalaEditarIdRoute
 }
@@ -386,9 +410,12 @@ export interface FileRoutesById {
   '/app/boletim/$data': typeof AppBoletimDataRoute
   '/app/escala/$id': typeof AppEscalaIdRoute
   '/app/ministerio/$id': typeof AppMinisterioIdRoute
+  '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
+  '/_site/boletim/': typeof SiteBoletimIndexRoute
   '/_site/hinario/': typeof SiteHinarioIndexRoute
+  '/api/boletim/$id/og': typeof ApiBoletimIdOgRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
   '/app/escala/editar/$id': typeof AppEscalaEditarIdRoute
 }
@@ -431,9 +458,12 @@ export interface FileRouteTypes {
     | '/app/boletim/$data'
     | '/app/escala/$id'
     | '/app/ministerio/$id'
+    | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
     | '/impressao/secretaria/$tipo'
+    | '/boletim/'
     | '/hinario/'
+    | '/api/boletim/$id/og'
     | '/api/boletim/$id/pdf'
     | '/app/escala/editar/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -473,9 +503,12 @@ export interface FileRouteTypes {
     | '/app/boletim/$data'
     | '/app/escala/$id'
     | '/app/ministerio/$id'
+    | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
     | '/impressao/secretaria/$tipo'
+    | '/boletim'
     | '/hinario'
+    | '/api/boletim/$id/og'
     | '/api/boletim/$id/pdf'
     | '/app/escala/editar/$id'
   id:
@@ -517,9 +550,12 @@ export interface FileRouteTypes {
     | '/app/boletim/$data'
     | '/app/escala/$id'
     | '/app/ministerio/$id'
+    | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
     | '/impressao/secretaria/$tipo'
+    | '/_site/boletim/'
     | '/_site/hinario/'
+    | '/api/boletim/$id/og'
     | '/api/boletim/$id/pdf'
     | '/app/escala/editar/$id'
   fileRoutesById: FileRoutesById
@@ -538,8 +574,10 @@ export interface RootRouteChildren {
   ApiHubRetornoRoute: typeof ApiHubRetornoRoute
   ApiHubSincronizarRoute: typeof ApiHubSincronizarRoute
   ApiSecretariaRelatorioRoute: typeof ApiSecretariaRelatorioRoute
+  ImpressaoBoletimOgDataRoute: typeof ImpressaoBoletimOgDataRoute
   ImpressaoBoletimIdRoute: typeof ImpressaoBoletimIdRoute
   ImpressaoSecretariaTipoRoute: typeof ImpressaoSecretariaTipoRoute
+  ApiBoletimIdOgRoute: typeof ApiBoletimIdOgRoute
   ApiBoletimIdPdfRoute: typeof ApiBoletimIdPdfRoute
 }
 
@@ -720,6 +758,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VotarTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_site/boletim/': {
+      id: '/_site/boletim/'
+      path: '/boletim'
+      fullPath: '/boletim/'
+      preLoaderRoute: typeof SiteBoletimIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/boletim/$data': {
       id: '/_site/boletim/$data'
       path: '/boletim/$data'
@@ -811,6 +856,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMinisterioIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/impressao/boletim-og/$data': {
+      id: '/impressao/boletim-og/$data'
+      path: '/impressao/boletim-og/$data'
+      fullPath: '/impressao/boletim-og/$data'
+      preLoaderRoute: typeof ImpressaoBoletimOgDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/impressao/boletim/$id': {
       id: '/impressao/boletim/$id'
       path: '/impressao/boletim/$id'
@@ -823,6 +875,13 @@ declare module '@tanstack/react-router' {
       path: '/impressao/secretaria/$tipo'
       fullPath: '/impressao/secretaria/$tipo'
       preLoaderRoute: typeof ImpressaoSecretariaTipoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/boletim/$id/og': {
+      id: '/api/boletim/$id/og'
+      path: '/api/boletim/$id/og'
+      fullPath: '/api/boletim/$id/og'
+      preLoaderRoute: typeof ApiBoletimIdOgRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/boletim/$id/pdf': {
@@ -857,6 +916,7 @@ interface SiteRouteChildren {
   SiteBoletimDataRoute: typeof SiteBoletimDataRoute
   SiteHinarioNumeroRoute: typeof SiteHinarioNumeroRoute
   SiteMinisteriosIdRoute: typeof SiteMinisteriosIdRoute
+  SiteBoletimIndexRoute: typeof SiteBoletimIndexRoute
   SiteHinarioIndexRoute: typeof SiteHinarioIndexRoute
 }
 
@@ -875,6 +935,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteBoletimDataRoute: SiteBoletimDataRoute,
   SiteHinarioNumeroRoute: SiteHinarioNumeroRoute,
   SiteMinisteriosIdRoute: SiteMinisteriosIdRoute,
+  SiteBoletimIndexRoute: SiteBoletimIndexRoute,
   SiteHinarioIndexRoute: SiteHinarioIndexRoute,
 }
 
@@ -924,8 +985,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHubRetornoRoute: ApiHubRetornoRoute,
   ApiHubSincronizarRoute: ApiHubSincronizarRoute,
   ApiSecretariaRelatorioRoute: ApiSecretariaRelatorioRoute,
+  ImpressaoBoletimOgDataRoute: ImpressaoBoletimOgDataRoute,
   ImpressaoBoletimIdRoute: ImpressaoBoletimIdRoute,
   ImpressaoSecretariaTipoRoute: ImpressaoSecretariaTipoRoute,
+  ApiBoletimIdOgRoute: ApiBoletimIdOgRoute,
   ApiBoletimIdPdfRoute: ApiBoletimIdPdfRoute,
 }
 export const routeTree = rootRouteImport

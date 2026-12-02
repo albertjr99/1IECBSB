@@ -118,6 +118,8 @@ export type Conteudo = {
     corFundo: string;
   };
   menu: ItemMenu[];
+  /** ajustes de uma vez só já aplicados ao conteúdo salvo */
+  ajustes: string[];
   inicio: {
     hero: {
       sobretitulo: string;
@@ -131,6 +133,7 @@ export type Conteudo = {
     /** "Planeje sua visita": para quem nunca veio */
     visita: { titulo: string; texto: string; culto: string; criancas: string; chegada: string };
     mostrar: {
+      boletim: boolean;
       programacao: boolean;
       visita: boolean;
       boasVindas: boolean;
@@ -229,6 +232,7 @@ export const CONTEUDO_PADRAO: Conteudo = {
     { id: "contato", rotulo: "Contato", para: "/contato", visivel: true },
     { id: "contribua", rotulo: "Contribua", para: "/contribua", visivel: true },
   ],
+  ajustes: [],
   inicio: {
     hero: {
       sobretitulo: "Bem-vindo à sua casa em Brasília",
@@ -261,6 +265,7 @@ export const CONTEUDO_PADRAO: Conteudo = {
       chegada: "Chegue uns 10 minutos antes para se acomodar com calma. Se tiver qualquer dúvida, é só nos chamar.",
     },
     mostrar: {
+      boletim: true,
       programacao: true,
       visita: true,
       boasVindas: true,
@@ -429,6 +434,13 @@ export function completarConteudo(salvo: unknown): Conteudo {
   if (!c.menu.some((m) => m.id === "hinario" || m.para === "/hinario")) {
     const i = c.menu.findIndex((m) => m.para === "/boletins");
     c.menu.splice(i >= 0 ? i + 1 : c.menu.length, 0, { id: "hinario", rotulo: "Hinário", para: "/hinario", visivel: true });
+  }
+  // Boletim mais à esquerda no menu (dez/2026), uma vez só: depois vale a ordem escolhida no painel
+  if (!c.ajustes.includes("menu-boletim-2026-12")) {
+    const ordem = ["inicio", "boletim", "programacao", "mensagens", "sobre", "lideranca", "ministerios", "hinario", "contato", "contribua"];
+    const pos = (m: { id: string; para: string }) => { const i = ordem.indexOf(m.para === "/boletins" ? "boletim" : m.id); return i < 0 ? 50 : i; };
+    c.menu = c.menu.map((m, i) => ({ m, i })).sort((a, b) => pos(a.m) - pos(b.m) || a.i - b.i).map((x) => x.m);
+    c.ajustes = [...c.ajustes, "menu-boletim-2026-12"];
   }
   // "Planeje sua visita" agora tem seção própria na página inicial (dez/2026)
   for (const b of c.inicio.hero.botoes) if (/planeje/i.test(b.rotulo) && b.link === "/contato") b.link = "/#visita";
