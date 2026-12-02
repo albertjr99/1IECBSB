@@ -436,3 +436,14 @@
    ela só aparece onde se digita. */
 :where(body) :where(*:not(input):not(textarea):not(select):not([contenteditable="true"]):not([contenteditable=""])) { caret-color: transparent; }
 :where(input, textarea, [contenteditable="true"], [contenteditable=""]), [contenteditable="true"] *, [contenteditable=""] * { caret-color: auto; }
+
+/* faixa do evento em destaque, acima do cabeçalho */
+.faixa-evento { background: linear-gradient(90deg, #002a47 0%, #00436f 55%, #0a4f7c 100%); }
+.faixa-evento .cruz-faixa { width: 0.55em; height: 1em; background: var(--cruz) center / contain no-repeat; }
+.faixa-link {
+  display: inline-flex; align-items: center; gap: 0.4rem; height: 2rem; padding: 0 0.85rem;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: #fff; border: 1px solid rgba(255, 255, 255, 0.45); transition: background-color 0.2s, color 0.2s;
+}
+.faixa-link:hover { background: #fff; color: #00436f; }
+@media (max-width: 639px) { .faixa-link { padding: 0 0.6rem; letter-spacing: 0.08em; } }

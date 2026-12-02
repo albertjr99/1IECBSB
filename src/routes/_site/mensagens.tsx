@@ -6,7 +6,7 @@ import { listarVideos } from "@/lib/api";
 import type { Video } from "@/server/youtube";
 import { cn } from "@/lib/utils";
 import { CapaPagina } from "@/components/site/Layout";
-import { CartaoVideo, EsqueletoVideos, PlayerVideo } from "@/components/site/Blocos";
+import { CartaoVideo, EsqueletoVideos, PlayerVideo, VideoDestaque, seriesDosVideos } from "@/components/site/Blocos";
 import { IconeYoutube } from "@/components/site/Icones";
 
 type Busca = { q?: string; de?: string; ate?: string };
@@ -37,6 +37,16 @@ function Mensagens() {
   const [erro, setErro] = useState("");
   const [aberto, setAberto] = useState<Video | null>(null);
   const pedido = useRef(0);
+  const [series, setSeries] = useState<string[]>([]);
+
+  // séries e cultos, a partir dos vídeos mais recentes do canal
+  useEffect(() => {
+    let vivo = true;
+    listarVideos({ data: { canal: m.canal, porPagina: 48, esconderCurtos: m.esconderCurtos } })
+      .then((r) => vivo && setSeries(seriesDosVideos(r.videos)))
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, [m.canal, m.esconderCurtos]);
 
   // Digitação → busca na URL (com pequena espera)
   useEffect(() => {
@@ -90,6 +100,18 @@ function Mensagens() {
           </div>
         </div>
 
+        {series.length > 0 && (
+          <div className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+            <span className="shrink-0 self-center pr-1 text-[11px] font-bold uppercase tracking-[0.18em] text-tinta-suave">Séries e cultos</span>
+            {series.map((x) => {
+              const ativa = (q ?? "").toLowerCase() === x.toLowerCase();
+              return (
+                <button key={x} type="button" onClick={() => setTexto(ativa ? "" : x)} aria-pressed={ativa} className={cn("h-9 shrink-0 border px-3.5 text-[13px] font-semibold transition-colors", ativa ? "border-marca bg-marca text-white" : "border-linha bg-white text-tinta hover:border-marca hover:text-marca")}>{x}</button>
+              );
+            })}
+          </div>
+        )}
+
         <p className="mt-4 text-sm text-tinta-suave">
           {carregando && pagina === 1 ? "Carregando…" : `${total} ${total === 1 ? "vídeo" : "vídeos"}${q ? ` para “${q}”` : ""}${de || ate ? ` · ${rotuloPeriodo(de, ate)}` : ""}`}
         </p>
@@ -101,7 +123,13 @@ function Mensagens() {
           </div>
         ) : (
           <div className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {videos.map((v) => <CartaoVideo key={v.id} v={v} onAbrir={setAberto} />)}
+            {videos.map((v, i) =>
+              i === 0 && !q && !de && !ate ? (
+                <div key={v.id} className="sm:col-span-2 lg:col-span-3"><VideoDestaque v={v} onAbrir={setAberto} /></div>
+              ) : (
+                <CartaoVideo key={v.id} v={v} onAbrir={setAberto} />
+              ),
+            )}
             {carregando && <EsqueletoVideos n={pagina === 1 ? 6 : 3} />}
           </div>
         )}

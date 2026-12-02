@@ -251,12 +251,12 @@ export function LayoutSite({ children }: { children: ReactNode }) {
     <div className="site flex min-h-screen flex-col">
       <script dangerouslySetInnerHTML={{ __html: SCRIPT_ESCALA }} />
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2">Pular para o conteúdo</a>
+      <AvisoEvento />
       <Cabecalho />
       <main id="conteudo" className="flex-1" {...(EDITAR_PAGINA[pagina] ? { "data-editar": EDITAR_PAGINA[pagina] } : {})}>{children}</main>
       <div data-editar="contato" data-editar-rotulo="Rodapé"><Rodape /></div>
       <AvisoCookies />
       <Efeitos />
-      <AvisoEvento />
     </div>
   );
 }

@@ -123,7 +123,7 @@ export function EditorInicio({ c, mudar }: P) {
   const b = c.inicio.boasVindas;
   const m = c.inicio.mostrar;
   const nomes: Record<keyof typeof m, string> = {
-    programacao: "Programação semanal", boasVindas: "Quem somos (boas-vindas)", mensagens: "Últimas mensagens (YouTube)",
+    programacao: "Programação semanal", visita: "Planeje sua visita", boasVindas: "Quem somos (boas-vindas)", mensagens: "Últimas mensagens (YouTube)",
     eventos: "Próximos eventos", versiculo: "Versículo", contribua: "Chamada de dízimos e ofertas", localizacao: "Localização e mapa",
   };
   return (
@@ -154,6 +154,14 @@ export function EditorInicio({ c, mudar }: P) {
           ))}
         </div>
       </Secao>
+      <Secao titulo="Planeje sua visita" descricao="Para quem nunca veio: o que esperar do primeiro domingo. Os horários vêm da agenda semanal e o endereço, dos dados da igreja.">
+        <Campo rotulo="Título" valor={c.inicio.visita.titulo} onChange={(v) => mudar((d) => { d.inicio.visita.titulo = v; })} />
+        <Campo rotulo="Texto de abertura" valor={c.inicio.visita.texto} multilinha linhas={2} onChange={(v) => mudar((d) => { d.inicio.visita.texto = v; })} />
+        <Campo rotulo="Como é o culto" valor={c.inicio.visita.culto} multilinha linhas={3} onChange={(v) => mudar((d) => { d.inicio.visita.culto = v; })} />
+        <Campo rotulo="Crianças" valor={c.inicio.visita.criancas} multilinha linhas={3} onChange={(v) => mudar((d) => { d.inicio.visita.criancas = v; })} />
+        <Campo rotulo="Chegada e estacionamento" valor={c.inicio.visita.chegada} multilinha linhas={2} onChange={(v) => mudar((d) => { d.inicio.visita.chegada = v; })} />
+      </Secao>
+
       <Secao titulo="Quem somos (boas-vindas)">
         <Campo rotulo="Título" valor={b.titulo} onChange={(v) => mudar((d) => { d.inicio.boasVindas.titulo = v; })} />
         <Campo rotulo="Texto" valor={b.texto} multilinha linhas={6} onChange={(v) => mudar((d) => { d.inicio.boasVindas.texto = v; })} dica="Deixe uma linha em branco entre parágrafos." />

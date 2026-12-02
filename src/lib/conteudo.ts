@@ -128,8 +128,11 @@ export type Conteudo = {
     };
     boasVindas: { titulo: string; texto: string; imagem: string; rotuloBotao: string; link: string };
     versiculo: { texto: string; referencia: string };
+    /** "Planeje sua visita": para quem nunca veio */
+    visita: { titulo: string; texto: string; culto: string; criancas: string; chegada: string };
     mostrar: {
       programacao: boolean;
+      visita: boolean;
       boasVindas: boolean;
       mensagens: boolean;
       eventos: boolean;
@@ -233,7 +236,7 @@ export const CONTEUDO_PADRAO: Conteudo = {
       subtitulo: "Somos uma família de fé que se reúne para adorar a Deus, ouvir a Palavra e servir a cidade com amor.",
       imagem: "",
       botoes: [
-        { rotulo: "Planeje sua visita", link: "/contato" },
+        { rotulo: "Planeje sua visita", link: "/#visita" },
         { rotulo: "Assista online", link: "/mensagens" },
       ],
     },
@@ -250,8 +253,16 @@ export const CONTEUDO_PADRAO: Conteudo = {
         "Porque Deus amou o mundo de tal maneira que deu o seu Filho unigênito, para que todo aquele que nele crê não pereça, mas tenha a vida eterna.",
       referencia: "João 3.16",
     },
+    visita: {
+      titulo: "Primeira vez aqui? Venha nos visitar",
+      texto: "Você é muito bem-vindo, do jeito que estiver. Veja o que esperar do seu primeiro domingo com a gente.",
+      culto: "Louvor, oração e a pregação da Bíblia. Venha como estiver: vai ser uma alegria receber você.",
+      criancas: "Durante o culto da manhã há Culto Infantil, com professores preparados, e a Escola Bíblica tem classes para todas as idades.",
+      chegada: "Chegue uns 10 minutos antes para se acomodar com calma. Se tiver qualquer dúvida, é só nos chamar.",
+    },
     mostrar: {
       programacao: true,
+      visita: true,
       boasVindas: true,
       mensagens: true,
       eventos: true,
@@ -419,6 +430,8 @@ export function completarConteudo(salvo: unknown): Conteudo {
     const i = c.menu.findIndex((m) => m.para === "/boletins");
     c.menu.splice(i >= 0 ? i + 1 : c.menu.length, 0, { id: "hinario", rotulo: "Hinário", para: "/hinario", visivel: true });
   }
+  // "Planeje sua visita" agora tem seção própria na página inicial (dez/2026)
+  for (const b of c.inicio.hero.botoes) if (/planeje/i.test(b.rotulo) && b.link === "/contato") b.link = "/#visita";
   return c;
 }
 

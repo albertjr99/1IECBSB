@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Clock } from "lucide-react";
+import { ArrowRight, Baby, BookOpen, Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 import type { Conteudo } from "@/lib/conteudo";
 import { useConteudo } from "@/lib/contexto";
 import { agendaPublica, juntarAgenda } from "@/lib/api-agenda-publica";
@@ -10,7 +10,7 @@ import type { Video } from "@/server/youtube";
 import { hojeISO, paragrafos } from "@/lib/utils";
 import { LinkSite } from "@/components/site/Link";
 import { CabecalhoSecao } from "@/components/site/Layout";
-import { BotoesRota, CartaoEvento, CartaoVideo, EsqueletoVideos, Mapa, PlayerVideo } from "@/components/site/Blocos";
+import { BotoesRota, CartaoEvento, EsqueletoVideos, ItemVideo, Mapa, PlayerVideo, VideoDestaque } from "@/components/site/Blocos";
 import { AgendaSemanal } from "@/components/site/AgendaSemanal";
 import { MonteFoto } from "@/components/site/Monte";
 import { emBrasilia } from "@/lib/datas";
@@ -98,6 +98,56 @@ function Programacao() {
   );
 }
 
+/** Planeje sua visita: horários de domingo, endereço, crianças e como é o culto. */
+function Visita() {
+  const { inicio, programacao, geral } = useConteudo();
+  const v = inicio.visita;
+  const domingo = programacao.dias.find((d) => d.diaSemana === 0);
+  const zap = geral.whatsapp.replace(/\D/g, "");
+  const tel = geral.telefone.replace(/\D/g, "");
+  const cartoes: { Icone: typeof Clock; titulo: string; corpo: React.ReactNode }[] = [
+    {
+      Icone: Clock, titulo: "Quando",
+      corpo: domingo?.itens.length ? (
+        <ul className="grid gap-1.5">
+          {domingo.itens.map((i) => <li key={i.id} className="flex items-baseline justify-between gap-3"><span>{i.titulo}</span><b className="shrink-0 tabular-nums text-marca">{i.horario}</b></li>)}
+        </ul>
+      ) : "Domingos. Veja a agenda da semana.",
+    },
+    { Icone: MapPin, titulo: "Onde", corpo: <>{geral.endereco.linha1}<br />{geral.endereco.linha2}{v.chegada && <span className="mt-2 block text-tinta-suave">{v.chegada}</span>}</> },
+    { Icone: Baby, titulo: "Crianças", corpo: v.criancas },
+    { Icone: BookOpen, titulo: "Como é o culto", corpo: v.culto },
+  ];
+  return (
+    <section id="visita" className="scroll-mt-28 border-y border-linha bg-papel">
+      <div className="container-site grid gap-12 py-20 sm:py-24 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
+        <div className="lg:sticky lg:top-36 lg:self-start">
+          <p className="rotulo-secao mb-3">Planeje sua visita</p>
+          <h2 className="titulo-secao">{v.titulo}</h2>
+          {v.texto && <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-tinta">{v.texto}</p>}
+          <div className="mt-8 flex flex-wrap gap-3">
+            {zap ? (
+              <a href={`https://wa.me/${zap.startsWith("55") ? zap : `55${zap}`}?text=${encodeURIComponent("Olá! Quero visitar a igreja e tenho uma dúvida.")}`} target="_blank" rel="noopener" className="btn-primario"><MessageCircle size={17} /> Falar pelo WhatsApp</a>
+            ) : tel ? (
+              <a href={`tel:+55${tel}`} className="btn-primario"><Phone size={17} /> Ligar para a igreja</a>
+            ) : null}
+            <LinkSite para="/contato" className="btn-contorno">Como chegar <ArrowRight size={16} /></LinkSite>
+          </div>
+        </div>
+        <ul className="grid gap-5 sm:grid-cols-2">
+          {cartoes.map(({ Icone, titulo, corpo }) => (
+            <li key={titulo} className="border border-linha border-t-[3px] border-t-marca bg-white p-6 transition-shadow hover:shadow-[0_24px_50px_-30px_rgba(0,42,71,0.45)] sm:p-7">
+              <span className="grid size-11 place-items-center rounded-full bg-marca text-white"><Icone size={19} /></span>
+              <h3 className="mt-5 text-[1.15rem] font-bold text-marca">{titulo}</h3>
+              <div className="mt-2.5 text-[15px] leading-relaxed text-tinta">{corpo}</div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 function BoasVindas() {
   const { inicio } = useConteudo();
   const b = inicio.boasVindas;
@@ -136,20 +186,31 @@ function UltimasMensagens() {
 
   useEffect(() => {
     let ativo = true;
-    listarVideos({ data: { canal: m.canal, porPagina: 3, esconderCurtos: m.esconderCurtos } })
+    listarVideos({ data: { canal: m.canal, porPagina: 4, esconderCurtos: m.esconderCurtos } })
       .then((r) => ativo && setVideos(r.videos))
       .catch(() => ativo && setVideos([]));
     return () => { ativo = false; };
   }, [m.canal, m.esconderCurtos]);
 
   if (videos && videos.length === 0) return null;
+  const [destaque, ...outras] = videos ?? [];
   return (
     <section className="grafismo-monte-escuro overflow-hidden bg-marca-funda text-white">
       <div className="container-site py-20 sm:py-24">
         <CabecalhoSecao rotulo="Assista" titulo="Últimas mensagens" texto="Cultos e estudos bíblicos da igreja." link="/mensagens" rotuloLink="Todas as mensagens" claro />
-        <div className="mt-10 grid gap-8 md:grid-cols-3 [&_h3]:!text-white [&_p]:!text-white/60">
-          {videos ? videos.map((v) => <CartaoVideo key={v.id} v={v} onAbrir={setAberto} />) : <EsqueletoVideos />}
-        </div>
+        {!videos ? (
+          <div className="mt-10 grid gap-8 md:grid-cols-3 [&_h3]:!text-white [&_p]:!text-white/60"><EsqueletoVideos /></div>
+        ) : (
+          <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-10">
+            <VideoDestaque v={destaque!} onAbrir={setAberto} />
+            {outras.length > 0 && (
+              <div className="grid content-start gap-6">
+                <p className="text-[11.5px] font-bold uppercase tracking-[0.2em] text-white/50">Também recentes</p>
+                {outras.map((v) => <ItemVideo key={v.id} v={v} onAbrir={setAberto} claro />)}
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <PlayerVideo v={aberto} onFechar={() => setAberto(null)} />
     </section>
@@ -229,6 +290,7 @@ function Inicio() {
       {/* data-editar: no painel, clicar no bloco abre a edição dele */}
       <div data-editar="inicio" data-editar-rotulo="Destaque do topo"><Hero /></div>
       {m.programacao && <div data-editar="programacao"><Programacao /></div>}
+      {m.visita && <div data-editar="inicio" data-editar-rotulo="Planeje sua visita"><Visita /></div>}
       {m.boasVindas && <div data-editar="inicio" data-editar-rotulo="Boas-vindas"><BoasVindas /></div>}
       {m.mensagens && <div data-editar="mensagens"><UltimasMensagens /></div>}
       {m.eventos && <div data-editar="eventos"><Eventos /></div>}

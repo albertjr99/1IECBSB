@@ -55,6 +55,80 @@ export function CartaoVideo({ v, onAbrir }: { v: Video; onAbrir: (v: Video) => v
   );
 }
 
+/** Capa em alta resolução do YouTube, voltando para a normal se não existir. */
+function capaGrande(v: Video) {
+  const m = v.thumb.match(/\/vi\/([^/]+)\//);
+  return m ? `https://i.ytimg.com/vi/${m[1]}/maxresdefault.jpg` : v.thumb;
+}
+
+/** A mensagem mais recente, grande, com o play sempre à vista. */
+export function VideoDestaque({ v, onAbrir, rotulo = "Mais recente" }: { v: Video; onAbrir: (v: Video) => void; rotulo?: string }) {
+  return (
+    <button type="button" onClick={() => onAbrir(v)} className="group relative block w-full overflow-hidden bg-marca-funda text-left" aria-label={`Assistir: ${v.titulo}`}>
+      <div className="relative aspect-video">
+        <img src={capaGrande(v)} onError={(e) => { if (e.currentTarget.src !== v.thumb) e.currentTarget.src = v.thumb; }} alt="" className="zoom-foto size-full object-cover" />
+        <span className="absolute inset-0 bg-gradient-to-t from-[#001626]/95 via-[#001626]/35 to-transparent" />
+        <span className="absolute left-4 top-4 inline-flex items-center gap-2 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-marca sm:left-6 sm:top-6">
+          <span className="size-1.5 rounded-full bg-destaque" /> {rotulo}
+        </span>
+        <span className="absolute inset-x-0 bottom-0 flex items-end gap-4 p-5 sm:gap-5 sm:p-7">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white text-marca shadow-[0_18px_40px_-12px_rgba(0,0,0,0.6)] transition-transform duration-500 group-hover:scale-110 sm:size-16">
+            <Play size={24} fill="currentColor" className="ml-1" />
+          </span>
+          <span className="min-w-0">
+            <span className="line-clamp-2 text-[1.05rem] font-bold leading-snug text-white sm:text-[1.45rem]">{v.titulo}</span>
+            <span className="mt-1.5 block text-[13px] text-white/70">{dataCurta(v.publicado)}{v.duracao > 0 ? ` · ${duracaoTexto(v.duracao)}` : ""}</span>
+          </span>
+        </span>
+      </div>
+    </button>
+  );
+}
+
+/** Mensagem em linha: capa pequena ao lado do título. */
+export function ItemVideo({ v, onAbrir, claro = false }: { v: Video; onAbrir: (v: Video) => void; claro?: boolean }) {
+  return (
+    <button type="button" onClick={() => onAbrir(v)} className="group grid w-full grid-cols-[148px_1fr] items-start gap-4 text-left sm:grid-cols-[176px_1fr]">
+      <span className="relative block aspect-video overflow-hidden bg-marca-funda">
+        {v.thumb && <img src={v.thumb} alt="" loading="lazy" className="zoom-foto size-full object-cover" />}
+        <span className="absolute inset-0 grid place-items-center bg-black/0 transition-colors group-hover:bg-black/30">
+          <Play size={22} fill="white" className="text-white opacity-0 transition-opacity group-hover:opacity-100" />
+        </span>
+        {v.duracao > 0 && <span className="absolute bottom-1.5 right-1.5 bg-black/75 px-1 py-px text-[11px] font-medium text-white tabular-nums">{duracaoTexto(v.duracao)}</span>}
+      </span>
+      <span className="min-w-0 pt-0.5">
+        <span className={cn("line-clamp-3 text-[14.5px] font-semibold leading-snug", claro ? "text-white group-hover:text-white/80" : "text-tinta group-hover:text-marca")}>{v.titulo}</span>
+        <span className={cn("mt-1.5 block text-[12.5px]", claro ? "text-white/55" : "text-tinta-suave")}>{dataCurta(v.publicado)}</span>
+      </span>
+    </button>
+  );
+}
+
+const MINUSCULAS = new Set(["de", "da", "do", "das", "dos", "e", "em", "no", "na", "nos", "nas", "a", "o", "um", "uma"]);
+const capitalizar = (t: string) => t.toLowerCase().split(/\s+/).map((w, i) => (i > 0 && MINUSCULAS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+
+/**
+ * Séries e cultos a partir dos títulos do canal ("Estudo Bíblico | ATOS DOS
+ * APÓSTOLOS pt.23" → "Atos dos Apóstolos"; "Culto Noturno | AO VIVO" →
+ * "Culto Noturno"). Só entra o que aparece mais de uma vez.
+ */
+export function seriesDosVideos(videos: Video[], max = 8) {
+  const conta = new Map<string, number>();
+  const ordem: string[] = [];
+  for (const v of videos) {
+    const partes = v.titulo.split("|").map((x) => x.trim()).filter(Boolean);
+    if (!partes.length) continue;
+    let nome = partes[0]!;
+    if (partes[1] && /estudo|s[ée]rie|ebd|escola|serm[õo]es/i.test(nome) && !/ao vivo/i.test(partes[1])) nome = partes[1];
+    nome = nome.replace(/\s*[-–—(].*$/, "").replace(/\s*(pt\.?|parte|cap\.?)\s*\d+.*$/i, "").replace(/\s*\d+º?\s*dia.*$/i, "").trim();
+    if (nome.length < 4 || /^ao vivo$/i.test(nome)) continue;
+    const rotulo = nome === nome.toUpperCase() ? capitalizar(nome) : nome;
+    if (!conta.has(rotulo)) ordem.push(rotulo);
+    conta.set(rotulo, (conta.get(rotulo) ?? 0) + 1);
+  }
+  return ordem.filter((r) => (conta.get(r) ?? 0) >= 2).slice(0, max);
+}
+
 export function PlayerVideo({ v, onFechar }: { v: Video | null; onFechar: () => void }) {
   useEffect(() => {
     if (!v) return;
