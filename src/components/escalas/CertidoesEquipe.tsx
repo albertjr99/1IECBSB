@@ -3,6 +3,7 @@
  * equipe. Mostra quem está em dia, quem vence logo e quem não pode servir, e
  * deixa enviar o PDF de alguém da equipe.
  */
+import { abrirPdf } from "@/components/VisualizadorPdf";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock, FileText, FileX2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -46,7 +47,7 @@ export function CertidoesEquipe({ ministerioId, nomes }: { ministerioId: string;
                   <div key={t.tipo} className="flex items-center gap-2 text-[12.5px] text-[var(--a-suave)]">
                     <span className="w-[118px] shrink-0 font-semibold">{t.curto}</span>
                     <span className={cn("min-w-0 flex-1", t.situacao !== "valida" && COR[t.situacao])}>{t.validaAte ? `${t.situacao === "vencida" ? "venceu" : "até"} ${dataBR(t.validaAte)}` : "não apresentou"}</span>
-                    {t.id && <a href={`/api/certidao/${t.id}`} target="_blank" rel="noopener" className="grid size-8 place-items-center text-[var(--a-azul)]" aria-label="Ver PDF"><FileText size={15} /></a>}
+                    {t.id && <button onClick={() => abrirPdf({ url: `/api/certidao/${t.id}`, titulo: `${t.curto} · ${nomes[p.membroId] ?? "Certidão"}`, subtitulo: t.validaAte ? `Certidão de antecedentes · válida até ${dataBR(t.validaAte)}` : undefined })} className="grid size-8 place-items-center text-[var(--a-azul)]" aria-label="Ver PDF"><FileText size={15} /></button>}
                     {t.situacao !== "valida" && <button onClick={() => setEnviar({ membroId: p.membroId, tipo: t.tipo })} className="grid size-8 place-items-center text-[var(--a-azul)]" aria-label="Enviar certidão"><Upload size={15} /></button>}
                   </div>
                 ))}

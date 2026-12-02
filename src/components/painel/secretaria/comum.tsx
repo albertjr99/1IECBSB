@@ -3,7 +3,8 @@ import { AlertTriangle, CheckCircle2, Clock, FileDown, FileX2, Loader2 } from "l
 import { useState } from "react";
 import { toast } from "sonner";
 import type { secDados } from "@/lib/api-secretaria";
-import { SITUACAO_CERTIDAO_ROTULO, type SituacaoCertidao } from "@/lib/secretaria";
+import { MESES, SITUACAO_CERTIDAO_ROTULO, type SituacaoCertidao } from "@/lib/secretaria";
+import { abrirPdf } from "@/components/VisualizadorPdf";
 import { cn } from "@/lib/utils";
 
 export type Dados = Awaited<ReturnType<typeof secDados>>;
@@ -54,26 +55,18 @@ export function Abas<T extends string>({ abas, atual, aoMudar }: { abas: { id: T
   );
 }
 
-/** Baixa o relatório em PDF, na identidade da igreja. */
-export function BotaoPdf({ tipo, mes, rotulo = "Baixar PDF", className }: { tipo: "numeros" | "pessoas" | "aniversariantes" | "certidoes" | "calendario"; mes?: number; rotulo?: string; className?: string }) {
-  const [gerando, setGerando] = useState(false);
-  const baixar = async () => {
-    setGerando(true);
-    try {
-      const r = await fetch(`/api/secretaria/relatorio?tipo=${tipo}${mes ? `&mes=${mes}` : ""}`);
-      if (!r.ok) throw new Error("Não foi possível gerar o PDF.");
-      if (!(r.headers.get("content-type") ?? "").includes("pdf")) { window.open(r.url, "_blank"); return; }
-      const nome = /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? `relatorio-${tipo}.pdf`;
-      const url = URL.createObjectURL(await r.blob());
-      const a = document.createElement("a");
-      a.href = url; a.download = nome; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      toast.success("PDF pronto.");
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setGerando(false); }
-  };
+const TITULO_RELATORIO = { numeros: "Números da igreja", pessoas: "Pessoas", aniversariantes: "Aniversariantes", certidoes: "Certidões do Ministério Infantil", calendario: "Calendário" } as const;
+
+/** Relatório em PDF, na identidade da igreja: abre no visualizador, com Baixar. */
+export function BotaoPdf({ tipo, mes, rotulo = "Ver PDF", className }: { tipo: keyof typeof TITULO_RELATORIO; mes?: number; rotulo?: string; className?: string }) {
+  const titulo = `${TITULO_RELATORIO[tipo]}${mes ? ` · ${MESES[mes - 1]}` : ""}`;
   return (
-    <button onClick={baixar} disabled={gerando} className={cn("ef-btn ef-btn-sec !h-10", className)} title="Relatório em PDF, na identidade da igreja">
-      {gerando ? <Loader2 size={15} className="animate-spin" /> : <FileDown size={15} />} {gerando ? "Gerando…" : rotulo}
+    <button
+      onClick={() => abrirPdf({ url: `/api/secretaria/relatorio?tipo=${tipo}${mes ? `&mes=${mes}` : ""}`, titulo, subtitulo: "Relatório da Secretaria · 1ª IEC Brasília", nomeArquivo: `${titulo.replace(/ · /g, " - ")}.pdf` })}
+      className={cn("ef-btn ef-btn-sec !h-10", className)}
+      title="Relatório em PDF, na identidade da igreja"
+    >
+      <FileDown size={15} /> {rotulo}
     </button>
   );
 }

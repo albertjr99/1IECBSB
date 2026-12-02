@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { secCertidaoEnviar, secCertidaoExcluir } from "@/lib/api-secretaria";
 import { AVISO_DIAS, CERTIDOES, somarDias, situacaoCertidoes, type SituacaoCertidao, type TipoCertidao } from "@/lib/secretaria";
 import { cn } from "@/lib/utils";
+import { abrirPdf } from "@/components/VisualizadorPdf";
 import { Avatar } from "../Avatar";
 import { Camada } from "../Camada";
 import { IconeMinisterio } from "@/components/escalas/icones";
@@ -91,7 +92,7 @@ export function Certidoes({ dados, aoMudar }: { dados: Dados; aoMudar: () => voi
                       {t.certidao ? <>Válida até <strong className="ef-num text-p-texto">{dataCurta(t.certidao.validaAte)}</strong>{t.faltam !== null && t.faltam >= 0 ? ` · faltam ${t.faltam} dias` : t.faltam !== null ? ` · venceu há ${-t.faltam} dias` : ""}</> : "Ainda não apresentou."}
                     </p>
                     <div className="flex flex-wrap gap-1">
-                      {t.certidao && <a href={`/api/certidao/${t.certidao.id}`} target="_blank" rel="noopener" className="ef-btn ef-btn-fantasma !h-7 !px-2 !text-[10px]"><FileText size={12} /> Ver PDF</a>}
+                      {t.certidao && <button onClick={() => abrirPdf({ url: `/api/certidao/${t.certidao!.id}`, titulo: `${t.curto} · ${p!.nome}`, subtitulo: `Certidão de antecedentes · válida até ${dataCurta(t.certidao!.validaAte)}`, nomeArquivo: `certidao-${t.tipo}-${p!.nome}.pdf` })} className="ef-btn ef-btn-fantasma !h-7 !px-2 !text-[10px]"><FileText size={12} /> Ver PDF</button>}
                       <button onClick={() => setEnviar({ membroId: id, tipo: t.tipo })} className={cn("ef-btn !h-7 !px-2 !text-[10px]", t.situacao === "valida" ? "ef-btn-fantasma" : "ef-btn-sec")}><Upload size={12} /> {t.certidao ? "Nova" : "Enviar"}</button>
                     </div>
                   </div>
@@ -104,7 +105,7 @@ export function Certidoes({ dados, aoMudar }: { dados: Dados; aoMudar: () => voi
                         <li key={c.id} className="flex items-center justify-between gap-2 text-[12.5px] text-p-texto-2">
                           <span>{c.tipo === "pf" ? "Polícia Federal" : "Polícia Civil do DF"} · válida até {dataCurta(c.validaAte)} · enviada por {c.enviadaPor}</span>
                           <span className="flex gap-1">
-                            <a href={`/api/certidao/${c.id}`} target="_blank" rel="noopener" className="grid size-7 place-items-center text-p-suave hover:bg-p-hover" title="Ver PDF"><ExternalLink size={13} /></a>
+                            <button onClick={() => abrirPdf({ url: `/api/certidao/${c.id}`, titulo: `${c.tipo === "pf" ? "Polícia Federal" : "Polícia Civil do DF"} · ${p!.nome}`, subtitulo: `Certidão anterior · válida até ${dataCurta(c.validaAte)}` })} className="grid size-7 place-items-center text-p-suave hover:bg-p-hover" title="Ver PDF"><FileText size={13} /></button>
                             <button onClick={async () => { if (!confirm("Excluir esta certidão antiga? O PDF também será apagado.")) return; try { await secCertidaoExcluir({ data: { id: c.id } }); toast.success("Certidão excluída."); aoMudar(); } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } }} className="grid size-7 place-items-center text-p-suave hover:bg-p-hover hover:text-red-700" title="Excluir"><Trash2 size={13} /></button>
                           </span>
                         </li>
@@ -163,7 +164,7 @@ function EnviarCertidao({ membroId, tipo: tipoInicial, nome, hoje, aoFechar, aoE
               <FileText size={26} className="shrink-0 text-p-acento" />
               <span className="min-w-0">
                 <span className="block truncate text-[14px] font-bold text-p-texto">{arquivo ? arquivo.name : "Escolher o PDF da certidão"}</span>
-                <span className="block text-[12.5px] text-p-suave">{arquivo ? `${Math.max(1, Math.round(arquivo.size / 1024))} KB` : "Arquivo emitido no site do órgão (até 4 MB)"}</span>
+                <span className="block text-[12.5px] text-p-suave">{arquivo ? `${Math.max(1, Math.round(arquivo.size / 1024))} KB` : "Arquivo do site do órgão (até 4 MB) · ou cole um print com Ctrl+V"}</span>
               </span>
             </button>
             <input ref={entrada} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />

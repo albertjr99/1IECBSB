@@ -2,6 +2,8 @@
 import type { ReactNode } from "react";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { Toaster } from "sonner";
+import { VisualizadorPdfRaiz } from "@/components/VisualizadorPdf";
+import { ColarArquivos } from "@/components/ColarArquivos";
 import css from "../styles.css?url";
 import { obterConteudoPublico } from "@/lib/api";
 import { ConteudoProvider } from "@/lib/contexto";
@@ -54,6 +56,8 @@ function Raiz() {
       <ConteudoProvider inicial={conteudo}>
         <Outlet />
         <Toaster richColors position="top-center" />
+        <VisualizadorPdfRaiz />
+        <ColarArquivos />
       </ConteudoProvider>
     </Documento>
   );

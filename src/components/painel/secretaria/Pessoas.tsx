@@ -335,7 +335,7 @@ export function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () 
               </button>
               <div className="grid gap-1">
                 <p className="text-[15px] font-bold text-p-texto">Foto <span className="font-normal text-p-suave">(opcional)</span></p>
-                <p className="text-[13px] text-p-suave">É a mesma foto do aplicativo: trocar aqui troca lá também.</p>
+                <p className="text-[13px] text-p-suave">É a mesma foto do aplicativo: trocar aqui troca lá também. Dá para colar com Ctrl+V.</p>
                 <div className="flex gap-3 text-[13px] font-bold">
                   <button type="button" onClick={() => entradaFoto.current?.click()} className="text-p-acento underline underline-offset-2">Escolher foto</button>
                   {(foto || (foto === undefined && p?.foto)) && <button type="button" onClick={() => setFoto(null)} className="text-p-suave">Tirar a foto</button>}

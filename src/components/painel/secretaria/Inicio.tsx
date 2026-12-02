@@ -43,16 +43,18 @@ export function Inicio({ dados, ir, novaFicha, novoLink, abrirPessoa }: { dados:
   return (
     <div className="grid gap-7">
       {/* boas-vindas */}
-      <section className="relative overflow-hidden bg-marca px-7 py-7 text-white sm:px-9">
-        <img src="/marca/grafismo-monte-transparente-branco.svg" alt="" className="pointer-events-none absolute -bottom-28 -right-20 w-[560px] opacity-[0.09]" />
-        <p className="relative text-[13px] font-semibold text-white/70 first-letter:uppercase">{dia}</p>
-        <h2 className="relative mt-1 text-[28px] font-bold leading-tight sm:text-[32px]">{saudacao}, {primeiroNome(dados.eu.nome)}!</h2>
-        <p className="relative mt-1.5 max-w-[60ch] text-[16px] text-white/85">
-          {pendentes === 0 ? "Tudo em dia por aqui. Que tal conferir os números da igreja?" : `Hoje há ${pendentes} ${pendentes === 1 ? "coisa" : "coisas"} esperando por você. É só seguir a lista abaixo.`}
-        </p>
-        <div className="relative mt-5 flex flex-wrap gap-2">
-          <button onClick={novaFicha} className="ef-btn ef-btn-branco !h-12 !px-5"><UserPlus size={17} /> Cadastrar pessoa</button>
-          <button onClick={novoLink} className="ef-btn ef-btn-vidro !h-12 !px-5"><Link2 size={17} /> Enviar ficha por link</button>
+      <section className="ef-peca relative flex flex-wrap items-center justify-between gap-5 overflow-hidden px-6 py-6 sm:px-8">
+        <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-p-acento" />
+        <div>
+          <p className="text-[13px] font-semibold text-p-suave first-letter:uppercase">{dia}</p>
+          <h2 className="mt-1 text-[26px] font-bold leading-tight tracking-[-0.02em] text-p-acento sm:text-[30px]">{saudacao}, {primeiroNome(dados.eu.nome)}!</h2>
+          <p className="mt-1.5 max-w-[60ch] text-[15.5px] text-p-texto-2">
+            {pendentes === 0 ? "Tudo em dia por aqui. Que tal conferir os números da igreja?" : `Hoje há ${pendentes} ${pendentes === 1 ? "coisa" : "coisas"} esperando por você. É só seguir a lista abaixo.`}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={novaFicha} className="ef-btn ef-btn-pri !h-12 !px-5"><UserPlus size={17} /> Cadastrar pessoa</button>
+          <button onClick={novoLink} className="ef-btn ef-btn-sec !h-12 !px-5"><Link2 size={17} /> Enviar ficha por link</button>
         </div>
       </section>
 

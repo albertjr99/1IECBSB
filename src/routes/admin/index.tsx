@@ -98,9 +98,7 @@ function Painel() {
   const [c, setC] = useState<Conteudo>(dados.rascunho ?? dados.publicado);
   const [estado, setEstado] = useState<Estado>("salvo");
   const papel = dados.sessao.papel;
-  // os acessos ao painel ficam com a administração mesmo quando ela "vê como" outro perfil
-  const ehAdminReal = dados.sessao.papelReal === "admin" || papel === "admin";
-  const liberado = useCallback((id: string) => !EM_BREVE.has(id) && (id === "atividades" ? ehAdminReal : pode(papel, areaDoItem(id))), [papel, ehAdminReal]);
+  const liberado = useCallback((id: string) => !EM_BREVE.has(id) && pode(papel, areaDoItem(id)), [papel]);
   const [secao, setSecao] = useState(() => telaInicial(papel));
   const [minhaSenha, setMinhaSenha] = useState(false);
   // administradores escolhem como ver o painel (uma vez por sessão do navegador)
@@ -519,7 +517,9 @@ function Lateral({
   ];
   // "em breve" aparece no grupo para quem teria acesso; o resto fora do perfil vai para "Outras áreas"
   const podeVer = (id: string) => pode(sessao.papel, areaDoItem(id));
-  const semAcesso = grupos.flatMap((g) => g.itens).filter((it) => !liberado(it.id) && !(EM_BREVE.has(it.id) && podeVer(it.id)));
+  // ferramentas só da administração nem aparecem para os outros perfis
+  const SO_ADMIN = new Set(["atividades"]);
+  const semAcesso = grupos.flatMap((g) => g.itens).filter((it) => !liberado(it.id) && !SO_ADMIN.has(it.id) && !(EM_BREVE.has(it.id) && podeVer(it.id)));
   const [verOutras, setVerOutras] = useState(false);
 
   return (

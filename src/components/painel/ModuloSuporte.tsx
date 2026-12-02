@@ -475,7 +475,7 @@ function Assistente({ fechar, criado }: { fechar: () => void; criado: (id: strin
               <p className="text-[14px] text-p-texto-2">Um print da tela ajuda muito a equipe a entender o problema. Opcional — até 6 arquivos.</p>
               <button type="button" onClick={anexar.escolher} className="flex h-36 flex-col items-center justify-center gap-2 border border-dashed border-p-borda-forte text-p-suave transition hover:border-p-acento hover:text-p-acento">
                 {anexar.lendo ? <Loader2 className="animate-spin" /> : <ImageIcon size={26} strokeWidth={1.6} />}
-                <span className="text-[14px] font-semibold">Clique aqui ou arraste prints e arquivos</span>
+                <span className="text-[14px] font-semibold">Clique, arraste ou cole (Ctrl+V) prints e arquivos</span>
                 <span className="text-[12px]">Imagens, PDF, Word ou Excel · até 2,5 MB cada</span>
               </button>
               <ListaAnexos anexos={anexar.anexos} remover={(id) => anexar.setAnexos((a) => a.filter((x) => x.id !== id))} />

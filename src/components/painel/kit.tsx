@@ -156,7 +156,7 @@ export function CampoImagem({ rotulo, valor, onChange, dica, proporcao = "aspect
         ) : (
           <button type="button" onClick={() => entrada.current?.click()} className="flex size-full flex-col items-center justify-center gap-2 p-4 text-p-suave hover:text-p-acento">
             {enviando ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-            <span className="text-[13.5px] font-semibold">{enviando ? "Enviando…" : "Clique aqui ou arraste uma foto"}</span>
+            <span className="text-[13.5px] font-semibold">{enviando ? "Enviando…" : "Clique, arraste ou cole (Ctrl+V) uma foto"}</span>
           </button>
         )}
         {enviando && valor && <div className="absolute inset-0 grid place-items-center bg-p-superficie/70"><Loader2 className="animate-spin text-p-acento" /></div>}

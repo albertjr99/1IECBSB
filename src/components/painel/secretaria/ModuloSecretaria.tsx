@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState, type ComponentType } from "react";
 import { BarChart3, Cake, CalendarClock, FlaskConical, Home, Loader2, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { secDados, secExemplos } from "@/lib/api-secretaria";
-import { situacaoCertidoes } from "@/lib/secretaria";
+import { MESES, situacaoCertidoes } from "@/lib/secretaria";
 import { cn } from "@/lib/utils";
 import { BotaoPdf, type Dados, type Pessoa } from "./comum";
 import { Inicio, type Aba } from "./Inicio";
@@ -55,35 +55,64 @@ export function ModuloSecretaria() {
     { id: "numeros", rotulo: "Números", Icone: BarChart3 },
   ];
 
+  const ativos = dados.pessoas.filter((p) => !p.ficha || p.ficha.vinculo === "membro" || p.ficha.vinculo === "congregado");
+  const mesAtual = dados.hoje.slice(5, 7);
+  const anivMes = ativos.filter((p) => p.nascimento.slice(5, 7) === mesAtual).length;
+  const certOk = infantil.length - certPend;
+  const NUMEROS: { rotulo: string; valor: string; dica: string; aba: Aba }[] = [
+    { rotulo: "Pessoas", valor: String(ativos.length), dica: "membros e congregados", aba: "pessoas" },
+    { rotulo: "Aniversários", valor: String(anivMes), dica: `em ${MESES[Number(mesAtual) - 1]}`, aba: "aniversariantes" },
+    { rotulo: "Certidões em dia", valor: infantil.length ? `${certOk}/${infantil.length}` : "—", dica: "Ministério Infantil", aba: "certidoes" },
+    { rotulo: "Pedidos de datas", valor: String(pedidos), dica: pedidos === 1 ? "aguardando resposta" : "aguardando resposta", aba: "calendario" },
+  ];
+
   return (
     <div className="ef mx-auto grid max-w-[1400px] gap-6 p-4 sm:p-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="ef-sobre">Igreja</p>
-          <h1 className="ef-titulo mt-2">Secretaria</h1>
+      {/* capa da Secretaria: título, números do dia e as abas */}
+      <header className="sec-capa relative isolate overflow-hidden text-white">
+        <img src="/marca/grafismo-monte-transparente-branco.svg" alt="" className="pointer-events-none absolute -right-24 -top-24 -z-10 w-[640px] opacity-[0.08]" />
+        <div className={cn("flex items-start justify-between gap-4 px-5 sm:px-9", aba === "inicio" ? "pt-6 sm:pt-9" : "pt-5 sm:pt-6")}>
+          <div>
+            <p className="sec-sobre">Igreja</p>
+            <h1 className={cn("mt-2 font-bold leading-none tracking-[-0.025em]", aba === "inicio" ? "text-[34px] sm:text-[44px]" : "text-[30px] sm:text-[34px]")}>Secretaria</h1>
+            {aba === "inicio" && <p className="mt-3 max-w-[52ch] max-sm:hidden text-[15px] leading-relaxed text-white/75">Pessoas, aniversários, certidões e o calendário da igreja, tudo num lugar só.</p>}
+          </div>
+          <button onClick={() => { setDados(null); carregar(); }} className="ef-btn ef-btn-vidro !h-10 max-sm:!w-10 max-sm:!px-0" title="Buscar de novo" aria-label="Atualizar"><RefreshCw size={15} /> <span className="max-sm:hidden">Atualizar</span></button>
         </div>
-        <button onClick={() => { setDados(null); carregar(); }} className="ef-btn ef-btn-fantasma !h-10" title="Buscar de novo"><RefreshCw size={15} /> Atualizar</button>
-      </header>
 
-      {/* navegação: botões grandes, com ícone e número do que está pendente */}
-      <nav className="grid grid-cols-3 gap-2 sm:grid-cols-6" role="tablist">
-        {ABAS.map((a) => (
-          <button
-            key={a.id}
-            role="tab"
-            aria-selected={aba === a.id}
-            onClick={() => ir(a.id)}
-            className={cn(
-              "relative flex flex-col items-center justify-center gap-1.5 border px-2 py-3.5 text-[13px] font-semibold transition-all",
-              aba === a.id ? "border-p-acento bg-p-acento text-white shadow-[0_14px_28px_-16px_rgba(0,67,111,0.9)]" : "border-p-borda bg-p-superficie text-p-texto-2 hover:-translate-y-0.5 hover:border-p-acento/50 hover:text-p-acento",
-            )}
-          >
-            <a.Icone size={22} />
-            <span className="text-center leading-tight">{a.rotulo}</span>
-            {!!a.selo && <span className="ef-num absolute right-2 top-2 grid h-[20px] min-w-[20px] place-items-center rounded-full bg-destaque px-1 text-[11px] font-bold text-white">{a.selo}</span>}
-          </button>
-        ))}
-      </nav>
+        <div className={cn("grid grid-cols-2 gap-px border-y border-white/10 bg-white/10 lg:grid-cols-4", aba === "inicio" ? "mt-5 sm:mt-7" : "mt-4 sm:mt-5")}>
+          {NUMEROS.map((n) => (
+            <button key={n.rotulo} onClick={() => ir(n.aba)} className={cn("group px-4 text-left transition-colors hover:bg-white/[0.07] sm:px-9", aba === n.aba ? "bg-white/[0.09]" : "bg-[#002a47]/40", aba === "inicio" ? "py-4" : "py-3")}>
+              <span className="block truncate text-[10px] font-bold uppercase tracking-[0.12em] text-white/55 sm:text-[11px] sm:tracking-[0.16em]">{n.rotulo}</span>
+              <span className="ef-num mt-1 block text-[24px] font-bold leading-none tracking-[-0.02em] sm:text-[30px]">{n.valor}</span>
+              <span className="mt-1 block truncate text-[11.5px] text-white/60 group-hover:text-white/85 sm:text-[12.5px]">{n.dica}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* abas */}
+        <nav className="flex gap-1 overflow-x-auto px-3 pt-3 [scrollbar-width:none] sm:px-6" role="tablist" aria-label="Partes da Secretaria">
+          {ABAS.map((a) => {
+            const ativa = aba === a.id;
+            return (
+              <button
+                key={a.id}
+                role="tab"
+                aria-selected={ativa}
+                onClick={() => ir(a.id)}
+                className={cn(
+                  "sec-aba relative flex shrink-0 items-center gap-2 px-4 pb-3.5 pt-3 text-[14px] font-semibold transition-colors sm:px-5",
+                  ativa ? "sec-aba-ativa text-p-acento" : "text-white/70 hover:bg-white/[0.07] hover:text-white",
+                )}
+              >
+                <a.Icone size={18} />
+                <span className="whitespace-nowrap">{a.rotulo}</span>
+                {!!a.selo && <span className={cn("ef-num grid h-[19px] min-w-[19px] place-items-center rounded-full px-1 text-[10.5px] font-bold", ativa ? "bg-destaque text-white" : "bg-white text-[#002a47]")}>{a.selo}</span>}
+              </button>
+            );
+          })}
+        </nav>
+      </header>
 
       <Exemplos existem={dados.exemplos} vazio={semFichas} aoMudar={carregar} />
 
@@ -131,12 +160,12 @@ function Exemplos({ existem, vazio, aoMudar }: { existem: boolean; vazio: boolea
     } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setOcupado(false); }
   };
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 border border-dashed border-p-borda-forte bg-p-sutil px-5 py-3">
-      <p className="flex items-center gap-2.5 text-[13.5px] text-p-texto-2">
-        <FlaskConical size={17} className="shrink-0 text-p-acento" />
+    <section className="-mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-p-borda-forte px-1 pb-3">
+      <p className="flex items-center gap-2.5 text-[13px] text-p-suave">
+        <FlaskConical size={15} className="shrink-0 text-p-acento" />
         {existem ? "Estes são dados de exemplo (100 pessoas fictícias) para você conhecer a área. Ninguém real recebe mensagens deles." : "Para conhecer a área, crie 100 pessoas fictícias com ficha, certidões e calendário de exemplo."}
       </p>
-      <button disabled={ocupado} onClick={() => agir(existem ? "remover" : "criar")} className="ef-btn ef-btn-sec !h-9">{ocupado ? <Loader2 size={14} className="animate-spin" /> : null}{existem ? "Tirar os exemplos" : "Criar exemplos"}</button>
+      <button disabled={ocupado} onClick={() => agir(existem ? "remover" : "criar")} className="ef-btn ef-btn-fantasma !h-8 !text-[10.5px]">{ocupado ? <Loader2 size={14} className="animate-spin" /> : null}{existem ? "Tirar os exemplos" : "Criar exemplos"}</button>
     </section>
   );
 }
