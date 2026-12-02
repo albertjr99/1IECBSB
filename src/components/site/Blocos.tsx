@@ -67,7 +67,7 @@ export function VideoDestaque({ v, onAbrir, rotulo = "Mais recente" }: { v: Vide
     <button type="button" onClick={() => onAbrir(v)} className="group relative block w-full overflow-hidden bg-marca-funda text-left" aria-label={`Assistir: ${v.titulo}`}>
       <div className="relative aspect-video">
         <img src={capaGrande(v)} onError={(e) => { if (e.currentTarget.src !== v.thumb) e.currentTarget.src = v.thumb; }} alt="" className="zoom-foto size-full object-cover" />
-        <span className="absolute inset-0 bg-gradient-to-t from-[#001626]/95 via-[#001626]/35 to-transparent" />
+        <span className="absolute inset-0 bg-gradient-to-t from-[#001626] from-10% via-[#001626]/70 via-40% to-transparent to-75%" />
         <span className="absolute left-4 top-4 inline-flex items-center gap-2 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-marca sm:left-6 sm:top-6">
           <span className="size-1.5 rounded-full bg-destaque" /> {rotulo}
         </span>
