@@ -230,7 +230,6 @@ function Rodape() {
               <li key={m.id}><LinkSite para={m.para} className="hover:text-white">{m.rotulo}</LinkSite></li>
             ))}
             <li><Link to="/ao-vivo" className="hover:text-white">Ao vivo</Link></li>
-            <li><LinkSite para="/galeria" className="hover:text-white">Galeria</LinkSite></li>
           </ul>
           {c.rodape.texto && <p className="mt-4 text-[13.5px] text-white/60">{c.rodape.texto}</p>}
         </nav>
