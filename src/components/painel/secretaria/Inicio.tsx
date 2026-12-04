@@ -3,19 +3,19 @@
  * atenção hoje (com um botão para resolver cada coisa) e atalhos grandes.
  */
 import type { ComponentType } from "react";
-import { ArrowRight, BarChart3, CalendarClock, Cake, CheckCircle2, FileWarning, Inbox, Link2, ShieldCheck, Sparkles, UserPlus, Users } from "lucide-react";
+import { ArrowRight, BarChart3, CalendarClock, Cake, CheckCircle2, FileWarning, Inbox, Link2, ShieldCheck, Sparkles, UserPlus, Users, DoorOpen } from "lucide-react";
 import { MESES, idade, situacaoCertidoes } from "@/lib/secretaria";
 import { primeiroNome } from "@/lib/membros";
 import { cn } from "@/lib/utils";
 import { Avatar } from "../Avatar";
 import { fotoUrl, type Dados } from "./comum";
 
-export type Aba = "inicio" | "pessoas" | "aniversariantes" | "certidoes" | "calendario" | "numeros";
+export type Aba = "inicio" | "pessoas" | "visitantes" | "aniversariantes" | "certidoes" | "calendario" | "numeros";
 type Icone = ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
 
 const SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 
-export function Inicio({ dados, ir, novaFicha, novoLink, abrirPessoa }: { dados: Dados; ir: (a: Aba) => void; novaFicha: () => void; novoLink: () => void; abrirPessoa: (id: string) => void }) {
+export function Inicio({ dados, ir, novaFicha, novoLink, abrirPessoa, visitas = 0 }: { dados: Dados; ir: (a: Aba) => void; novaFicha: () => void; novoLink: () => void; abrirPessoa: (id: string) => void; visitas?: number }) {
   const hoje = dados.hoje;
   const h = new Date().getHours();
   const saudacao = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
@@ -32,6 +32,7 @@ export function Inicio({ dados, ir, novaFicha, novoLink, abrirPessoa }: { dados:
 
   const tarefas: { Icone: Icone; titulo: string; texto: string; acao: string; ir: () => void; urgente?: boolean; feito?: boolean }[] = [
     ...(recebidas.length ? [{ Icone: Inbox, titulo: `${recebidas.length} ${recebidas.length === 1 ? "ficha chegou" : "fichas chegaram"} pelo link`, texto: "Confira e complete o que só a secretaria sabe (vínculo, admissão).", acao: "Conferir", ir: () => abrirPessoa(recebidas[0]!.id) }] : []),
+    ...(visitas ? [{ Icone: DoorOpen, titulo: `${visitas} ${visitas === 1 ? "pedido novo" : "pedidos novos"} pela recepção do site`, texto: "Visitas marcadas e pessoas que pediram contato.", acao: "Ver", ir: () => ir("visitantes"), urgente: true }] : []),
     ...(aniversariantes.length ? [{ Icone: Cake, titulo: `${aniversariantes.length} ${aniversariantes.length === 1 ? "aniversariante" : "aniversariantes"} hoje`, texto: parabenizados === aniversariantes.length ? "Todos já receberam os parabéns." : "Mande os parabéns pelo WhatsApp em um toque.", acao: "Parabenizar", ir: () => ir("aniversariantes"), feito: parabenizados === aniversariantes.length }] : []),
     ...(certVencidas ? [{ Icone: FileWarning, titulo: `${certVencidas} ${certVencidas === 1 ? "pessoa do Infantil está impedida" : "pessoas do Infantil estão impedidas"}`, texto: "Certidão vencida ou faltando: não podem ser escaladas.", acao: "Ver quem", ir: () => ir("certidoes"), urgente: true }] : []),
     ...(certVencendo ? [{ Icone: ShieldCheck, titulo: `${certVencendo} ${certVencendo === 1 ? "certidão vence" : "certidões vencem"} nos próximos dias`, texto: "Já pode pedir a nova.", acao: "Ver", ir: () => ir("certidoes") }] : []),

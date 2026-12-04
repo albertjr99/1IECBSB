@@ -17,7 +17,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useRef, useCallback, useEffect, useMemo, useState } from "react";
-import { Platform, useColorScheme, View } from "react-native";
+import { Linking, Platform, useColorScheme, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Aguardando, Bloqueio, CriarSenha, Entrar } from "@/componentes/Acesso";
 import { biometriaLigada } from "@/lib/biometria";
@@ -78,6 +78,8 @@ export default function Raiz() {
       else if (d?.tela === "votacao" || d?.tela === "participar") router.push("/participar");
       else if (d?.tela === "calendario") router.push("/calendario");
       else if (d?.tela === "ministerio" && typeof d.id === "string" && d.id) router.push(`/ministerio/${d.id}`);
+      // visitas e pedidos de contato pela recepção do site: abrem no painel (Secretaria → Visitantes)
+      else if (d?.tela === "painel" && typeof d.url === "string" && d.url.startsWith("https://")) Linking.openURL(d.url).catch(() => {});
     };
     Notifications.getLastNotificationResponseAsync().then((r) => abrir(r?.notification.request.content.data)).catch(() => {});
     const s = Notifications.addNotificationResponseReceivedListener((r) => abrir(r.notification.request.content.data));

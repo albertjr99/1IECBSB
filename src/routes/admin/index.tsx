@@ -101,6 +101,16 @@ function Painel() {
   const papel = dados.sessao.papel;
   const liberado = useCallback((id: string) => !EM_BREVE.has(id) && pode(papel, areaDoItem(id)), [papel]);
   const [secao, setSecao] = useState(() => telaInicial(papel));
+  // link direto (ex.: aviso de visita no app): /admin?ir=visitantes
+  useEffect(() => {
+    try {
+      if (new URLSearchParams(window.location.search).get("ir") !== "visitantes" || !pode(papel, "secretaria")) return;
+      sessionStorage.setItem("iecb_sec_aba2", "visitantes");
+      sessionStorage.setItem("iecb_visao_ok", "1");
+      setSecao("secretaria");
+      window.history.replaceState(null, "", window.location.pathname);
+    } catch { /* */ }
+  }, [papel]);
   const [minhaSenha, setMinhaSenha] = useState(false);
   // administradores escolhem como ver o painel (uma vez por sessão do navegador)
   const adminReal = dados.sessao.papelReal === "admin" || papel === "admin";

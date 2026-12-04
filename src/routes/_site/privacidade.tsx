@@ -30,7 +30,7 @@ function Privacidade() {
           <p>Este site é mantido pela <strong>{g.nome}</strong>{g.endereco.linha1 && <>, {g.endereco.linha1}, {g.endereco.linha2}{g.endereco.cep && <>, CEP {g.endereco.cep}</>}</>}. A igreja é a controladora dos dados tratados aqui.</p>
         </Bloco>
         <Bloco titulo="Quais dados usamos">
-          <p>O site não pede cadastro de visitantes. Quando você entra em contato pelo WhatsApp, telefone ou e-mail, usamos as informações que você enviar apenas para responder. As votações online da igreja usam um link individual enviado ao membro, e o voto secreto não fica ligado ao nome de quem votou.</p>
+          <p>O site não pede cadastro de visitantes. Quando você entra em contato pelo WhatsApp, telefone ou e-mail, usamos as informações que você enviar apenas para responder. Na <strong>recepção virtual</strong> (o assistente no canto da tela), as perguntas são respondidas automaticamente a partir do conteúdo do site e podem ser processadas por um serviço de inteligência artificial, sem guardar o seu nome. Se você registrar uma visita ou pedir contato ali, o nome, o contato e o recado que você escrever ficam só com a secretaria e os pastores, para receber você ou retornar. As votações online da igreja usam um link individual enviado ao membro, e o voto secreto não fica ligado ao nome de quem votou.</p>
           <p>A empresa de hospedagem registra informações técnicas de acesso (como endereço IP e navegador) por segurança e para o site funcionar.</p>
         </Bloco>
         <Bloco titulo="Aplicativo dos membros">

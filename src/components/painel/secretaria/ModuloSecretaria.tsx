@@ -5,7 +5,7 @@
  * ano; e os números da igreja.
  */
 import { useCallback, useEffect, useState, type ComponentType } from "react";
-import { BarChart3, Cake, CalendarClock, FlaskConical, Home, Loader2, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { BarChart3, Cake, CalendarClock, DoorOpen, FlaskConical, Home, Loader2, RefreshCw, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import { secDados, secExemplos } from "@/lib/api-secretaria";
 import { MESES, situacaoCertidoes } from "@/lib/secretaria";
@@ -17,6 +17,8 @@ import { FichaForm, FichaVista, Pessoas } from "./Pessoas";
 import { Aniversariantes } from "./Aniversariantes";
 import { Certidoes } from "./Certidoes";
 import { Calendario } from "./Calendario";
+import { Visitantes } from "./Visitantes";
+import { visitasNovas } from "@/lib/api-visitas";
 import { ListaConvites, NovoConvite } from "./Convites";
 import "./secretaria.css";
 
@@ -34,6 +36,9 @@ export function ModuloSecretaria() {
     window.dispatchEvent(new Event("iecb:secretaria"));
   }).catch((e) => setErro(e instanceof Error ? e.message : "Erro")), []);
   useEffect(() => { carregar(); }, [carregar]);
+  const [visitas, setVisitas] = useState(0);
+  const contarVisitas = useCallback(() => visitasNovas().then(setVisitas).catch(() => {}), []);
+  useEffect(() => { void contarVisitas(); }, [contarVisitas]);
   const ir = (a: Aba) => { setAba(a); try { sessionStorage.setItem("iecb_sec_aba2", a); } catch { /* */ } };
 
   if (erro) return <p className="p-8 text-center text-p-suave">{erro}</p>;
@@ -49,6 +54,7 @@ export function ModuloSecretaria() {
   const ABAS: { id: Aba; rotulo: string; Icone: ComponentType<{ size?: number }>; selo?: number }[] = [
     { id: "inicio", rotulo: "Início", Icone: Home },
     { id: "pessoas", rotulo: "Pessoas", Icone: Users, selo: novas },
+    { id: "visitantes", rotulo: "Visitantes", Icone: DoorOpen, selo: visitas },
     { id: "aniversariantes", rotulo: "Aniversários", Icone: Cake },
     { id: "certidoes", rotulo: "Certidões", Icone: ShieldCheck, selo: certPend },
     { id: "calendario", rotulo: `Calendário ${dados.agenda.ano}`, Icone: CalendarClock, selo: pedidos },
@@ -117,13 +123,14 @@ export function ModuloSecretaria() {
       <Exemplos existem={dados.exemplos} vazio={semFichas} aoMudar={carregar} />
 
       <div key={aba} className="ef-entra">
-        {aba === "inicio" && <Inicio dados={dados} ir={ir} novaFicha={() => setEditando("nova")} novoLink={() => setConvite({})} abrirPessoa={(id) => { ir("pessoas"); setAberta(id); }} />}
+        {aba === "inicio" && <Inicio dados={dados} ir={ir} novaFicha={() => setEditando("nova")} novoLink={() => setConvite({})} abrirPessoa={(id) => { ir("pessoas"); setAberta(id); }} visitas={visitas} />}
         {aba === "pessoas" && (
           <div className="grid gap-6">
             <Pessoas dados={dados} aoAbrir={setAberta} aoNova={() => setEditando("nova")} aoLink={() => setConvite({})} />
             <ListaConvites versao={versaoConvites} />
           </div>
         )}
+        {aba === "visitantes" && <Visitantes aoMudar={contarVisitas} />}
         {aba === "aniversariantes" && <Aniversariantes dados={dados} aoMudar={carregar} />}
         {aba === "certidoes" && <Certidoes dados={dados} aoMudar={carregar} />}
         {aba === "calendario" && <Calendario dados={dados} aoMudar={carregar} />}
