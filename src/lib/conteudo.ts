@@ -435,12 +435,12 @@ export function completarConteudo(salvo: unknown): Conteudo {
     const i = c.menu.findIndex((m) => m.para === "/boletins");
     c.menu.splice(i >= 0 ? i + 1 : c.menu.length, 0, { id: "hinario", rotulo: "Hinário", para: "/hinario", visivel: true });
   }
-  // Boletim mais à esquerda no menu (dez/2026), uma vez só: depois vale a ordem escolhida no painel
-  if (!c.ajustes.includes("menu-boletim-2026-12")) {
-    const ordem = ["inicio", "boletim", "programacao", "mensagens", "sobre", "lideranca", "ministerios", "hinario", "contato", "contribua"];
+  // O menu volta à ordem de antes (dez/2026): desfaz a mudança do Boletim, uma vez só
+  if (c.ajustes.includes("menu-boletim-2026-12") && !c.ajustes.includes("menu-volta-2026-12")) {
+    const ordem = ["inicio", "sobre", "lideranca", "ministerios", "programacao", "mensagens", "boletim", "hinario", "contato", "contribua"];
     const pos = (m: { id: string; para: string }) => { const i = ordem.indexOf(m.para === "/boletins" ? "boletim" : m.id); return i < 0 ? 50 : i; };
-    c.menu = c.menu.map((m, i) => ({ m, i })).sort((a, b) => pos(a.m) - pos(b.m) || a.i - b.i).map((x) => x.m);
-    c.ajustes = [...c.ajustes, "menu-boletim-2026-12"];
+    c.menu = c.menu.map((m, i) => ({ m, i })).sort((x, y) => pos(x.m) - pos(y.m) || x.i - y.i).map((x) => x.m);
+    c.ajustes = [...c.ajustes, "menu-volta-2026-12"];
   }
   // "Planeje sua visita" agora tem seção própria na página inicial (dez/2026)
   for (const b of c.inicio.hero.botoes) if (/planeje/i.test(b.rotulo) && b.link === "/contato") b.link = "/#visita";
