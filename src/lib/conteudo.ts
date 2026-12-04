@@ -237,6 +237,7 @@ export const CONTEUDO_PADRAO: Conteudo = {
     { id: "programacao", rotulo: "Programação", para: "/programacao", visivel: true },
     { id: "mensagens", rotulo: "Mensagens", para: "/mensagens", visivel: true },
     { id: "boletim", rotulo: "Boletim", para: "/boletins", visivel: true },
+    { id: "galeria", rotulo: "Galeria", para: "/galeria", visivel: true },
     { id: "hinario", rotulo: "Hinário", para: "/hinario", visivel: true },
     { id: "contato", rotulo: "Contato", para: "/contato", visivel: true },
     { id: "contribua", rotulo: "Contribua", para: "/contribua", visivel: true },
@@ -457,6 +458,14 @@ export function completarConteudo(salvo: unknown): Conteudo {
     const pos = (m: { id: string; para: string }) => { const i = ordem.indexOf(m.para === "/boletins" ? "boletim" : m.id); return i < 0 ? 50 : i; };
     c.menu = c.menu.map((m, i) => ({ m, i })).sort((x, y) => pos(x.m) - pos(y.m) || x.i - y.i).map((x) => x.m);
     c.ajustes = [...c.ajustes, "menu-volta-2026-12"];
+  }
+  // Galeria no menu (dez/2026), uma vez só: logo depois do Boletim, sem mexer no resto
+  if (!c.ajustes.includes("menu-galeria-2026-12")) {
+    if (!c.menu.some((m) => m.para === "/galeria")) {
+      const i = c.menu.findIndex((m) => m.para === "/boletins");
+      c.menu.splice(i >= 0 ? i + 1 : c.menu.length, 0, { id: "galeria", rotulo: "Galeria", para: "/galeria", visivel: true });
+    }
+    c.ajustes = [...c.ajustes, "menu-galeria-2026-12"];
   }
   // "Planeje sua visita" agora tem seção própria na página inicial (dez/2026)
   for (const b of c.inicio.hero.botoes) if (/planeje/i.test(b.rotulo) && b.link === "/contato") b.link = "/#visita";
