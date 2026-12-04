@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MapaDesenhado } from "./MapaDesenhado";
 import { ConteudoExterno } from "./AvisoCookies";
 import { ExternalLink, MapPin, Navigation, Play, X } from "lucide-react";
 import type { Evento } from "@/lib/conteudo";
@@ -206,7 +207,7 @@ export function Mapa({ consulta, className }: { consulta: string; className?: st
           <iframe title="Mapa de localização" src={src} className="absolute inset-0 size-full border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
         </ConteudoExterno>
       ) : (
-        <div className="absolute inset-0 grid place-items-center text-sm text-marca/60"><MapPin /></div>
+        <MapaDesenhado />
       )}
     </div>
   );

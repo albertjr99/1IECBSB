@@ -1,5 +1,6 @@
 import { emPrevia } from "@/lib/contexto";
 /** Aviso de cookies (LGPD) e bloqueio de conteúdo de terceiros até o visitante permitir. */
+import { MapaDesenhado } from "./MapaDesenhado";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Cookie, ExternalLink, MapPin, Play, X } from "lucide-react";
@@ -77,13 +78,14 @@ export function ConteudoExterno({ tipo, link, children, className }: { tipo: "vi
   if (c.midia) return <>{children}</>;
   const video = tipo === "video";
   return (
-    <div className={cn("absolute inset-0 grid place-items-center p-6 text-center", video ? "bg-marca-funda text-white" : "bg-nevoa text-tinta", className)}>
-      <div className="max-w-sm">
-        <span className={cn("mx-auto grid size-12 place-items-center rounded-full", video ? "bg-white/10" : "bg-marca text-white")}>{video ? <Play size={20} /> : <MapPin size={20} />}</span>
-        <p className="mt-4 text-[14px] leading-relaxed opacity-85">
+    <div className={cn("absolute inset-0 grid place-items-center p-6 text-center", video ? "bg-marca-funda text-white" : "!items-end bg-nevoa pb-6 text-tinta", className)}>
+      {!video && <MapaDesenhado />}
+      <div className={cn("relative max-w-sm", !video && "bg-white/95 px-4 py-3 sm:px-6 sm:py-5 shadow-[0_24px_50px_-28px_rgba(0,42,71,.6)] ring-1 ring-linha backdrop-blur")}>
+        <span className={cn("mx-auto grid size-12 place-items-center rounded-full", video ? "bg-white/10" : "hidden bg-marca text-white sm:grid")}>{video ? <Play size={20} /> : <MapPin size={20} />}</span>
+        <p className={cn("text-[14px] leading-relaxed opacity-85", video ? "mt-4" : "text-[13px] sm:mt-4 sm:text-[14px]")}>
           {video ? "Para assistir aqui, permita o carregamento de vídeos do YouTube." : "Para ver o mapa aqui, permita o carregamento do Google Maps."}
         </p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <div className={cn("flex flex-wrap justify-center gap-x-2 gap-y-1", video ? "mt-4" : "mt-2 sm:mt-4")}>
           <button type="button" onClick={() => salvarConsentimento(true)} className={video ? "btn-branco !h-10" : "btn-primario !h-10"}>Permitir e carregar</button>
           {link && <a href={link} target="_blank" rel="noopener noreferrer" className={cn("inline-flex h-10 items-center gap-1.5 px-3 text-[13px] font-semibold", video ? "text-white/80 hover:text-white" : "text-marca")}>{video ? "Abrir no YouTube" : "Abrir no Google Maps"} <ExternalLink size={14} /></a>}
         </div>

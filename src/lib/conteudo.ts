@@ -452,6 +452,17 @@ export function completarConteudo(salvo: unknown): Conteudo {
     if (!c.inicio.boasVindas.imagem) c.inicio.boasVindas.imagem = "/galeria/retiro-2026/9864.webp";
     c.ajustes = [...c.ajustes, "fotos-galeria-2026-12"];
   }
+  // Ministérios sem foto ganham uma da galeria (dez/2026), uma vez só
+  if (!c.ajustes.includes("fotos-ministerios-2026-12")) {
+    const g = "/galeria/";
+    const fotos: Record<string, string> = {
+      louvor: `${g}congresso-jovens-2026/5667.webp`, infantil: `${g}congresso-jovens-2026/5710.webp`, juniores: `${g}congresso-jovens-2026/5711.webp`,
+      jovens: `${g}congresso-jovens-2026/5433.webp`, uaf: `${g}retiro-2026/9730.webp`, uhc: `${g}aniversario-2025/9648.webp`,
+      casais: `${g}retiro-2026/9798.webp`, assistencia: `${g}congresso-jovens-2026/5490.webp`,
+    };
+    for (const m of c.ministerios.itens) if (!m.imagem && fotos[m.id]) m.imagem = fotos[m.id]!;
+    c.ajustes = [...c.ajustes, "fotos-ministerios-2026-12"];
+  }
   // O menu volta à ordem de antes (dez/2026): desfaz a mudança do Boletim, uma vez só
   if (c.ajustes.includes("menu-boletim-2026-12") && !c.ajustes.includes("menu-volta-2026-12")) {
     const ordem = ["inicio", "sobre", "lideranca", "ministerios", "programacao", "mensagens", "boletim", "hinario", "contato", "contribua"];

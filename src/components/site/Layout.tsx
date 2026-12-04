@@ -13,6 +13,8 @@ import { cn, linkTelefone, linkWhatsapp } from "@/lib/utils";
 import { LinkSite } from "./Link";
 import { IconeFacebook, IconeInstagram, IconeSpotify, IconeWhatsapp, IconeYoutube } from "./Icones";
 import { AvisoEvento } from "./AvisoEvento";
+import { BarraAoVivo } from "./BarraAoVivo";
+import { Recepcionista } from "./Recepcionista";
 import { aplicarEscala, removerEscala, SCRIPT_ESCALA } from "@/lib/escala-site";
 
 /**
@@ -126,7 +128,7 @@ function Cabecalho() {
     <header className="sticky top-0 z-40" data-editar="geral" data-editar-rotulo="Topo: redes sociais e contatos">
       {(
 
-        <div className="hidden bg-marca-funda text-[13px] text-white/85 md:block">
+        <div className={cn("hidden overflow-hidden bg-marca-funda text-[13px] text-white/85 transition-[max-height] duration-300 md:block", rolou ? "max-h-0" : "max-h-10")}>
           <div className="mx-auto flex h-10 w-full max-w-[1440px] items-center justify-between px-5 sm:px-8 xl:px-10">
             <div className="flex items-center gap-6">
               {g.horarioAtendimento && <span className="inline-flex items-center gap-2"><Clock size={14} />{g.horarioAtendimento}</span>}
@@ -148,7 +150,7 @@ function Cabecalho() {
         </div>
       )}
       <div className={cn("cabecalho-vidro border-b transition-[background-color,box-shadow,border-color] duration-300", rolou ? "border-white/60 bg-white/85 shadow-[0_10px_30px_-18px_rgba(0,42,71,0.45)] backdrop-blur-xl backdrop-saturate-150" : "border-transparent bg-white")}>
-        <div className="mx-auto flex h-[76px] w-full max-w-[1440px] items-center gap-6 px-5 sm:px-8 xl:h-[88px] xl:px-10">
+        <div className={cn("mx-auto flex w-full max-w-[1440px] items-center gap-6 px-5 transition-[height] duration-300 sm:px-8 xl:px-10", rolou ? "h-[64px] xl:h-[70px]" : "h-[76px] xl:h-[88px]")}>
           <Link to="/" aria-label="Página inicial" className="shrink-0"><Marca className="sm:w-[290px]" /></Link>
 
           <div className="ml-auto flex items-center gap-2 xl:gap-0">
@@ -159,7 +161,8 @@ function Cabecalho() {
                   para={m.para}
                   className={cn(
                     "relative whitespace-nowrap px-2.5 py-2 text-[13.5px] font-medium text-tinta transition-colors hover:text-marca",
-                    "after:absolute after:inset-x-2.5 after:-bottom-[24px] after:h-[3px] after:origin-center after:scale-x-0 after:bg-marca after:transition-transform",
+                    rolou ? "after:-bottom-[15px]" : "after:-bottom-[24px]",
+                    "after:absolute after:inset-x-2.5 after:h-[3px] after:origin-center after:scale-x-0 after:bg-marca after:transition-transform",
                     ativo(m.para) && "font-semibold text-marca after:scale-x-100",
                   )}
                 >
@@ -284,6 +287,8 @@ export function LayoutSite({ children }: { children: ReactNode }) {
       <main id="conteudo" className="flex-1" {...(EDITAR_PAGINA[pagina] ?? (pagina.startsWith("/galeria") ? "galeria" : "") ? { "data-editar": EDITAR_PAGINA[pagina] ?? "galeria" } : {})}>{children}</main>
       <div data-editar="contato" data-editar-rotulo="Rodapé"><Rodape /></div>
       <AvisoCookies />
+      <BarraAoVivo />
+      <Recepcionista />
       <Efeitos />
     </div>
   );

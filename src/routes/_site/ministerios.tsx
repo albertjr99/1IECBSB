@@ -23,7 +23,7 @@ function Ministerios() {
             <div className="h-1 bg-marca transition-all duration-300 group-hover:h-1.5" />
             {x.imagem && <div className="overflow-hidden"><img src={x.imagem} alt="" className="zoom-foto aspect-[16/9] w-full object-cover" loading="lazy" /></div>}
             <div className="flex flex-1 flex-col p-7">
-              <span data-z style={{ "--z": "36px" } as React.CSSProperties} className="grid size-14 place-items-center rounded-full bg-marca shadow-[0_12px_24px_-10px_rgba(0,67,111,0.7)] transition-transform duration-300 group-hover:scale-110">
+              <span data-z style={{ "--z": "36px" } as React.CSSProperties} className={`relative grid size-14 place-items-center rounded-full bg-marca shadow-[0_12px_24px_-10px_rgba(0,67,111,0.7)] transition-transform duration-300 group-hover:scale-110 ${x.imagem ? "-mt-14 ring-4 ring-white" : ""}`}>
                 <img src={`/marca/icones/icone-${iconeMinisterio(x)}-branco.svg`} alt="" className="size-8" />
               </span>
               <h2 className="mt-6 text-[1.25rem] font-bold leading-snug text-marca">{x.nome}</h2>

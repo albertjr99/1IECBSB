@@ -4,7 +4,8 @@
  * - áreas escuras (.grafismo-monte-escuro, [data-luz]): brilho que acompanha o cursor;
  * - botões: leve efeito magnético;
  * - entrada suave dos blocos ao rolar (só o que está abaixo da dobra, para não piscar);
- * - barra de progresso da leitura e cabeçalho em vidro ao rolar.
+ * - barra de progresso da leitura e cabeçalho em vidro ao rolar;
+ * - [data-paralaxe]: fotos de fundo que andam mais devagar que a página.
  * Tudo se desliga com "reduzir movimento" do sistema e em telas de toque.
  */
 import { useEffect } from "react";
@@ -14,6 +15,26 @@ const BOTOES = ".btn-primario, .btn-destaque, .btn-contorno, .btn-branco, .btn-c
 
 export function Efeitos() {
   const caminho = useRouterState({ select: (s) => s.location.pathname });
+
+  // profundidade: [data-paralaxe="0.25"] anda mais devagar que a página ao rolar
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let quadro = 0;
+    const mover = () => {
+      quadro = 0;
+      for (const el of document.querySelectorAll<HTMLElement>("[data-paralaxe]")) {
+        const r = el.parentElement!.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > window.innerHeight + 200) continue;
+        const f = Number(el.dataset.paralaxe) || 0.2;
+        el.style.transform = `translate3d(0, ${(-r.top * f).toFixed(1)}px, 0)`;
+      }
+    };
+    const pedir = () => { if (!quadro) quadro = requestAnimationFrame(mover); };
+    mover();
+    window.addEventListener("scroll", pedir, { passive: true });
+    window.addEventListener("resize", pedir);
+    return () => { window.removeEventListener("scroll", pedir); window.removeEventListener("resize", pedir); cancelAnimationFrame(quadro); };
+  }, [caminho]);
 
   // ponteiro: inclinação, luz e ímã
   useEffect(() => {

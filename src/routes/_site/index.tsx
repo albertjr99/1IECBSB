@@ -51,31 +51,53 @@ function Hero() {
   const vivo = useAoVivo(c.mensagens.canal);
   const [prox, setProx] = useState<ReturnType<typeof proximoEncontro>>(null);
   useEffect(() => setProx(proximoEncontro(c.programacao.dias)), [c.programacao.dias]);
+  const fotos = [...(h.imagem ? [h.imagem] : []), ...fotosDestaque(c.galeria).map((f) => f.src)];
+  const [atual, setAtual] = useState(0);
+  const [prontas, setProntas] = useState(1);
+  useEffect(() => {
+    if (fotos.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setAtual((x) => (x + 1) % fotos.length), 7000);
+    return () => clearInterval(t);
+  }, [fotos.length]);
+  // carrega a próxima foto só quando está perto da vez dela
+  useEffect(() => {
+    if (fotos.length < 2) return;
+    const im = new Image();
+    im.onload = () => setProntas((p) => Math.max(p, Math.min(fotos.length, atual + 2)));
+    im.src = fotos[(atual + 1) % fotos.length]!;
+  }, [atual, fotos]);
 
+  if (!fotos.length) return <HeroSemFoto />;
   return (
-    <section className="overflow-hidden bg-white">
-      <div className="container-site grid items-end gap-10 pt-14 sm:pt-20 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
-        <div className="hero-entra pb-4 lg:pb-16">
+    <section className="hero-foto relative isolate flex min-h-[calc(100svh-76px)] items-end overflow-hidden bg-marca-funda text-white xl:min-h-[calc(100svh-128px)]">
+      <div className="absolute inset-0 -z-20" data-paralaxe="0.25">
+        {fotos.slice(0, prontas).map((src, i) => (
+          <div key={src} className={`hero-slide ${i === atual ? "ativo" : ""}`} style={{ backgroundImage: `url("${src}")` }} aria-hidden />
+        ))}
+      </div>
+      <div aria-hidden className="hero-veu absolute inset-0 -z-10" />
+      {/* o monte e a cruz da marca, como moldura */}
+      <img aria-hidden src="/marca/grafismo-monte-transparente-branco.svg" alt="" className="pointer-events-none absolute -bottom-6 right-[-12%] -z-10 w-[min(1100px,120vw)] opacity-[0.16]" />
+
+      <div className="container-site w-full pb-14 pt-24 sm:pb-20">
+        <div className="hero-entra max-w-[760px]">
           {vivo?.aoVivo && (
             <Link to="/ao-vivo" className="mb-7 inline-flex items-center gap-2.5 bg-destaque px-3 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.18em] text-white hover:bg-destaque-escuro">
               <span className="ponto-vivo size-2 rounded-full bg-white" /> Ao vivo agora
             </Link>
           )}
-          {h.sobretitulo && <p className="rotulo-secao">{h.sobretitulo}</p>}
-          <h1 className="mt-5 max-w-xl text-[2.5rem] font-bold leading-[1.04] tracking-[-0.03em] text-marca sm:text-[3.3rem] xl:text-[3.75rem]">{h.titulo}</h1>
-          {h.subtitulo && <p className="texto-justificado mt-6 max-w-lg text-[16.5px] leading-relaxed text-tinta">{h.subtitulo}</p>}
+          {h.sobretitulo && <p className="rotulo-secao !text-[#D9E6EF]">{h.sobretitulo}</p>}
+          <h1 className="mt-5 text-[2.7rem] font-bold leading-[1.02] tracking-[-0.035em] [text-shadow:0_2px_30px_rgba(0,20,40,.35)] sm:text-[4rem] xl:text-[4.8rem]">{h.titulo}</h1>
+          {h.subtitulo && <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-white/85 sm:text-[18.5px]">{h.subtitulo}</p>}
           {h.botoes.length > 0 && (
             <div className="mt-9 flex flex-wrap gap-3">
               {h.botoes.map((b, i) => (
-                <LinkSite key={i} para={b.link} className={i === 0 ? "btn-primario" : "btn-contorno"}>{b.rotulo}</LinkSite>
+                <LinkSite key={i} para={b.link} className={i === 0 ? "btn-branco" : "btn-claro"}>{b.rotulo}</LinkSite>
               ))}
             </div>
           )}
-        </div>
-        <div data-tilt="5" data-plano className="monte-palco relative -mr-5 sm:-mr-8 lg:mr-0">
-          <MonteFoto imagem={h.imagem} imagens={[...(h.imagem ? [h.imagem] : []), ...fotosDestaque(c.galeria).map((f) => f.src)]} horizonte={false} />
           {prox && (
-            <Link to="/programacao" data-z style={{ "--z": "60px" } as React.CSSProperties} className="vidro hero-chip absolute !bg-[#002a47]/75 bottom-[9%] left-[16%] flex items-center gap-4 px-5 py-4 text-white sm:left-[22%]">
+            <Link to="/programacao" className="vidro mt-10 inline-flex items-center gap-4 !bg-[#002a47]/55 px-5 py-4 text-white">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15 ring-1 ring-white/30"><Clock size={19} /></span>
               <span>
                 <span className="block text-[10.5px] font-bold uppercase tracking-[0.22em] text-white/75">Próximo encontro · {prox.quando}</span>
@@ -85,8 +107,40 @@ function Hero() {
             </Link>
           )}
         </div>
+        {fotos.length > 1 && (
+          <div className="mt-12 flex gap-2" aria-hidden>
+            {fotos.map((f, i) => (
+              <button key={f} type="button" tabIndex={-1} onClick={() => setAtual(i)} className="h-[3px] w-8 overflow-hidden bg-white/25 sm:w-10">
+                <span className={`block h-full bg-white ${i === atual ? "hero-barra" : i < atual ? "w-full" : "w-0"}`} />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      {/* a linha do horizonte, chão firme da marca */}
+      {/* a cruz vermelha e a linha do horizonte, chão firme da marca */}
+      <svg aria-hidden viewBox="0 0 35 56" className="cruz-hero absolute bottom-[34%] right-[9%] hidden h-20 w-auto lg:block"><path fill="#CC2127" d="M13.5 0h8v14h13.5v8h-13.5v34h-8v-34h-13.5v-8h13.5z" /></svg>
+      <div aria-hidden className="horizonte-anim absolute inset-x-0 bottom-0 h-[4px] bg-white/85" />
+    </section>
+  );
+}
+
+/** Topo antigo (monte com o grafismo), quando não há fotos na galeria. */
+function HeroSemFoto() {
+  const c = useConteudo();
+  const h = c.inicio.hero;
+  return (
+    <section className="overflow-hidden bg-white">
+      <div className="container-site grid items-end gap-10 pt-14 sm:pt-20 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
+        <div className="hero-entra pb-4 lg:pb-16">
+          {h.sobretitulo && <p className="rotulo-secao">{h.sobretitulo}</p>}
+          <h1 className="mt-5 max-w-xl text-[2.5rem] font-bold leading-[1.04] tracking-[-0.03em] text-marca sm:text-[3.3rem] xl:text-[3.75rem]">{h.titulo}</h1>
+          {h.subtitulo && <p className="mt-6 max-w-lg text-[16.5px] leading-relaxed text-tinta">{h.subtitulo}</p>}
+          <div className="mt-9 flex flex-wrap gap-3">
+            {h.botoes.map((b, i) => <LinkSite key={i} para={b.link} className={i === 0 ? "btn-primario" : "btn-contorno"}>{b.rotulo}</LinkSite>)}
+          </div>
+        </div>
+        <div className="monte-palco relative -mr-5 sm:-mr-8 lg:mr-0"><MonteFoto horizonte={false} /></div>
+      </div>
       <div className="container-site"><div className="horizonte-anim h-[3px] bg-marca" /></div>
       <div className="h-10 sm:h-12" />
     </section>
@@ -273,12 +327,20 @@ function Eventos() {
 }
 
 function Versiculo() {
-  const { inicio } = useConteudo();
+  const { inicio, galeria } = useConteudo();
   const v = inicio.versiculo;
   if (!v.texto) return null;
+  // uma foto de adoração bem esmaecida por trás do versículo
+  const foto = fotosDestaque(galeria).find((f) => /5710|5376|9543/.test(f.src))?.src ?? fotosDestaque(galeria)[0]?.src;
   return (
-    <section className="grafismo-monte-escuro overflow-hidden bg-marca text-white">
-      <figure className="container-site max-w-4xl py-20 text-center sm:py-24">
+    <section className={`relative isolate overflow-hidden bg-marca text-white ${foto ? "" : "grafismo-monte-escuro"}`}>
+      {foto && (
+        <>
+          <div aria-hidden className="absolute inset-x-0 -inset-y-[20%] -z-20 bg-cover bg-center opacity-90 grayscale-[35%]" style={{ backgroundImage: `url("${foto}")` }} data-paralaxe="0.18" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(0,67,111,.82)_0%,rgba(0,42,71,.94)_70%)]" />
+        </>
+      )}
+      <figure className="container-site max-w-4xl py-24 text-center sm:py-32">
         <blockquote className="escritura text-[1.6rem] leading-snug sm:text-[2.05rem]">“{v.texto}”</blockquote>
         {v.referencia && <figcaption className="referencia mt-7 text-white/80">{v.referencia}</figcaption>}
       </figure>

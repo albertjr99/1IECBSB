@@ -25,6 +25,7 @@ import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminEntrarRouteImport } from './routes/admin/entrar'
 import { Route as ApiMRouteImport } from './routes/api/m'
+import { Route as ApiRecepcaoRouteImport } from './routes/api/recepcao'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppBibliaRouteImport } from './routes/app/biblia'
 import { Route as AppCalendarioRouteImport } from './routes/app/calendario'
@@ -134,6 +135,11 @@ const AdminEntrarRoute = AdminEntrarRouteImport.update({
 const ApiMRoute = ApiMRouteImport.update({
   id: '/api/m',
   path: '/api/m',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRecepcaoRoute = ApiRecepcaoRouteImport.update({
+  id: '/api/recepcao',
+  path: '/api/recepcao',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -307,6 +313,7 @@ export interface FileRoutesByFullPath {
   '/sobre': typeof SiteSobreRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
+  '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/biblia': typeof AppBibliaRoute
   '/app/calendario': typeof AppCalendarioRoute
   '/app/hinario': typeof AppHinarioRoute
@@ -353,6 +360,7 @@ export interface FileRoutesByTo {
   '/sobre': typeof SiteSobreRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
+  '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/biblia': typeof AppBibliaRoute
   '/app/calendario': typeof AppCalendarioRoute
   '/app/hinario': typeof AppHinarioRoute
@@ -403,6 +411,7 @@ export interface FileRoutesById {
   '/_site/sobre': typeof SiteSobreRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
+  '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/biblia': typeof AppBibliaRoute
   '/app/calendario': typeof AppCalendarioRoute
   '/app/hinario': typeof AppHinarioRoute
@@ -454,6 +463,7 @@ export interface FileRouteTypes {
     | '/sobre'
     | '/admin/entrar'
     | '/api/m'
+    | '/api/recepcao'
     | '/app/biblia'
     | '/app/calendario'
     | '/app/hinario'
@@ -500,6 +510,7 @@ export interface FileRouteTypes {
     | '/sobre'
     | '/admin/entrar'
     | '/api/m'
+    | '/api/recepcao'
     | '/app/biblia'
     | '/app/calendario'
     | '/app/hinario'
@@ -549,6 +560,7 @@ export interface FileRouteTypes {
     | '/_site/sobre'
     | '/admin/entrar'
     | '/api/m'
+    | '/api/recepcao'
     | '/app/biblia'
     | '/app/calendario'
     | '/app/hinario'
@@ -589,6 +601,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AdminEntrarRoute: typeof AdminEntrarRoute
   ApiMRoute: typeof ApiMRoute
+  ApiRecepcaoRoute: typeof ApiRecepcaoRoute
   FichaTokenRoute: typeof FichaTokenRoute
   VotarTokenRoute: typeof VotarTokenRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -717,6 +730,13 @@ declare module '@tanstack/react-router' {
       path: '/api/m'
       fullPath: '/api/m'
       preLoaderRoute: typeof ApiMRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/recepcao': {
+      id: '/api/recepcao'
+      path: '/api/recepcao'
+      fullPath: '/api/recepcao'
+      preLoaderRoute: typeof ApiRecepcaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/': {
@@ -1018,6 +1038,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AdminEntrarRoute: AdminEntrarRoute,
   ApiMRoute: ApiMRoute,
+  ApiRecepcaoRoute: ApiRecepcaoRoute,
   FichaTokenRoute: FichaTokenRoute,
   VotarTokenRoute: VotarTokenRoute,
   AdminIndexRoute: AdminIndexRoute,
