@@ -513,7 +513,7 @@ function Lateral({
     { titulo: "Igreja", itens: MODULOS },
     { titulo: "Criação", itens: CRIACAO },
     // uma entrada só para o conteúdo; cores e menu (só administração) à parte
-    { titulo: "Site", itens: [EDITAR_SITE, ...SECOES.filter((x) => x.id === "aparencia" || x.id === "menu")] },
+    { titulo: "Site", itens: [EDITAR_SITE, ...SECOES.filter((x) => x.id === "galeria" || x.id === "aparencia" || x.id === "menu")] },
     { titulo: "Sistema", itens: SISTEMA },
   ];
   // "em breve" aparece no grupo para quem teria acesso; o resto fora do perfil vai para "Outras áreas"
