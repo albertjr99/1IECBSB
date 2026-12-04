@@ -19,7 +19,8 @@ import { completarConteudo, type Conteudo } from "@/lib/conteudo";
 
 export type Link = { rotulo: string; url: string };
 export type Acao = "visita" | "contato";
-export type Resposta = { resposta: string; links?: Link[]; humano?: boolean; ia?: boolean; acao?: Acao; sugestoes?: string[] };
+/** para/forma: preenchem o formulário de atendimento (com quem falar e como). */
+export type Resposta = { resposta: string; links?: Link[]; humano?: boolean; ia?: boolean; acao?: Acao; sugestoes?: string[]; para?: string; forma?: string };
 export type Mensagem = { de: "visitante" | "assistente"; texto: string };
 
 const MODELO = "claude-haiku-5-5";
@@ -241,6 +242,7 @@ function humano(c: Conteudo, texto: string): Resposta {
   return {
     humano: true,
     acao: "contato",
+    para: "Pastor",
     resposta: (risco
       ? "Sinto muito que você esteja passando por isso. **Você não está sozinho.**\n\nSe estiver em perigo agora, ligue **188** (CVV, 24 horas, gratuito) ou **192** (SAMU).\n\n"
       : "Obrigado por confiar isso a nós. Esse é um assunto para uma pessoa cuidar com calma, não para um assistente automático.\n\n")
@@ -282,7 +284,7 @@ function buscar(b: Base, pergunta: string, n = 3) {
     for (const termo of termos) pts += t.has(termo) ? 4 : k.has(termo) ? 3 : x.has(termo) ? 1 : 0;
     // nomes próprios citados por inteiro valem muito
     const nome = sem(f.titulo).split(/[:(]/)[0]!.trim();
-    if (qs.length > 6 && nome.length > 5 && qs.includes(nome)) pts += 6;
+    if (nome.length >= 10 && qs.includes(nome)) pts += 6;
     return { f, pts };
   }).filter((x) => x.pts >= 3).sort((a, b2) => b2.pts - a.pts);
   if (!pontuadas.length) return [];
@@ -291,7 +293,18 @@ function buscar(b: Base, pergunta: string, n = 3) {
 }
 
 const QUER_VISITAR = /(quero (ir|visitar|conhecer)|vou (ir|visitar)|gostaria de (ir|visitar|conhecer)|queria (ir|visitar|conhecer)|pretendo (ir|visitar)|marcar (uma )?visita|agendar (uma )?visita|registrar (minha )?visita|primeira vez|nunca fui|visitar a igreja|conhecer a igreja|fazer uma visita)/;
-const QUER_CONTATO = /(whats|zap|falar com (alguem|uma pessoa|o pastor|a secretaria|um atendente)|quero falar|me liga|me ligue|entr(ar|em) em contato|retorno|atendente|pessoa de verdade|humano)/;
+const QUER_CONTATO = /(whats|zap|falar com|conversar com|quero falar|preciso falar|me liga|me ligue|entr(ar|em) em contato|retorno|atendente|atendimento|me atender|ser atendid|pessoa de verdade|humano|presencial|pessoalmente|marcar (um )?horario|agendar (uma )?(conversa|reuniao|horario)|reuniao com)/;
+
+/** Com quem a pessoa quer falar, pelo que ela escreveu. */
+function destinoDe(q: string): string | undefined {
+  if (/(diretoria|presidente|vice|representante|responsavel|administra)/.test(q)) return "Diretoria da igreja";
+  if (/(tesour|financeir|dizimo|contabil|nota fiscal|recibo)/.test(q)) return "Tesouraria";
+  if (/secretari/.test(q)) return "Secretaria";
+  if (/(pastor|\bpr\b|aconselh|oracao|batism|casament|membro|membresia)/.test(q)) return "Pastor";
+  if (/(lider|ministerio|departamento|louvor|jovens|infantil)/.test(q)) return "Liderança de um ministério";
+  return undefined;
+}
+const formaDe = (q: string) => (/(presencial|pessoalmente|na igreja|ir ai|ir até|reuniao|marcar|agendar)/.test(q) ? "Presencialmente, na igreja" : /(liga|telefon)/.test(q) ? "Por ligação" : /(whats|zap|mensagem)/.test(q) ? "Por mensagem (WhatsApp/SMS)" : undefined);
 
 function rotuloPagina(url: string) {
   const m: [RegExp, string][] = [[/^\/programacao/, "Programação"], [/^\/contato/, "Mapa e contato"], [/^\/boletim/, "Ler o boletim"], [/^\/ministerios\//, "Ver o ministério"], [/^\/ministerios/, "Ministérios"], [/^\/contribua/, "Contribua"], [/^\/ao-vivo/, "Ao vivo"], [/^\/mensagens/, "Mensagens"], [/^\/galeria/, "Galeria"], [/^\/sobre/, "A Igreja"], [/^\/#visita/, "Planeje sua visita"], [/^\/lideranca/, "Liderança"], [/^\/hinario/, "Hinário"]];
@@ -310,11 +323,15 @@ function porBusca(b: Base, pergunta: string): Resposta {
     return { resposta: "Sou o **assistente virtual** da igreja: um atendimento automático que responde com o que está publicado no site.\n\nPara falar com uma pessoa, deixe o seu contato que a secretaria ou o pastor retornam.", acao: "contato" };
   if (QUER_VISITAR.test(q))
     return { resposta: "Que alegria! Vai ser muito bom receber você. 🙌\n\nDeixe abaixo o seu nome e quando pretende vir: a **secretaria** e o **pastor** ficam sabendo e vão esperar por você na chegada.", acao: "visita" };
-  if (QUER_CONTATO.test(q))
+  if (QUER_CONTATO.test(q) && !/horario (de|do) atendimento/.test(q)) {
+    const para = destinoDe(q);
+    const forma = formaDe(q);
+    const comQuem = para ? `com ${para === "Diretoria da igreja" ? "a **diretoria da igreja**" : para === "Tesouraria" ? "a **tesouraria**" : para === "Secretaria" ? "a **secretaria**" : para === "Pastor" ? "o **pastor**" : "a **liderança do ministério**"}` : "com uma pessoa da igreja";
     return {
-      resposta: `${c.geral.whatsapp ? "" : "A igreja ainda não tem WhatsApp, mas "}posso pedir para alguém falar com você.\n\nDeixe o seu nome e um contato abaixo: a **secretaria** e o **pastor** recebem na hora.${c.geral.telefone ? `\n\nSe preferir, ligue: **${c.geral.telefone}**.` : ""}`,
-      acao: "contato", links: linksContato(c),
+      resposta: `Claro! Vou pedir um atendimento ${comQuem}${forma === "Presencialmente, na igreja" ? ", **presencialmente**" : ""}. 🤝\n\n${/whats|zap/.test(q) && !c.geral.whatsapp ? "A igreja ainda não tem WhatsApp, mas é só preencher abaixo. " : "Preencha abaixo: "}o pedido chega na hora para a secretaria e o pastor, que retornam para combinar.`,
+      acao: "contato", para, forma, links: linksContato(c),
     };
+  }
 
   // quem é o pastor
   if (/\bpastor(es|a)?\b/.test(q) && /(quem|nome|qual|quais|sao|e o)/.test(q)) {
@@ -325,6 +342,27 @@ function porBusca(b: Base, pergunta: string): Resposta {
         : `Nossos pastores são:\n\n${pastores.map((m) => `- **${m.nome}**, ${m.cargo}`).join("\n")}`,
       links: [{ rotulo: "Liderança", url: "/lideranca" }],
       sugestoes: ["Quero falar com o pastor", "Quais os horários dos cultos?"],
+    };
+  }
+
+  // horário de atendimento / expediente da secretaria
+  if (/secretaria|expediente/.test(q) && /(horario|atendimento|funciona|abre|aberta)/.test(q))
+    return {
+      resposta: c.geral.horarioAtendimento
+        ? `A secretaria atende **${c.geral.horarioAtendimento}**.${c.geral.telefone ? ` Telefone: **${c.geral.telefone}**.` : ""}`
+        : `O horário da secretaria não está publicado no site.${c.geral.telefone ? ` Você pode ligar para **${c.geral.telefone}**` : ""} ou pedir atendimento aqui: a secretaria retorna para combinar.`,
+      acao: c.geral.horarioAtendimento ? undefined : "contato", para: "Secretaria", links: linksContato(c),
+    };
+
+  // cargos da liderança (presidente, tesoureiro, secretária…)
+  const cargo = q.match(/\b(presidente|vice|tesoureir[oa]|secretari[oa]|patrimonio|diretoria|presbiter|diacon)/)?.[1];
+  if (cargo && /(quem|nome|qual|quais)/.test(q) && !/(horario|atendimento|telefone|contato|email|endereco|funciona)/.test(q)) {
+    const membros = c.lideranca.grupos.flatMap((gr) => gr.membros).filter((m, i, l) => sem(m.cargo).includes(cargo === "diretoria" ? "" : cargo.slice(0, 7)) && (cargo !== "presidente" || !/vice/i.test(m.cargo)) && l.findIndex((x) => x.nome === m.nome && x.cargo === m.cargo) === i);
+    const lista = cargo === "diretoria" ? (c.lideranca.grupos.find((gr) => /diretoria/i.test(gr.nome))?.membros ?? []) : membros;
+    if (lista.length) return {
+      resposta: lista.length === 1 ? `É **${lista[0]!.nome}** (${lista[0]!.cargo}).` : `${cargo === "diretoria" ? "A diretoria da igreja:" : "Encontrei:"}\n\n${lista.map((m) => `- **${m.nome}**, ${m.cargo}`).join("\n")}`,
+      links: [{ rotulo: "Liderança", url: "/lideranca" }],
+      sugestoes: ["Quero falar com a diretoria", "Quem é o pastor?"],
     };
   }
 
@@ -362,7 +400,7 @@ function porBusca(b: Base, pergunta: string): Resposta {
       ? { resposta: `${nome}, a programação é:\n\n${dia.itens.map((i) => `- **${i.horario}** — ${i.titulo}${i.detalhe ? ` (${i.detalhe})` : ""}`).join("\n")}${dia.observacao ? `\n\n${dia.observacao}` : ""}`, links: [{ rotulo: "Programação completa", url: "/programacao" }] }
       : { resposta: `${nome} não há atividade fixa na programação semanal. Veja os outros dias:`, links: [{ rotulo: "Programação", url: "/programacao" }] };
   }
-  if (/(horario|que horas|culto|programacao)/.test(q) && !/(evento|especial|natal|retiro|congresso|pregador|prega)/.test(q)) {
+  if (/(horario|que horas|culto|programacao)/.test(q) && !/(evento|especial|natal|retiro|congresso|pregador|prega|atendimento|secretaria|expediente)/.test(q)) {
     return { resposta: `Esta é a programação da semana:\n\n${c.programacao.dias.map((dd) => `**${dd.dia}**\n${dd.itens.map((i) => `- ${i.horario} — ${i.titulo}${i.detalhe ? ` (${i.detalhe})` : ""}`).join("\n")}`).join("\n\n")}`, links: [{ rotulo: "Programação", url: "/programacao" }], sugestoes: ["Tenho filhos pequenos. Como funciona?", "Quero visitar a igreja"] };
   }
 
@@ -407,7 +445,7 @@ O QUE VOCÊ SABE
 
 AÇÕES (no fim da resposta, numa linha sozinha, quando fizer sentido)
 - A igreja ${b.c.geral.whatsapp ? `tem WhatsApp (${b.c.geral.whatsapp})` : "AINDA NÃO TEM WhatsApp"}. Quando a pessoa disser que quer visitar/conhecer/ir à igreja, escreva [[VISITA]]: o site mostra um formulário rápido; diga que a secretaria e o pastor serão avisados e vão aguardar a chegada dela.
-- Quando a pessoa quiser falar com alguém, pedir WhatsApp, pedir retorno, ou tratar de assunto pessoal (oração, saúde, luto, aconselhamento, batismo, casamento, membresia), escreva [[CONTATO]]: o site mostra um formulário para deixar nome e contato; diga que o pastor e a secretaria recebem e retornam com reserva.
+- Quando a pessoa quiser falar com alguém ou pedir atendimento humano ou presencial (com o pastor, a secretaria, a diretoria, a tesouraria, a liderança de um ministério), pedir WhatsApp, pedir retorno, ou tratar de assunto pessoal (oração, saúde, luto, aconselhamento, batismo, casamento, membresia), escreva [[CONTATO: com quem]] (ex.: [[CONTATO: Diretoria]]) ou só [[CONTATO]]: o site mostra um formulário para deixar nome, contato, com quem quer falar e se prefere atendimento presencial, por ligação ou mensagem; diga que o pedido chega para a secretaria e o pastor, que encaminham e retornam para combinar.
 - Para sugerir até 3 perguntas de continuação curtas, escreva numa linha: [[SUGESTOES: pergunta 1 | pergunta 2]]`;
   const msgs = historico.slice(-10).map((m) => ({ role: m.de === "visitante" ? "user" : "assistant", content: m.texto.slice(0, 1500) }));
   while (msgs.length && msgs[0]!.role !== "user") msgs.shift();
@@ -432,11 +470,16 @@ AÇÕES (no fim da resposta, numa linha sozinha, quando fizer sentido)
     let texto = (d.content ?? []).filter((x) => x.type === "text").map((x) => x.text).join("").trim();
     if (!texto) return null;
     let acao: Acao | undefined;
+    let para: string | undefined;
     if (/\[\[VISITA\]\]/.test(texto)) acao = "visita";
-    else if (/\[\[CONTATO\]\]/.test(texto)) acao = "contato";
+    else {
+      const m = texto.match(/\[\[CONTATO(?::\s*([^\]]+))?\]\]/);
+      if (m) { acao = "contato"; para = m[1] ? destinoDe(sem(m[1])) ?? undefined : undefined; }
+    }
     const sug = texto.match(/\[\[SUGEST[OÕ]ES:\s*([^\]]+)\]\]/i)?.[1]?.split("|").map((x) => x.trim()).filter(Boolean).slice(0, 3);
     texto = texto.replace(/\[\[[^\]]*\]\]/g, "").trim();
-    return { resposta: texto, ia: true, acao, sugestoes: sug };
+    const ultima = sem(historico.filter((x) => x.de === "visitante").at(-1)?.texto ?? "");
+    return { resposta: texto, ia: true, acao, sugestoes: sug, para: para ?? (acao === "contato" ? destinoDe(ultima) : undefined), forma: acao === "contato" ? formaDe(ultima) : undefined };
   } catch (e) {
     console.error("[recepcao]", e);
     return null;

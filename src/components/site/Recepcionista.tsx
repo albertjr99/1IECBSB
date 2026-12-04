@@ -4,10 +4,11 @@
  * para a Secretaria e para o pastor) e sempre se apresenta como assistente
  * automático. Ver server/recepcao e server/visitas.
  */
-import { ArrowUpRight, CalendarCheck, Check, Loader2, MessageCircle, RotateCcw, Send, X } from "lucide-react";
+import { ArrowUpRight, CalendarCheck, Check, Loader2, MessageCircle, RotateCcw, Send, UserRound, X } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { emPrevia } from "@/lib/contexto";
 import { cn } from "@/lib/utils";
+import { DESTINOS_ATENDIMENTO, FORMAS_ATENDIMENTO } from "@/lib/visitas";
 
 type Link = { rotulo: string; url: string };
 type Acao = "visita" | "contato";
@@ -21,6 +22,11 @@ type Msg = {
   form?: Acao;
   /** formulário já enviado */
   feito?: boolean;
+  /** atendimento: com quem e como (pré-preenchidos pela conversa) */
+  para?: string;
+  forma?: string;
+  /** aberto pelo botão "Falar com uma pessoa" (sem pergunta para copiar no recado) */
+  pedidoDireto?: boolean;
 };
 
 const RAPIDAS = ["Quais os horários dos cultos?", "Quem é o pastor?", "Tenho filhos pequenos. Como funciona?", "Como chegar à igreja?", "Quero visitar a igreja"];
@@ -109,7 +115,7 @@ function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
 }
 const entrada = "h-10 w-full border border-linha bg-white px-3 text-[16px] sm:text-[14px] text-tinta outline-none transition-colors focus:border-marca";
 
-function FormVisita({ tipo, assunto, aoEnviar }: { tipo: Acao; assunto: string; aoEnviar: (nome: string) => void }) {
+function FormVisita({ tipo, assunto, para: paraInicial, forma: formaInicial, aoEnviar }: { tipo: Acao; assunto: string; para?: string; forma?: string; aoEnviar: (nome: string) => void }) {
   const [cultos, setCultos] = useState<Culto[]>([]);
   const [nome, setNome] = useState("");
   const [contato, setContato] = useState("");
@@ -117,6 +123,8 @@ function FormVisita({ tipo, assunto, aoEnviar }: { tipo: Acao; assunto: string; 
   const [pessoas, setPessoas] = useState(1);
   const [criancas, setCriancas] = useState(false);
   const [mensagem, setMensagem] = useState(tipo === "contato" ? assunto : "");
+  const [para, setPara] = useState(paraInicial && (DESTINOS_ATENDIMENTO as readonly string[]).includes(paraInicial) ? paraInicial : "Qualquer pessoa da igreja");
+  const [forma, setForma] = useState(formaInicial && (FORMAS_ATENDIMENTO as readonly string[]).includes(formaInicial) ? formaInicial : "");
   const [robo, setRobo] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
@@ -137,7 +145,7 @@ function FormVisita({ tipo, assunto, aoEnviar }: { tipo: Acao; assunto: string; 
       const r = await fetch("/api/recepcao", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ visita: { tipo, nome, celular, email, data: data || "", culto: resto.join("|"), pessoas, criancas, mensagem, site: robo } }),
+        body: JSON.stringify({ visita: { tipo, nome, celular, email, data: data || "", culto: resto.join("|"), pessoas, criancas, mensagem, site: robo, ...(tipo === "contato" ? { para, forma } : {}) } }),
       });
       const d = (await r.json()) as { ok?: boolean; erro?: string; nome?: string };
       if (!r.ok || !d.ok) throw new Error(d.erro || "Não foi possível enviar.");
@@ -152,10 +160,30 @@ function FormVisita({ tipo, assunto, aoEnviar }: { tipo: Acao; assunto: string; 
   return (
     <form onSubmit={enviar} className="mt-3 space-y-3 border-t border-linha pt-4">
       <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-marca">
-        <span className="text-destaque">†</span> {tipo === "visita" ? "Registrar minha visita" : "Quero que falem comigo"}
+        <span className="text-destaque">†</span> {tipo === "visita" ? "Registrar minha visita" : "Pedir atendimento"}
       </p>
       <Campo rotulo="Seu nome"><input required minLength={2} maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} className={entrada} autoComplete="name" /></Campo>
       <Campo rotulo="Celular ou e-mail"><input required maxLength={120} value={contato} onChange={(e) => setContato(e.target.value)} className={entrada} inputMode="email" autoComplete="tel" placeholder="(61) 9…" /></Campo>
+      {tipo === "contato" && (
+        <>
+          <Campo rotulo="Com quem quer falar?">
+            <select value={para} onChange={(e) => setPara(e.target.value)} className={entrada}>
+              {DESTINOS_ATENDIMENTO.map((d) => <option key={d}>{d}</option>)}
+            </select>
+          </Campo>
+          <div>
+            <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.12em] text-tinta-suave">Como prefere ser atendido?</span>
+            <div className="grid grid-cols-2 gap-1.5" role="radiogroup">
+              {FORMAS_ATENDIMENTO.map((f) => (
+                <button key={f} type="button" role="radio" aria-checked={forma === f} onClick={() => setForma(forma === f ? "" : f)}
+                  className={cn("min-h-10 border px-2.5 py-2 text-left text-[12.5px] leading-tight transition-colors", forma === f ? "border-marca bg-marca text-white" : "border-linha bg-white text-tinta hover:border-marca")}>
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
       {tipo === "visita" && (
         <>
           <Campo rotulo="Quando pretende vir?">
@@ -184,7 +212,7 @@ function FormVisita({ tipo, assunto, aoEnviar }: { tipo: Acao; assunto: string; 
       {erro && <p className="text-[13px] font-medium text-destaque">{erro}</p>}
       <button type="submit" disabled={enviando} className="flex h-11 w-full items-center justify-center gap-2 bg-marca text-[12.5px] font-bold uppercase tracking-[0.14em] text-white hover:bg-marca-funda disabled:opacity-60">
         {enviando ? <Loader2 size={16} className="animate-spin" /> : <CalendarCheck size={16} />}
-        {tipo === "visita" ? "Avisar que vou" : "Enviar pedido"}
+        {tipo === "visita" ? "Avisar que vou" : "Pedir atendimento"}
       </button>
       <p className="text-[11.5px] leading-snug text-tinta-suave">Seus dados vão só para a secretaria e o pastor, para receber você. Veja a <a href="/privacidade" className="underline">privacidade</a>.</p>
     </form>
@@ -272,13 +300,28 @@ export function Recepcionista() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ mensagens: novas.slice(1).map(({ de, texto }) => ({ de, texto })) }),
       });
-      const d = (await r.json()) as { resposta?: string; links?: Link[]; humano?: boolean; acao?: Acao; sugestoes?: string[] };
-      setMsgs((m) => [...m, { de: "assistente", texto: d.resposta || "Não consegui responder agora.", links: d.links, humano: d.humano, form: d.acao, sugestoes: d.sugestoes }]);
+      const d = (await r.json()) as { resposta?: string; links?: Link[]; humano?: boolean; acao?: Acao; sugestoes?: string[]; para?: string; forma?: string };
+      setMsgs((m) => [...m, { de: "assistente", texto: d.resposta || "Não consegui responder agora.", links: d.links, humano: d.humano, form: d.acao, sugestoes: d.sugestoes, para: d.para, forma: d.forma }]);
     } catch {
       setMsgs((m) => [...m, { de: "assistente", texto: "Estou sem conexão agora. Tente de novo em instantes.", links: [{ rotulo: "Contato", url: "/contato" }] }]);
     } finally {
       setPensando(false);
     }
+  }
+
+  /** Atendimento humano sem precisar escrever: abre o formulário na conversa. */
+  function pedirPessoa() {
+    if (pensando) return;
+    setMsgs((m) => [
+      ...m.map((x) => ({ ...x, sugestoes: undefined })),
+      { de: "visitante", texto: "Quero falar com uma pessoa da igreja." },
+      {
+        de: "assistente",
+        texto: "Claro! Escolha abaixo **com quem** quer falar (pastor, secretaria, diretoria, tesouraria…) e **como** prefere ser atendido: presencialmente na igreja, por ligação ou por mensagem.\n\nO pedido chega na hora para a **secretaria** e o **pastor**, que encaminham e retornam para combinar.",
+        form: "contato",
+        pedidoDireto: true,
+      },
+    ]);
   }
 
   function enviado(i: number, tipo: Acao, nome: string) {
@@ -288,7 +331,7 @@ export function Recepcionista() {
         de: "assistente",
         texto: tipo === "visita"
           ? `Prontinho${nome ? `, **${nome}**` : ""}! Sua visita está registrada. 🙌\n\nA **secretaria** e o **pastor** já foram avisados e vão aguardar você. Quando chegar, é só se apresentar na recepção.`
-          : `Recebido${nome ? `, **${nome}**` : ""}! O **pastor** e a **secretaria** já foram avisados e vão falar com você em breve, com toda a reserva.`,
+          : `Recebido${nome ? `, **${nome}**` : ""}! Seu pedido de atendimento já chegou para a **secretaria** e o **pastor**. Eles encaminham para quem você pediu e entram em contato para combinar, com toda a reserva.`,
         sugestoes: tipo === "visita" ? ["Tenho filhos pequenos. Como funciona?", "Como chegar à igreja?"] : undefined,
       },
     ]);
@@ -354,7 +397,7 @@ export function Recepcionista() {
                           ))}
                         </div>
                       )}
-                      {m.form && !m.feito && <FormVisita tipo={m.form} assunto={m.form === "contato" ? ultimaPergunta : ""} aoEnviar={(nome) => enviado(i, m.form!, nome)} />}
+                      {m.form && !m.feito && <FormVisita tipo={m.form} assunto={m.form === "contato" && !m.pedidoDireto ? ultimaPergunta : ""} para={m.para} forma={m.forma} aoEnviar={(nome) => enviado(i, m.form!, nome)} />}
                       {m.form && m.feito && (
                         <p className="mt-3 flex items-center gap-2 border-t border-linha pt-3 text-[12.5px] font-semibold text-marca"><Check size={15} /> Enviado</p>
                       )}
@@ -390,7 +433,12 @@ export function Recepcionista() {
             )}
           </div>
 
-          <form onSubmit={(e) => { e.preventDefault(); void enviar(texto); }} className="shrink-0 border-t border-linha bg-white px-3 pb-2 pt-3 sm:px-4">
+          <form onSubmit={(e) => { e.preventDefault(); void enviar(texto); }} className="shrink-0 border-t border-linha bg-white px-3 pb-2 pt-2.5 sm:px-4">
+            <div className="mb-2 flex justify-center">
+              <button type="button" onClick={pedirPessoa} disabled={pensando} className="inline-flex items-center gap-1.5 px-2 py-1 text-[12.5px] font-semibold text-marca hover:underline disabled:opacity-50">
+                <UserRound size={14} /> Prefere falar com uma pessoa? Peça atendimento
+              </button>
+            </div>
             <div className="flex items-end gap-2 border border-linha bg-white p-1.5 pl-3 transition-colors focus-within:border-marca">
               <textarea
                 ref={campo}

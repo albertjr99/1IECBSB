@@ -46,7 +46,11 @@ export async function novaVisita(d: Partial<Visita>): Promise<Visita> {
     culto: limitar(d.culto, 80),
     pessoas: Math.min(20, Math.max(1, Math.round(Number(d.pessoas) || 1))),
     criancas: Boolean(d.criancas),
-    mensagem: limitar(d.mensagem, 800),
+    mensagem: limitar(d.mensagem, 1200),
+    para: limitar(d.para, 60) || undefined,
+    forma: limitar(d.forma, 60) || undefined,
+    assunto: limitar(d.assunto, 80) || undefined,
+    origem: d.origem === "contato" ? "contato" : "recepcao",
     situacao: "nova",
     obs: "",
     criadoEm: new Date().toISOString(),
@@ -65,7 +69,7 @@ export async function novaVisita(d: Partial<Visita>): Promise<Visita> {
       const quando = v.data ? ` para ${v.data.slice(8, 10)}/${v.data.slice(5, 7)}${v.culto ? ` (${v.culto})` : ""}` : "";
       await enviarPush(ids, v.tipo === "visita"
         ? { titulo: "Nova visita pelo site", texto: `${v.nome} quer visitar a igreja${quando}${v.pessoas > 1 ? `, com ${v.pessoas} pessoas` : ""}.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.vercel.app/admin?ir=visitantes", id: v.id } }
-        : { titulo: "Pedido de contato pelo site", texto: `${v.nome} pediu que alguém da igreja entre em contato.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.vercel.app/admin?ir=visitantes", id: v.id } });
+        : { titulo: v.para ? `Pedido de atendimento: ${v.para}` : "Pedido de contato pelo site", texto: `${v.nome}${v.para ? ` quer falar com: ${v.para}` : " pediu que alguém da igreja entre em contato"}${v.forma ? ` (${v.forma.toLowerCase()})` : ""}${v.assunto ? ` · ${v.assunto}` : ""}.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.vercel.app/admin?ir=visitantes", id: v.id } });
     }
   } catch (e) { console.error("[visitas] push", e); }
   return v;

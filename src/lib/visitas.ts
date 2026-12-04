@@ -16,6 +16,12 @@ export type Visita = {
   pessoas: number;
   criancas: boolean;
   mensagem: string;
+  /** pedido de atendimento: com quem, de que forma e sobre o quê */
+  para?: string;
+  forma?: string;
+  assunto?: string;
+  /** de onde veio: o chat da recepção ou o formulário da página Contato */
+  origem?: "recepcao" | "contato";
   situacao: SituacaoVisita;
   obs: string;
   criadoEm: string;
@@ -32,3 +38,10 @@ export const SITUACOES_VISITA: { valor: SituacaoVisita; rotulo: string }[] = [
 ];
 
 export const rotuloSituacaoVisita = (s: SituacaoVisita) => SITUACOES_VISITA.find((x) => x.valor === s)?.rotulo ?? s;
+
+/** Com quem a pessoa quer falar (pedido de atendimento). */
+export const DESTINOS_ATENDIMENTO = ["Pastor", "Secretaria", "Diretoria da igreja", "Tesouraria", "Liderança de um ministério", "Qualquer pessoa da igreja"] as const;
+/** Como prefere ser atendida. */
+export const FORMAS_ATENDIMENTO = ["Presencialmente, na igreja", "Por ligação", "Por mensagem (WhatsApp/SMS)", "Por e-mail"] as const;
+/** Assuntos do formulário de contato. */
+export const ASSUNTOS_ATENDIMENTO = ["Quero conhecer a igreja", "Pedido de oração", "Aconselhamento pastoral", "Batismo / membresia", "Casamento ou cerimônia", "Assunto administrativo", "Outro assunto"] as const;

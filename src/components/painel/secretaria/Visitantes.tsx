@@ -5,7 +5,7 @@
  * recebe o aviso no celular, pelo app da igreja.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Baby, Bell, CalendarCheck, Loader2, Mail, MessageSquareText, Phone, Search, Trash2, Users } from "lucide-react";
+import { Baby, Bell, CalendarCheck, Loader2, Mail, MessageSquareText, Phone, Search, Trash2, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { visitaAtualizar, visitasDados, visitasDefinirAvisar } from "@/lib/api-visitas";
 import { SITUACOES_VISITA, rotuloSituacaoVisita, type SituacaoVisita, type Visita } from "@/lib/visitas";
@@ -62,7 +62,7 @@ export function Visitantes({ aoMudar }: { aoMudar?: () => void }) {
         {[
           { rotulo: "Novos pedidos", valor: novas, dica: "aguardando alguém da igreja" },
           { rotulo: "Visitas marcadas", valor: proximas, dica: "a partir de hoje" },
-          { rotulo: "Recebidos no total", valor: d.visitas.length, dica: "pela recepção do site" },
+          { rotulo: "Recebidos no total", valor: d.visitas.length, dica: "pela recepção e pela página Contato" },
         ].map((n) => (
           <div key={n.rotulo} className="bg-p-superficie px-5 py-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-p-suave">{n.rotulo}</p>
@@ -73,7 +73,7 @@ export function Visitantes({ aoMudar }: { aoMudar?: () => void }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {([["abertas", "Em aberto"], ["visita", "Visitas"], ["contato", "Pedidos de contato"], ["todas", "Todos"]] as const).map(([id, r]) => (
+        {([["abertas", "Em aberto"], ["visita", "Visitas"], ["contato", "Pedidos de atendimento"], ["todas", "Todos"]] as const).map(([id, r]) => (
           <button key={id} onClick={() => setFiltro(id)} className={cn("ef-btn !h-9 !text-[11px]", filtro === id ? "ef-btn-pri" : "ef-btn-fantasma")}>{r}</button>
         ))}
         <label className="relative ml-auto min-w-[200px] flex-1 sm:max-w-[280px]">
@@ -94,7 +94,7 @@ export function Visitantes({ aoMudar }: { aoMudar?: () => void }) {
       )}
 
       {!lista.length ? (
-        <Vazio>{d.visitas.length ? "Nada neste filtro." : "Quando alguém avisar pela recepção do site que vem visitar, ou pedir que a igreja entre em contato, aparece aqui."}</Vazio>
+        <Vazio>{d.visitas.length ? "Nada neste filtro." : "Quando alguém avisar pela recepção do site que vem visitar, ou pedir atendimento (pelo chat ou pela página Contato), aparece aqui."}</Vazio>
       ) : (
         <ul className="grid gap-3 lg:grid-cols-2">
           {lista.map((v) => <Cartao key={v.id} v={v} mudar={(x) => mudar(v, x)} />)}
@@ -114,7 +114,7 @@ function Cartao({ v, mudar }: { v: Visita; mudar: (d: { situacao?: SituacaoVisit
           {v.tipo === "visita" ? <CalendarCheck size={18} /> : <MessageSquareText size={18} />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-p-suave">{v.tipo === "visita" ? "Quer visitar" : "Pediu contato"} · {dataHora(v.criadoEm)}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-p-suave">{v.tipo === "visita" ? "Quer visitar" : "Pediu atendimento"} · {dataHora(v.criadoEm)}{v.origem === "contato" ? " · página Contato" : ""}</p>
           <p className="mt-0.5 truncate text-[17px] font-bold text-p-texto">{v.nome}</p>
         </div>
         <span className={cn("shrink-0 border px-2 py-0.5 text-[11px] font-bold", COR[v.situacao])}>{rotuloSituacaoVisita(v.situacao)}</span>
@@ -128,6 +128,13 @@ function Cartao({ v, mudar }: { v: Visita; mudar: (d: { situacao?: SituacaoVisit
         {v.tipo === "visita" && (
           <p className="flex items-center gap-2"><Users size={15} className="text-p-suave" /> {v.pessoas} {v.pessoas === 1 ? "pessoa" : "pessoas"}{v.criancas && <span className="inline-flex items-center gap-1"> · <Baby size={14} /> com crianças</span>}</p>
         )}
+        {v.tipo === "contato" && (v.para || v.forma) && (
+          <p className="flex flex-wrap items-center gap-2"><UserRound size={15} className="text-p-suave" />
+            <span>Com: <b className="font-semibold text-p-texto">{v.para ?? "qualquer pessoa"}</b></span>
+            {v.forma && <span className="border border-p-acento/30 px-1.5 py-0.5 text-[12px] font-semibold text-p-acento">{v.forma}</span>}
+          </p>
+        )}
+        {v.assunto && <p className="flex items-center gap-2"><MessageSquareText size={15} className="text-p-suave" /> {v.assunto}</p>}
         {v.celular && <p className="flex items-center gap-2"><Phone size={15} className="text-p-suave" /> <a href={`tel:${v.celular.replace(/\D/g, "")}`} className="font-semibold text-p-acento hover:underline">{v.celular}</a>{w && <a href={w} target="_blank" rel="noopener noreferrer" className="text-[12.5px] text-p-suave underline hover:text-p-acento">WhatsApp</a>}</p>}
         {v.email && <p className="flex items-center gap-2"><Mail size={15} className="text-p-suave" /> <a href={`mailto:${v.email}`} className="font-semibold text-p-acento hover:underline">{v.email}</a></p>}
         {v.mensagem && <p className="mt-1 whitespace-pre-line border-l-2 border-p-borda-forte pl-3 text-[13.5px] italic">“{v.mensagem}”</p>}
