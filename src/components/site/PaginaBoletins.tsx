@@ -337,7 +337,7 @@ function Palavra({ b }: { b: Boletim }) {
               ))}
             </div>
           ) : null}
-          <div className="grid gap-4 text-[16.5px] leading-[1.75] text-tinta">
+          <div className="grid gap-4 text-[16.5px] leading-[1.75] text-tinta [&>p]:text-justify [&>p]:hyphens-auto">
             {paragrafos(a.texto).map((p, i) => {
               const epigrafe = /^[“"]/.test(p.trim()) && p.length < 420;
               return epigrafe
@@ -370,7 +370,7 @@ function Avisos({ b }: { b: Boletim }) {
             <article key={a.id} className={cn("px-5 py-5 sm:px-6", destaque ? "border-t-4 border-marca bg-nevoa" : "border border-linha bg-white")}>
               {avisoAnotar(a) && <span className="mb-2 inline-block text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-destaque">Anote</span>}
               <h3 className="text-[17px] font-bold leading-snug text-marca">{tituloAviso(a)}</h3>
-              <div className="mt-2 grid gap-2 text-[14.5px] leading-relaxed text-tinta">{paragrafos(a.texto).map((p, i) => <p key={i}><Marcado texto={p} /></p>)}</div>
+              <div className="mt-2 grid gap-2 text-[14.5px] leading-relaxed text-tinta [&>p]:text-justify [&>p]:hyphens-auto">{paragrafos(a.texto).map((p, i) => <p key={i}><Marcado texto={p} /></p>)}</div>
               {a.imagem && <img src={a.imagem} alt={a.imagemAlt || `Imagem do aviso “${tituloAviso(a)}”`} loading="lazy" className="mt-4 w-full border border-linha" />}
             </article>
           );
