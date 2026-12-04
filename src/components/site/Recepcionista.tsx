@@ -194,17 +194,23 @@ function FormVisita({ tipo, assunto, aoEnviar }: { tipo: Acao; assunto: string; 
 /* --------------------------------------------------------------- o balcão */
 /** Altura útil da janela em px CSS, já descontando o zoom das telas largas (lib/escala-site). */
 function useJanela() {
-  const [j, setJ] = useState({ alt: 800, larg: 1200 });
+  // alt/topo: a parte visível da tela (sem o teclado do celular)
+  const [j, setJ] = useState({ alt: 800, larg: 1200, topo: 0 });
   useLayoutEffect(() => {
     const medir = () => {
       const z = parseFloat(document.documentElement.style.zoom || "1") || 1;
       const vv = window.visualViewport;
-      setJ({ alt: (vv?.height ?? window.innerHeight) / z, larg: window.innerWidth / z });
+      setJ({ alt: (vv?.height ?? window.innerHeight) / z, larg: window.innerWidth / z, topo: (vv?.offsetTop ?? 0) / z });
     };
     medir();
     window.addEventListener("resize", medir);
     window.visualViewport?.addEventListener("resize", medir);
-    return () => { window.removeEventListener("resize", medir); window.visualViewport?.removeEventListener("resize", medir); };
+    window.visualViewport?.addEventListener("scroll", medir);
+    return () => {
+      window.removeEventListener("resize", medir);
+      window.visualViewport?.removeEventListener("resize", medir);
+      window.visualViewport?.removeEventListener("scroll", medir);
+    };
   }, []);
   return j;
 }
@@ -217,7 +223,7 @@ export function Recepcionista() {
   const [previa, setPrevia] = useState(true);
   const lista = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
-  const { alt, larg } = useJanela();
+  const { alt, larg, topo } = useJanela();
   const celular = larg < 640;
 
   useEffect(() => {
@@ -235,6 +241,12 @@ export function Recepcionista() {
     const alvo = pensando ? ultimas[ultimas.length - 1] : ultimas[ultimas.length - 2] ?? ultimas[ultimas.length - 1];
     if (alvo) el.scrollTo({ top: Math.max(0, alvo.offsetTop - 12), behavior: "smooth" });
   }, [msgs.length, pensando, aberto]);
+  // teclado abriu/fechou no celular: a conversa encolhe e continua no fim
+  useEffect(() => {
+    if (!aberto || !celular) return;
+    const el = lista.current;
+    if (el && document.activeElement === campo.current) el.scrollTo({ top: el.scrollHeight });
+  }, [alt, aberto, celular]);
   useEffect(() => {
     if (!aberto) return;
     if (!celular) campo.current?.focus({ preventScroll: true });
@@ -291,10 +303,10 @@ export function Recepcionista() {
         <section
           role="dialog"
           aria-label="Recepção: assistente virtual da igreja"
-          style={{ height: alturaPainel }}
+          style={celular ? { height: alturaPainel, top: topo } : { height: alturaPainel }}
           className={cn(
             "recepcao-painel fixed z-[60] flex flex-col overflow-hidden bg-white",
-            celular ? "inset-x-0 top-0 w-full" : "recepcao-ancora w-[400px] shadow-[0_30px_80px_-24px_rgba(0,42,71,.5)] ring-1 ring-[#00436F]/10",
+            celular ? "inset-x-0 w-full" : "recepcao-ancora w-[400px] shadow-[0_30px_80px_-24px_rgba(0,42,71,.5)] ring-1 ring-[#00436F]/10",
           )}
         >
           <header className="relative flex shrink-0 items-center gap-3 overflow-hidden bg-marca px-5 py-4 text-white">

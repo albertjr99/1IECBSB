@@ -14,7 +14,7 @@ export const Route = createRootRoute({
   head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, interactive-widget=resizes-content" },
       { title: loaderData?.geral.nome ?? "Igreja" },
       { name: "description", content: loaderData?.geral.descricaoSite ?? "" },
       { name: "theme-color", content: "#00436F" },
