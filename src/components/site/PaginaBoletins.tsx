@@ -6,16 +6,16 @@
  * versão pública.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Check, Copy, Download, Files, Lock, Share2 } from "lucide-react";
+import { ArrowRight, Download, Files, Lock, Share2 } from "lucide-react";
 import { toast } from "sonner";
-import { dataImpressa, type Boletim } from "@/lib/boletim";
+import { dataImpressa, dataPorExtenso, type Boletim } from "@/lib/boletim";
 import {
   agenda, avisoAnotar, avisosPublicos, celulaVazia, ehSuspenso, escala, limpo, pastorais, proximosDias,
   quemServeHoje, rotuloArtigo, tituloAviso,
 } from "@/lib/boletim-web";
 import { diaBrasilia } from "@/lib/datas";
 import { cn } from "@/lib/utils";
-import { Marcado } from "@/components/boletim/Folhas";
+import { FolhasEscaladas, Marcado } from "@/components/boletim/Folhas";
 import { LeitorBoletim, type ItemBoletim } from "./LeitorBoletim";
 
 type Aba = "resumo" | "palavra" | "avisos" | "agenda" | "escalas";
@@ -45,6 +45,7 @@ export function PaginaBoletins({ lista, inicial }: { lista: Boletim[]; inicial?:
   const [aba, setAba] = useState<Aba>("resumo");
   const [folhas, setFolhas] = useState(false);
   const [todas, setTodas] = useState(false);
+  const [folheto, setFolheto] = useState<Boletim | null>(null);
   const raiz = useRef<HTMLDivElement>(null);
   const barra = useRef<HTMLElement>(null);
   const b = itens.find((x) => x.data === dataAtual) ?? itens[0];
@@ -95,7 +96,7 @@ export function PaginaBoletins({ lista, inicial }: { lista: Boletim[]; inicial?:
   }
 
   const anteriores = itens.filter((x) => x.data !== b.data);
-  const visiveis = todas ? anteriores : anteriores.slice(0, 5);
+  const visiveis = todas ? anteriores : anteriores.slice(0, 8);
   return (
     <div ref={raiz} className="[--topo:76px]">
       <Topo b={b} ehAtual={ehAtual} aoFolhas={() => setFolhas(true)} aoAtual={() => atual && abrirEdicao(atual)} />
@@ -139,29 +140,25 @@ export function PaginaBoletins({ lista, inicial }: { lista: Boletim[]; inicial?:
       </section>
 
       {anteriores.length > 0 && (
-        <section className="bg-nevoa py-14 sm:py-16">
+        <section className="bg-nevoa py-16 sm:py-20">
           <div className="container-site">
             <Sobre>Arquivo</Sobre>
             <h2 className="mt-2 text-[1.65rem] font-bold tracking-[-0.02em] text-marca">{ehAtual ? "Boletins anteriores" : "Outras edições"}</h2>
-            <ul className="mt-6 border-t-[3px] border-marca bg-white">
-              {visiveis.map((x) => {
-                const p = pastorais(x)[0];
-                return (
-                  <li key={x.id} className="grid items-center gap-x-5 gap-y-3 border-b border-linha px-5 py-4 sm:grid-cols-[130px_minmax(0,1fr)_auto]">
-                    <span className="font-extrabold tabular-nums text-marca">{dm(x.data)}</span>
-                    <span className="min-w-0">
-                      <b className="block truncate text-[15.5px] text-tinta">{p ? limpo(p.titulo) : x.titulo}</b>
-                      <small className="text-[13px] text-tinta-suave">{p ? `${rotuloArtigo(p)}${p.autor ? ` · ${limpo(p.autor.split("\n")[0]!)}` : ""}` : "Boletim dominical"}</small>
-                    </span>
-                    <span className="flex gap-2">
-                      <button type="button" onClick={() => abrirEdicao(x)} className="btn-primario !h-10 !px-4 !text-[11.5px]">Ler</button>
-                      <a href={pdfDoBoletim(x)} className="btn-contorno !h-10 !px-4 !text-[11.5px]">PDF</a>
-                    </span>
-                  </li>
-                );
-              })}
+            <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-4">
+              {visiveis.map((x) => (
+                <li key={x.id} className="group">
+                  <button type="button" onClick={() => setFolheto(x)} className="block w-full" aria-label={`Abrir o boletim de ${dataPorExtenso(x.data)}`}>
+                    <Capa b={x} />
+                  </button>
+                  <p className="mt-5 text-[15px] font-bold text-marca">{dataPorExtenso(x.data)}</p>
+                  <div className="mt-2 flex gap-4 text-[12px] font-bold uppercase tracking-[0.14em]">
+                    <button type="button" onClick={() => setFolheto(x)} className="text-marca hover:text-marca-funda">Ler</button>
+                    <a href={pdfDoBoletim(x)} className="text-tinta-suave hover:text-marca">PDF</a>
+                  </div>
+                </li>
+              ))}
             </ul>
-            {anteriores.length > 5 && (
+            {anteriores.length > 8 && (
               <button type="button" onClick={() => setTodas((v) => !v)} className="mt-4 inline-flex items-center gap-2 text-[13px] font-bold text-marca hover:underline">
                 {todas ? "Mostrar menos" : `Ver todas as edições (${anteriores.length})`} <ArrowRight size={14} className={cn("transition-transform", todas && "-rotate-90")} />
               </button>
@@ -170,7 +167,20 @@ export function PaginaBoletins({ lista, inicial }: { lista: Boletim[]; inicial?:
         </section>
       )}
 
+      {folheto && <LeitorBoletim item={{ data: folheto.data, titulo: folheto.titulo, pdf: pdfDoBoletim(folheto), boletim: folheto } satisfies ItemBoletim} folhas aoFechar={() => setFolheto(null)} />}
       {folhas && <LeitorBoletim item={{ data: b.data, titulo: b.titulo, pdf: pdfDoBoletim(b), boletim: b } satisfies ItemBoletim} folhas aoFechar={() => setFolhas(false)} />}
+    </div>
+  );
+}
+
+/** A primeira página de verdade, em miniatura, com profundidade. */
+function Capa({ b }: { b: Boletim }) {
+  return (
+    <div className="capa-3d relative w-full overflow-hidden bg-white" style={{ aspectRatio: "210 / 297" }}>
+      <div className="pointer-events-none absolute inset-0">
+        <FolhasEscaladas boletim={b} somentePagina={b.paginas[0]?.id} espaco={0} />
+      </div>
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/10 to-transparent" />
     </div>
   );
 }
@@ -179,15 +189,6 @@ export function PaginaBoletins({ lista, inicial }: { lista: Boletim[]; inicial?:
 
 function Topo({ b, ehAtual, aoFolhas, aoAtual }: { b: Boletim; ehAtual: boolean; aoFolhas: () => void; aoAtual: () => void }) {
   const p = pastorais(b)[0];
-  const [host, setHost] = useState("1iecbsb.vercel.app");
-  const [copiado, setCopiado] = useState(false);
-  useEffect(() => setHost(window.location.host), []);
-  const curto = ehAtual ? `${host}/boletim` : `${host}/boletim/${b.data}`;
-
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText(`https://${curto}`); setCopiado(true); setTimeout(() => setCopiado(false), 1800); }
-    catch { toast.error("Não deu para copiar. Selecione o link e copie."); }
-  };
   const compartilhar = async () => {
     const url = `${window.location.origin}/boletim/${b.data}`;
     const titulo = `Boletim de ${dm(b.data).slice(0, 5)}${p ? ` · ${limpo(p.titulo)}` : ""}`;
@@ -207,13 +208,6 @@ function Topo({ b, ehAtual, aoFolhas, aoAtual }: { b: Boletim; ehAtual: boolean;
               {rotuloArtigo(p)}: <b className="font-semibold text-white">{limpo(p.titulo)}</b>{p.autor ? ` · ${limpo(p.autor.split("\n")[0]!)}` : ""}
             </p>
           )}
-          <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px] text-[#D9E6EF] max-sm:[&_code]:max-w-full max-sm:[&_code]:break-all">
-            <span>{ehAtual ? "Link desta semana:" : "Link desta edição:"}</span>
-            <code className="bg-white/10 px-2 py-1 font-[inherit] font-bold text-white">{curto}</code>
-            <button type="button" onClick={copiar} className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-white">
-              {copiado ? <><Check size={13} /> Copiado</> : <><Copy size={13} /> Copiar</>}
-            </button>
-          </div>
           {!ehAtual && (
             <button type="button" onClick={aoAtual} className="mt-4 inline-flex items-center gap-2 text-[12.5px] font-bold uppercase tracking-[0.14em] text-white hover:underline">
               Ir para o boletim desta semana <ArrowRight size={14} />
