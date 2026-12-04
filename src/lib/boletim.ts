@@ -32,7 +32,10 @@ export type BlocoArtigo = Base & {
   colunas: 1 | 2;
   /** Em duas colunas: fração da largura para a coluna da esquerda (0,5 = iguais). */
   proporcao?: number;
+  /** Fotos acima do texto (até 4, em grade), com legenda opcional. */
+  fotos?: FotoArtigo[];
 };
+export type FotoArtigo = { id: string; src: string; legenda?: string };
 /** Estilo de um aviso: normal, em destaque (fundo névoa) ou em caixa de largura inteira (ex.: motivos de oração). */
 export type EstiloAviso = "normal" | "destaque" | "caixa";
 /** `imagem`: cartaz ou foto opcional, mostrado abaixo do texto do aviso. */
@@ -369,4 +372,23 @@ export function duplicarParaProximo(base: Boletim): Boletim {
     for (const bl of p.blocos) bl.id = novoIdB(bl.tipo.slice(0, 3));
   }
   return c;
+}
+
+
+/**
+ * Na leitura (site e celular), a "Continuação da pastoral" da página seguinte
+ * vira parte do mesmo artigo: texto, fotos e assinatura juntos.
+ */
+export function juntarContinuacoes(blocos: Bloco[]): Bloco[] {
+  const r: Bloco[] = [];
+  for (const b of blocos) {
+    const ant = [...r].reverse().find((x) => x.tipo === "artigo") as BlocoArtigo | undefined;
+    if (b.tipo === "artigo" && ant && /continua/i.test(b.rotulo) && !b.titulo.trim()) {
+      const i = r.indexOf(ant);
+      r[i] = { ...ant, texto: `${ant.texto}\n\n${b.texto}`, fotos: [...(ant.fotos ?? []), ...(b.fotos ?? [])], autor: b.autor || ant.autor };
+      continue;
+    }
+    r.push(b);
+  }
+  return r;
 }

@@ -48,6 +48,85 @@ export const REVISOES: Record<string, number> = { "2026-11-29": 2 };
 export const marcaDaCarga = (data: string) => ((REVISOES[data] ?? 1) > 1 ? `${data}#${REVISOES[data]}` : data);
 
 export function boletinsNovembro(): Boletim[] {
+  const foto = (nome: string, legenda?: string) => ({ id: id("ft"), src: `/boletins/2026-12-06-${nome}.jpg`, ...(legenda ? { legenda } : {}) });
+  const b06 = semana("2026-12-06", (b, x) => {
+    b.versiculo = "Sabei que o Senhor é Deus; foi ele quem nos fez, e dele somos; somos o seu povo e rebanho do seu pastoreio.";
+    b.versiculoRef = "Salmo 100.3";
+    Object.assign(x.p1, {
+      titulo: "IEC de Brasília – 54 anos", autor: "",
+      fotos: [foto("primeiro-grupo", "O primeiro grupo"), foto("construcao-templo", "A construção do templo"), foto("trabalho-tomando-forma", "O trabalho tomando forma"), foto("hoje-em-dia", "Hoje em dia")],
+      texto: `O dia 10 de dezembro de 1972 é uma data marcante na vida da Primeira Igreja Evangélica Congregacional de Brasília. Trata-se do início de uma longa jornada, da qual participou um grupo de cristãos que fixou residência na Capital Federal e que sentiu a necessidade de estender no Planalto Central a tenda erguida pelo casal missionário Sarah e Robert Kalley, que chegou ao Rio de Janeiro em maio de 1855. Após sucessivas reuniões nos lares dos irmãos, o destemido grupo reuniu-se em assembleia para a organização da igreja. Isso aconteceu no Colégio Abraão Lincoln, situado na Avenida L2 Sul – SQ 607 – Bloco A, sob a presidência do reverendo Hospírio Alves da Silva. Procedeu-se à leitura bíblica de Atos dos Apóstolos 1.1-2; logo em seguida, houve uma palavra explicativa acerca do motivo da reunião, passando-se à leitura, discussão e aprovação do Estatuto.
+
+Passados 54 anos, esta igreja ainda pode contemplar o rastro de fé e perseverança deixado pelos pastores, demais oficiais, líderes e membros que por aqui labutaram. As dificuldades enfrentadas não foram suficientes para cessar o avanço de um povo vitorioso chamado para proclamar a Palavra de Deus. Hoje a 1ª IEC de Brasília conta com membros e congregados, num misto de gente de todas as épocas, inclusive com alguns que estavam entre os fundadores do trabalho.`,
+    });
+    Object.assign(x.p2, {
+      rotulo: "Continuação da pastoral", titulo: "",
+      autor: "Pr. Hilário José\n(texto em parte adaptado e ampliado – antes, sob autoria da Mis. Raquel Villela Alves)",
+      fotos: [foto("culto-1"), foto("culto-2")],
+      texto: `Seguindo-se ao que já fizeram nossos precursores, ampliamos os trabalhos entre congregações e diversas parcerias missionárias, como pode ser visto na última página deste boletim. Para nós, uma prova irrefutável da presença e aprovação de Deus ao que nos esforçamos por fazer acontecer aqui, sempre sob a graça e a poderosa mão do sustentador da obra, o Senhor Jesus Cristo.
+
+É um privilégio pertencer a esta igreja, de uma história bonita, de um legado de tanta gente que por aqui tem passado e deixado marcas que se somam aos que neste momento amam servir a Cristo aqui. E uma grande alegria surge nas últimas duas décadas: as crianças que Deus tem-nos permitido ver crescer entre nós. Criança é vida para a igreja. De alguma forma que não sei dizer como acontece, a Bíblia afirma que os pequeninos são meio de Deus fazer emudecer os inimigos: “Da boca de pequeninos e crianças de peito suscitaste força, por causa dos teus adversários, para fazeres emudecer o inimigo e o vingador” (Sl 8.2). Então, as tenho como sinal de Deus, de que Ele está conosco, de que nos protege e afasta os adversários. Vi muitas nascerem, e que hoje, adolescentes ou jovens, já assumem lugares antes vazios. Que bênção! Deus continua sinalizando por meio dessa turma pequena Sua graça sobre nós. Que venham mais! É a igreja que se renova, que demonstra vivacidade, ação de Deus no presente e provisão para o futuro. Não estaria seguro no ministério onde as crianças não estivessem florescendo. Mas elas estão por aí. Força de Deus. Que bom!
+
+Por tudo isto estamos celebrando. Celebrem conosco também as maravilhas de Deus. Entremos por Suas portas com ações de graça e nos Seus átrios com hinos de louvor. Ele é bom e Sua misericórdia dura para sempre e de geração em geração a Sua fidelidade (Sl 100).
+
+A IEC de Brasília é filiada à União das Igrejas Evangélicas Congregacionais do Brasil – UIECB.`,
+    });
+    x.avisos.itens = avisos([
+      ["União de Homens", "Elegeu sua diretoria para 2027, que ficou assim: **Presidente**: Rubens Santos; **Vice-pres.**: Pb. Ricardo Santos; **Secretário**: Sem. Paulo Lima; **Tesoureiro**: Ernesto Pinzan."],
+      ["IECB · 54 anos", "Estamos em festa. Na sexta-feira, realizamos nossa noite de confraternização, com jantar; no sábado, o primeiro culto e hoje encerramos com mais um culto, à noite. Que Deus receba todo nosso preito de gratidão. Somente a Ele a glória!"],
+      ["Retiro de Carnaval", "É logo ali, já na primeira quinzena de fevereiro/2027 e os interessados devem antecipar-se em confirmar participação com o Pr. Aluízio/Talita Lourenço; o que permitirá planejamento e decisões. **Atenção: as vagas são limitadas.**"],
+      ["Fraldas no varal", "Mais um bebê a caminho! O terceiro dos irmãos Pr. Aluízio e Talita Lourenço. Filhos são herança do Senhor, galardão, presente do céu; por isso, estamos muito alegres (Salmo 127.3)."],
+      ["Ceia do Senhor", "Durante o culto vespertino. Preparam a mesa as diaconisas Vera Nascimento e Daniella Lima."],
+      ["Café da manhã dos aniversariantes", "No próximo domingo, 9h, no Espaço Machado, quando iremos agradecer a Deus pelas vidas dos aniversariantes do último trimestre do ano."],
+      ["Bazar missionário", "Ainda está funcionando o nosso Bazar Missionário. Faça uma visitinha. Tem coisa boa lá."],
+      ["Gratificação de Natal", "Desejamos ofertar aos missionários vinculados à igreja uma ajuda natalina, até o dia 20 deste mês. Interessados em ajudar, falar com o Pr. Hilário José."],
+      ["Motivos de oração", "Dc. José Alves, internado em clínica de atenção permanente. Agradecendo a Deus pela existência desta igreja que a tantos tem abençoado.", "caixa"],
+    ]);
+    const a54 = x.avisos.itens.find((a) => a.titulo.startsWith("IECB"));
+    if (a54) Object.assign(a54, { imagem: "/boletins/2026-11-29-iecb-54-anos.jpg", imagemAlt: "Cartaz dos 54 anos da IEC de Brasília: cultos em 5 e 6 de dezembro de 2026, às 19h" });
+    x.escala.linhas = linhasEscala([
+      ["Pregador(a) da manhã", "Ativid. suspensa", "Pr. Aluízio Lourenço"],
+      ["Preg./Dir. Culto Infantil 9h", "Ativid. suspensa", "Sem. Renan/Alexandra"],
+      ["Pregador(a) da noite", "Pr. Eleazar Duarte", "Pr. Aluízio Lourenço"],
+      ["Dirigente da noite", "Pr. Hilário José", "Pr. Aluízio Lourenço"],
+      ["Oficial de Plantão", "Pb. Ricardo Santos", "Dca. Rafaela Amorim"],
+      ["Operador de Som", "Sem. Paulo/Mauro D.", "Mirelly Belo"],
+      ["Portaria/Recepção", "Bianca e Isabella", "Isaac Pinzan"],
+    ]);
+    x.escala.porteiros = porteiros(["Angelita Fortes", "Dca. Dani Lima", "Dominiky Lima", "Grazielly Silva", "Uilima Rodrigues", "Sem. Rubens S."]);
+    x.semana.linhas = semanaLinhas([
+      ["Preletor/Pregador", "Pr. Aluízio Lourenço", "Recesso"], ["Dirigente da Oração", "Dca. Ozanilda Santos", "Recesso"],
+      ["Dirigente do Louvor", "Min. Louvor", "Recesso"], ["Operador de Som/Mult.", "Por escala", "Recesso"],
+    ]);
+    x.agenda.grupos = [
+      { id: id("g"), titulo: "DEZEMBRO", itens: itensAgenda([
+        ["5 (sab)", "19h", "Culto de Gratidão a Deus – IECB 54 Anos"], ["6 (dom)", "-", "Recesso da Escola Dominical"], ["6 (dom)", "19h", "Culto e Ceia do Senhor – IECB 54 Anos"],
+        ["13 (dom)", "9h", "Café da Manhã – aniversariantes do trimestre"], ["13 (dom)", "10h20", "Início da Escola Dominical de Verão"],
+        ["20 (dom)", "9h", "Culto e Ceia do Senhor"], ["20 (dom)", "19h", "Culto de Natal"],
+        ["25 (sex)", "-", "Natal em Família"], ["31 (qui)", "19h", "Culto de Encerramento do Ano"],
+      ]) },
+      { id: id("g"), titulo: "JANEIRO 2027", itens: itensAgenda([
+        ["1º (sex)", "-", "Feriado de Ano Novo"], ["3 (dom)", "19h", "Culto e Ceia do Senhor (vespertino)"],
+        ["17 (dom)", "9h", "Culto e Ceia do Senhor (matutino)"], ["17 (dom)", "-", "Domingo Machado - Missionário"],
+      ]) },
+    ];
+    const aniv = b.paginas.flatMap((pg) => pg.blocos).find((bl) => bl.tipo === "aniversariantes");
+    if (aniv && aniv.tipo === "aniversariantes") {
+      aniv.titulo = "ANIVERSARIANTES DE DEZEMBRO";
+      aniv.linhas = [
+        ["2", "Dc. Ricardo Bernardino de Lima"], ["6", "Cidália Varela"], ["7", "César Gabriel Scherpel\nDavi Tomiello Gomes da Silva"],
+        ["10", "Cas. Leonardo e Dandara (10 anos)\nHelena Gomes Quinco"],
+        ["11", "Maria Fernanda Rodrigues Santos\nRubens Ferreira dos Santos\nCas. Wescley e Luciana (22 anos)"],
+        ["12", "Paulo Henrique do Ó Lima\nCas. Wanderson e Dca. Rafaela (28 anos)\nCas. Gleuber e Naranrry (10 anos)"],
+        ["14", "Pb. Jairo Rodrigues da Silva\nTereza Bispo da Graça\nDébora dos Santos Barbosa Tolentino"],
+        ["16", "Cas. Hugo e Dayane Sant’Anna (9 anos)\nAugustus Rodrigues Lourenço"], ["17", "Cas. Pb. Jorge e Dina (38 anos)"],
+        ["18", "Cas. Pb. Jairo e Moema (55 anos)"], ["21", "Maria Ednalda Tomaz Bonacorso\nCas. Renan e Stefanie Alves (13 anos)"],
+        ["23", "Gabriel Martins Rocha"], ["26", "Mariana de Barros Rodrigues da Silva"], ["27", "Rebeca Soares Fortes\nElias Brandão de Souza"],
+        ["28", "Lucas Cordeiro Nascimento Bispo da Graça"], ["30", "Cas. Leandro e Daiany (17 anos)"],
+      ].map(([dia, nomes]) => ({ id: id("an"), dia: dia!, nomes: nomes! }));
+    }
+  });
+
   const b29 = semana("2026-11-29", (b, x) => {
     b.versiculo = "E perseveravam na doutrina dos apóstolos e na comunhão, no partir do pão e nas orações. Em cada alma havia temor… Todos os que creram estavam juntos…";
     b.versiculoRef = "Atos 2.42-44";
@@ -269,5 +348,5 @@ Num tempo em que tanto se pergunta como somos vistos pelos outros, o exemplo de 
     ];
   });
 
-  return [b29, b22, b15, b08];
+  return [b06, b29, b22, b15, b08];
 }

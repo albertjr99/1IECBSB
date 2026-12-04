@@ -3,13 +3,14 @@
  * Avisos, Agenda, Escalas), a partir dos mesmos blocos das folhas impressas.
  * Os motivos de oração ficam fora da versão pública (dados de saúde).
  */
+import { juntarContinuacoes } from "./boletim";
 import type { Bloco, BlocoAgenda, BlocoArtigo, BlocoAvisos, BlocoEscala, Boletim, ItemAviso } from "./boletim";
 
 /** Endereço público do site (para o link curto e as prévias no WhatsApp). */
 export const SITE_URL = "https://1iecbsb.vercel.app";
 
 export const limpo = (t: string) => t.replace(/\*+/g, "").replace(/\s+/g, " ").trim();
-const blocos = (b: Boletim) => b.paginas.flatMap((p) => p.blocos);
+const blocos = (b: Boletim) => juntarContinuacoes(b.paginas.flatMap((p) => p.blocos));
 const doTipo = <T extends Bloco["tipo"]>(b: Boletim, t: T) => blocos(b).filter((x): x is Extract<Bloco, { tipo: T }> => x.tipo === t);
 
 export const ehOracao = (a: ItemAviso) => /ora[çc][ãa]o/i.test(a.titulo) && (a.estilo === "caixa" || /motivo/i.test(a.titulo));

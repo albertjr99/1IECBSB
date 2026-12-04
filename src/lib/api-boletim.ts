@@ -174,7 +174,7 @@ export const boletimDaSemana = createServerFn({ method: "GET" }).handler(async (
   return {
     data: b.data,
     atualizadoEm: b.atualizadoEm,
-    pastoral: p ? { rotulo: limpo(p.rotulo) || "Pastoral", titulo: limpo(p.titulo), autor: limpo(p.autor) } : null,
+    pastoral: p ? { rotulo: limpo(p.rotulo) || "Pastoral", titulo: limpo(p.titulo), autor: limpo(p.autor.split("\n")[0]!) } : null,
     avisos: ordem.slice(0, 3).map(tituloAviso),
   };
 });

@@ -151,7 +151,7 @@ export function PaginaBoletins({ lista, inicial }: { lista: Boletim[]; inicial?:
                     <span className="font-extrabold tabular-nums text-marca">{dm(x.data)}</span>
                     <span className="min-w-0">
                       <b className="block truncate text-[15.5px] text-tinta">{p ? limpo(p.titulo) : x.titulo}</b>
-                      <small className="text-[13px] text-tinta-suave">{p ? `${rotuloArtigo(p)}${p.autor ? ` · ${limpo(p.autor)}` : ""}` : "Boletim dominical"}</small>
+                      <small className="text-[13px] text-tinta-suave">{p ? `${rotuloArtigo(p)}${p.autor ? ` · ${limpo(p.autor.split("\n")[0]!)}` : ""}` : "Boletim dominical"}</small>
                     </span>
                     <span className="flex gap-2">
                       <button type="button" onClick={() => abrirEdicao(x)} className="btn-primario !h-10 !px-4 !text-[11.5px]">Ler</button>
@@ -204,7 +204,7 @@ function Topo({ b, ehAtual, aoFolhas, aoAtual }: { b: Boletim; ehAtual: boolean;
           <h1 className="mt-3 text-[2rem] font-bold leading-[1.05] tracking-[-0.03em] [text-wrap:balance] sm:text-[2.9rem]">{dataImpressa(b.data)}</h1>
           {p && (
             <p className="mt-2.5 text-[15px] text-[#D9E6EF]">
-              {rotuloArtigo(p)}: <b className="font-semibold text-white">{limpo(p.titulo)}</b>{p.autor ? ` · ${limpo(p.autor)}` : ""}
+              {rotuloArtigo(p)}: <b className="font-semibold text-white">{limpo(p.titulo)}</b>{p.autor ? ` · ${limpo(p.autor.split("\n")[0]!)}` : ""}
             </p>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12.5px] text-[#D9E6EF] max-sm:[&_code]:max-w-full max-sm:[&_code]:break-all">
@@ -272,7 +272,7 @@ function Resumo({ b, ir }: { b: Boletim; ir: (a: Aba) => void }) {
         <Sobre>Nesta edição</Sobre>
         <div className="mt-2">
           {arts.map((a) => (
-            <ItemNesta key={a.id} k={rotuloArtigo(a)} t={limpo(a.titulo)} sub={limpo(a.autor)} acao="Ler" onClick={() => ir("palavra")} />
+            <ItemNesta key={a.id} k={rotuloArtigo(a)} t={limpo(a.titulo)} sub={limpo(a.autor.split("\n")[0]!)} acao="Ler" onClick={() => ir("palavra")} />
           ))}
           {primeiro && (
             <ItemNesta
@@ -333,6 +333,16 @@ function Palavra({ b }: { b: Boletim }) {
       {arts.map((a) => (
         <article key={a.id}>
           <Titulo sobre={rotuloArtigo(a)}>{limpo(a.titulo)}</Titulo>
+          {a.fotos?.length ? (
+            <div className="mb-7 grid grid-cols-2 gap-2 sm:gap-3">
+              {a.fotos.map((f) => (
+                <figure key={f.id} className="relative m-0 aspect-[4/3] overflow-hidden bg-nevoa">
+                  <img src={f.src} alt={f.legenda || "Foto"} loading="lazy" className="size-full object-cover" />
+                  {f.legenda && <figcaption className="absolute bottom-0 left-0 bg-white/95 px-2.5 py-1 text-[12px] font-bold text-tinta">{f.legenda}</figcaption>}
+                </figure>
+              ))}
+            </div>
+          ) : null}
           <div className="grid gap-4 text-[16.5px] leading-[1.75] text-tinta">
             {paragrafos(a.texto).map((p, i) => {
               const epigrafe = /^[“"]/.test(p.trim()) && p.length < 420;
@@ -341,7 +351,12 @@ function Palavra({ b }: { b: Boletim }) {
                 : <p key={i}><Marcado texto={p} /></p>;
             })}
           </div>
-          {a.autor && <p className="mt-5 flex items-center gap-2.5 font-bold text-marca"><span aria-hidden className="h-0.5 w-6 bg-destaque" />{limpo(a.autor)}</p>}
+          {a.autor && (
+            <div className="mt-5">
+              <p className="flex items-center gap-2.5 font-bold text-marca"><span aria-hidden className="h-0.5 w-6 bg-destaque" />{limpo(a.autor.split("\n")[0]!)}</p>
+              {a.autor.split("\n").slice(1).map((l, i) => <p key={i} className="mt-1 pl-[34px] text-[13px] italic text-tinta-suave">{l}</p>)}
+            </div>
+          )}
         </article>
       ))}
       {arts.length === 0 && <p className="text-tinta-suave">Esta edição não tem pastoral.</p>}

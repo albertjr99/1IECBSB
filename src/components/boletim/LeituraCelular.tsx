@@ -4,7 +4,7 @@
  * numa tela de telefone).
  */
 import { useRef, useState, type ReactNode } from "react";
-import { type Bloco, type Boletim } from "@/lib/boletim";
+import { juntarContinuacoes, type Bloco, type Boletim } from "@/lib/boletim";
 import { Marcado } from "./Folhas";
 import "./leitura-celular.css";
 import { dataComDia } from "@/lib/datas";
@@ -47,7 +47,10 @@ function partesDoBloco(b: Bloco): ParteLeitura[] {
       const rotulo = limpo(b.rotulo || "") || "Pastoral";
       const curto = /^segunda/i.test(rotulo) ? "Segunda pastoral" : rotulo.split(/\s+/).slice(0, 3).join(" ");
       return [{ id: b.id, rotulo: curto, el: (
-        <Parte rotulo={b.rotulo} titulo={limpo(b.titulo)}>{corpo(b.texto)}{b.autor && <p className="bl-autor">{b.autor}</p>}</Parte>
+        <Parte rotulo={b.rotulo} titulo={limpo(b.titulo)}>
+          {b.fotos?.length ? <div className="bl-fotos">{b.fotos.map((f) => <figure key={f.id}><img src={f.src} alt={f.legenda || "Foto"} loading="lazy" />{f.legenda && <figcaption>{f.legenda}</figcaption>}</figure>)}</div> : null}
+          {corpo(b.texto)}{b.autor && <p className="bl-autor">{b.autor.split("\n").map((l, i) => i ? <small key={i}>{l}</small> : <span key={i}>{l}</span>)}</p>}
+        </Parte>
       ) }];
     }
     case "avisos": {
@@ -114,7 +117,7 @@ function partesDoBloco(b: Bloco): ParteLeitura[] {
 
 /** Boletim em partes: abas no topo, uma parte por vez, "anterior / próxima" no pé. */
 export function LeituraCelular({ boletim, className, comecarNaPrimeiraParte }: { boletim: Boletim; className?: string; comecarNaPrimeiraParte?: boolean }) {
-  const partes = boletim.paginas.flatMap((p) => p.blocos).flatMap(partesDoBloco);
+  const partes = juntarContinuacoes(boletim.paginas.flatMap((p) => p.blocos)).flatMap(partesDoBloco);
   // no site, já abre na primeira parte (a pastoral); o "Início" com o sumário fica na primeira aba
   const [atual, setAtual] = useState(comecarNaPrimeiraParte && partes.length ? 1 : 0);
   const abas = useRef<HTMLDivElement>(null);

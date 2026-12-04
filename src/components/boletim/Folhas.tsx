@@ -239,16 +239,27 @@ function BlocoView({ b, ativo = false }: { b: Bloco; ativo?: boolean }) {
 
   switch (b.tipo) {
     case "artigo": {
+      const fotos = b.fotos?.length ? (
+        <div className={`bol-fotos bol-fotos-${Math.min(b.fotos.length, 4)}`}>
+          {b.fotos.map((f) => (
+            <figure key={f.id}>
+              <img src={f.src} alt={f.legenda || "Foto"} />
+              {f.legenda && <figcaption>{f.legenda}</figcaption>}
+            </figure>
+          ))}
+        </div>
+      ) : null;
       if (b.colunas === 2) {
         // rótulo e título por cima das duas colunas; o texto corre de uma coluna para a outra
         const pecas: Peca[] = [
           ...paragrafos(b.texto).map((t) => ({ tag: "p" as const, texto: t, divisivel: true })),
-          ...(b.autor ? [{ tag: "p" as const, classe: "bol-assinatura", texto: b.autor, divisivel: false }] : []),
+          ...(b.autor ? b.autor.split("\n").map((l, i) => ({ tag: "p" as const, classe: i ? "bol-credito-p" : "bol-assinatura", texto: l, divisivel: false })) : []),
         ];
         return (
           <div className="bol-artigo bol-artigo-2col" style={estilo}>
             {mostra(b.rotulo) && <div className="bol-rotulo">{T(b.rotulo, (x, v) => { x.rotulo = v; }, "linha", "Rótulo (ex.: Pastoral)")}</div>}
             {mostra(b.titulo) && <h2>{T(b.titulo, (x, v) => { x.titulo = v; }, "linha", "Título")}</h2>}
+            {fotos}
             <FluxoColunas pecas={pecas} proporcao={b.proporcao ?? 0.5} gapPt={18} classe="bol-artigo bol-2col" {...(estilo ? { estilo } : {})} />
           </div>
         );
@@ -258,8 +269,11 @@ function BlocoView({ b, ativo = false }: { b: Bloco; ativo?: boolean }) {
           <div className="bol-texto">
             {mostra(b.rotulo) && <div className={`bol-rotulo ${b.rotuloLado === "direita" ? "bol-dir" : ""}`}>{T(b.rotulo, (x, v) => { x.rotulo = v; }, "linha", "Rótulo (ex.: Pastoral)")}</div>}
             {mostra(b.titulo) && <h2>{T(b.titulo, (x, v) => { x.titulo = v; }, "linha", "Título")}</h2>}
+            {fotos}
             {paras(b.texto, (x, v) => { x.texto = v; })}
-            {mostra(b.autor) && <p className="bol-assinatura">{T(b.autor, (x, v) => { x.autor = v; }, "linha", "Assinatura")}</p>}
+            {mostra(b.autor) && (!ed && b.autor.includes("\n")
+              ? <p className="bol-assinatura">{b.autor.split("\n").map((l, i) => i ? <small key={i} className="bol-credito">{l}</small> : <span key={i}>{l}</span>)}</p>
+              : <p className="bol-assinatura">{T(b.autor, (x, v) => { x.autor = v; }, "linha", "Assinatura")}</p>)}
           </div>
         </div>
       );
