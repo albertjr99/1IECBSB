@@ -26,7 +26,7 @@ function Programacao() {
   const passados = publicados.filter((x) => (x.dataFim || x.data) < hoje).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 6);
   return (
     <>
-      <CapaPagina rotulo="Toda semana" titulo={p.titulo} texto={p.subtitulo} />
+      <CapaPagina rotulo="Toda semana" titulo={p.titulo} texto={p.subtitulo} foto="programacao" />
       <section className="container-site overflow-hidden py-16">
         <AgendaSemanal />
         {p.aviso && <p className="mt-4 text-center text-sm text-tinta-suave">{p.aviso}</p>}

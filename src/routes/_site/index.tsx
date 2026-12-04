@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Momentos, fotosDestaque } from "@/components/site/Galeria";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Baby, BookOpen, Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 import type { Conteudo } from "@/lib/conteudo";
@@ -72,9 +73,9 @@ function Hero() {
           )}
         </div>
         <div data-tilt="5" data-plano className="monte-palco relative -mr-5 sm:-mr-8 lg:mr-0">
-          <MonteFoto imagem={h.imagem} horizonte={false} />
+          <MonteFoto imagem={h.imagem} imagens={[...(h.imagem ? [h.imagem] : []), ...fotosDestaque(c.galeria).map((f) => f.src)]} horizonte={false} />
           {prox && (
-            <Link to="/programacao" data-z style={{ "--z": "60px" } as React.CSSProperties} className="vidro hero-chip absolute bottom-[9%] left-[16%] flex items-center gap-4 px-5 py-4 text-white sm:left-[22%]">
+            <Link to="/programacao" data-z style={{ "--z": "60px" } as React.CSSProperties} className="vidro hero-chip absolute !bg-[#002a47]/75 bottom-[9%] left-[16%] flex items-center gap-4 px-5 py-4 text-white sm:left-[22%]">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15 ring-1 ring-white/30"><Clock size={19} /></span>
               <span>
                 <span className="block text-[10.5px] font-bold uppercase tracking-[0.22em] text-white/75">Próximo encontro · {prox.quando}</span>
@@ -321,7 +322,7 @@ function Localizacao() {
 }
 
 function Inicio() {
-  const { inicio } = useConteudo();
+  const { inicio, galeria } = useConteudo();
   const m = inicio.mostrar;
   return (
     <>
@@ -330,6 +331,7 @@ function Inicio() {
       {m.boletim && <BoletimSemana />}
       {m.programacao && <div data-editar="programacao"><Programacao /></div>}
       {m.visita && <div data-editar="inicio" data-editar-rotulo="Planeje sua visita"><Visita /></div>}
+      {m.momentos && <div data-editar="galeria" data-editar-rotulo="Momentos (galeria)"><Momentos galeria={galeria} /></div>}
       {m.boasVindas && <div data-editar="inicio" data-editar-rotulo="Boas-vindas"><BoasVindas /></div>}
       {m.mensagens && <div data-editar="mensagens"><UltimasMensagens /></div>}
       {m.eventos && <div data-editar="eventos"><Eventos /></div>}

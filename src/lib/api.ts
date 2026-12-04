@@ -105,7 +105,7 @@ async function protegerMarca(c: Conteudo, papel: string): Promise<Conteudo> {
 const PARTE_DO_SITE: Record<string, string> = {
   geral: "Dados da igreja", aparencia: "Identidade visual", menu: "Menu", inicio: "Página inicial", programacao: "Agenda semanal",
   eventos: "Eventos", sobre: "A Igreja", lideranca: "Liderança", ministerios: "Ministérios", mensagens: "Mensagens",
-  contribua: "Contribua", contato: "Contato e rodapé", rodape: "Contato e rodapé", hinario: "Hinário",
+  contribua: "Contribua", galeria: "Galeria", contato: "Contato e rodapé", rodape: "Contato e rodapé", hinario: "Hinário",
 };
 
 export const salvarRascunho = createServerFn({ method: "POST" })

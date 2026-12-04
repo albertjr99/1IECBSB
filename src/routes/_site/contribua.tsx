@@ -40,7 +40,7 @@ function Contribua() {
   const pix = useMemo(() => (c.pixChave ? brCode({ chave: normalizarChave(c.pixChave, c.pixTipo), nome: "PRIMEIRA IEC BRASILIA" }) : ""), [c.pixChave, c.pixTipo, c.pixFavorecido]);
   return (
     <>
-      <CapaPagina rotulo="Dízimos e ofertas" titulo={c.titulo} texto={c.texto} />
+      <CapaPagina rotulo="Dízimos e ofertas" titulo={c.titulo} texto={c.texto} foto="contribua" />
       <section className="container-site grid gap-10 py-20 lg:grid-cols-[1fr_1.1fr]">
         <div>
           {c.versiculo && (

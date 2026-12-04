@@ -59,7 +59,7 @@ const EDITAR_SITE: ItemNav = { id: "editar-site", rotulo: "Editar o site", Icone
 
 /** Páginas do site e as partes que dá para editar em cada uma. */
 const PAGINAS_SITE: { rotulo: string; caminho: string; partes: string[] }[] = [
-  { rotulo: "Início", caminho: "/", partes: ["inicio", "programacao", "mensagens", "eventos", "contribua", "geral", "contato"] },
+  { rotulo: "Início", caminho: "/", partes: ["inicio", "galeria", "programacao", "mensagens", "eventos", "contribua", "geral", "contato"] },
   { rotulo: "A Igreja", caminho: "/sobre", partes: ["sobre", "contato"] },
   { rotulo: "Liderança", caminho: "/lideranca", partes: ["lideranca", "contato"] },
   { rotulo: "Ministérios", caminho: "/ministerios", partes: ["ministerios", "contato"] },
@@ -67,6 +67,7 @@ const PAGINAS_SITE: { rotulo: string; caminho: string; partes: string[] }[] = [
   { rotulo: "Mensagens", caminho: "/mensagens", partes: ["mensagens", "contato"] },
   { rotulo: "Contribua", caminho: "/contribua", partes: ["contribua", "contato"] },
   { rotulo: "Contato", caminho: "/contato", partes: ["contato", "geral"] },
+  { rotulo: "Galeria", caminho: "/galeria", partes: ["galeria"] },
 ];
 
 /** Itens que aparecem no menu, apagados, para todos: ainda não abrem. */

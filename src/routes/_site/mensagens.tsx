@@ -76,7 +76,7 @@ function Mensagens() {
 
   return (
     <>
-      <CapaPagina rotulo="Assista" titulo={m.titulo} texto={m.subtitulo} />
+      <CapaPagina rotulo="Assista" titulo={m.titulo} texto={m.subtitulo} foto="mensagens" />
       <section className="container-site py-12">
         <div className="sticky top-[76px] md:top-[116px] xl:top-[128px] z-20 -mx-5 border-b border-linha bg-fundo px-5 py-4 sm:-mx-8 sm:px-8">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

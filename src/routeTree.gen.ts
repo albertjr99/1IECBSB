@@ -36,6 +36,8 @@ import { Route as FichaTokenRouteImport } from './routes/ficha.$token'
 import { Route as VotarTokenRouteImport } from './routes/votar.$token'
 import { Route as SiteBoletimIndexRouteImport } from './routes/_site/boletim.index'
 import { Route as SiteBoletimDataRouteImport } from './routes/_site/boletim.$data'
+import { Route as SiteGaleriaIndexRouteImport } from './routes/_site/galeria.index'
+import { Route as SiteGaleriaAlbumRouteImport } from './routes/_site/galeria.$album'
 import { Route as SiteHinarioIndexRouteImport } from './routes/_site/hinario.index'
 import { Route as SiteHinarioNumeroRouteImport } from './routes/_site/hinario.$numero'
 import { Route as SiteMinisteriosIdRouteImport } from './routes/_site/ministerios_.$id'
@@ -189,6 +191,16 @@ const SiteBoletimDataRoute = SiteBoletimDataRouteImport.update({
   path: '/boletim/$data',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteGaleriaIndexRoute = SiteGaleriaIndexRouteImport.update({
+  id: '/galeria/',
+  path: '/galeria/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteGaleriaAlbumRoute = SiteGaleriaAlbumRouteImport.update({
+  id: '/galeria/$album',
+  path: '/galeria/$album',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteHinarioIndexRoute = SiteHinarioIndexRouteImport.update({
   id: '/hinario/',
   path: '/hinario/',
@@ -306,6 +318,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/boletim/$data': typeof SiteBoletimDataRoute
+  '/galeria/$album': typeof SiteGaleriaAlbumRoute
   '/hinario/$numero': typeof SiteHinarioNumeroRoute
   '/ministerios/$id': typeof SiteMinisteriosIdRoute
   '/api/certidao/$id': typeof ApiCertidaoIdRoute
@@ -321,6 +334,7 @@ export interface FileRoutesByFullPath {
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
   '/boletim/': typeof SiteBoletimIndexRoute
+  '/galeria/': typeof SiteGaleriaIndexRoute
   '/hinario/': typeof SiteHinarioIndexRoute
   '/api/boletim/$id/og': typeof ApiBoletimIdOgRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
@@ -351,6 +365,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/app': typeof AppIndexRoute
   '/boletim/$data': typeof SiteBoletimDataRoute
+  '/galeria/$album': typeof SiteGaleriaAlbumRoute
   '/hinario/$numero': typeof SiteHinarioNumeroRoute
   '/ministerios/$id': typeof SiteMinisteriosIdRoute
   '/api/certidao/$id': typeof ApiCertidaoIdRoute
@@ -366,6 +381,7 @@ export interface FileRoutesByTo {
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
   '/boletim': typeof SiteBoletimIndexRoute
+  '/galeria': typeof SiteGaleriaIndexRoute
   '/hinario': typeof SiteHinarioIndexRoute
   '/api/boletim/$id/og': typeof ApiBoletimIdOgRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
@@ -399,6 +415,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/app/': typeof AppIndexRoute
   '/_site/boletim/$data': typeof SiteBoletimDataRoute
+  '/_site/galeria/$album': typeof SiteGaleriaAlbumRoute
   '/_site/hinario/$numero': typeof SiteHinarioNumeroRoute
   '/_site/ministerios_/$id': typeof SiteMinisteriosIdRoute
   '/api/certidao/$id': typeof ApiCertidaoIdRoute
@@ -414,6 +431,7 @@ export interface FileRoutesById {
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
   '/_site/boletim/': typeof SiteBoletimIndexRoute
+  '/_site/galeria/': typeof SiteGaleriaIndexRoute
   '/_site/hinario/': typeof SiteHinarioIndexRoute
   '/api/boletim/$id/og': typeof ApiBoletimIdOgRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
@@ -447,6 +465,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/app/'
     | '/boletim/$data'
+    | '/galeria/$album'
     | '/hinario/$numero'
     | '/ministerios/$id'
     | '/api/certidao/$id'
@@ -462,6 +481,7 @@ export interface FileRouteTypes {
     | '/impressao/boletim/$id'
     | '/impressao/secretaria/$tipo'
     | '/boletim/'
+    | '/galeria/'
     | '/hinario/'
     | '/api/boletim/$id/og'
     | '/api/boletim/$id/pdf'
@@ -492,6 +512,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/boletim/$data'
+    | '/galeria/$album'
     | '/hinario/$numero'
     | '/ministerios/$id'
     | '/api/certidao/$id'
@@ -507,6 +528,7 @@ export interface FileRouteTypes {
     | '/impressao/boletim/$id'
     | '/impressao/secretaria/$tipo'
     | '/boletim'
+    | '/galeria'
     | '/hinario'
     | '/api/boletim/$id/og'
     | '/api/boletim/$id/pdf'
@@ -539,6 +561,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/app/'
     | '/_site/boletim/$data'
+    | '/_site/galeria/$album'
     | '/_site/hinario/$numero'
     | '/_site/ministerios_/$id'
     | '/api/certidao/$id'
@@ -554,6 +577,7 @@ export interface FileRouteTypes {
     | '/impressao/boletim/$id'
     | '/impressao/secretaria/$tipo'
     | '/_site/boletim/'
+    | '/_site/galeria/'
     | '/_site/hinario/'
     | '/api/boletim/$id/og'
     | '/api/boletim/$id/pdf'
@@ -772,6 +796,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteBoletimDataRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/galeria/': {
+      id: '/_site/galeria/'
+      path: '/galeria'
+      fullPath: '/galeria/'
+      preLoaderRoute: typeof SiteGaleriaIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/galeria/$album': {
+      id: '/_site/galeria/$album'
+      path: '/galeria/$album'
+      fullPath: '/galeria/$album'
+      preLoaderRoute: typeof SiteGaleriaAlbumRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/hinario/': {
       id: '/_site/hinario/'
       path: '/hinario'
@@ -914,9 +952,11 @@ interface SiteRouteChildren {
   SiteSobreRoute: typeof SiteSobreRoute
   SiteIndexRoute: typeof SiteIndexRoute
   SiteBoletimDataRoute: typeof SiteBoletimDataRoute
+  SiteGaleriaAlbumRoute: typeof SiteGaleriaAlbumRoute
   SiteHinarioNumeroRoute: typeof SiteHinarioNumeroRoute
   SiteMinisteriosIdRoute: typeof SiteMinisteriosIdRoute
   SiteBoletimIndexRoute: typeof SiteBoletimIndexRoute
+  SiteGaleriaIndexRoute: typeof SiteGaleriaIndexRoute
   SiteHinarioIndexRoute: typeof SiteHinarioIndexRoute
 }
 
@@ -933,9 +973,11 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteSobreRoute: SiteSobreRoute,
   SiteIndexRoute: SiteIndexRoute,
   SiteBoletimDataRoute: SiteBoletimDataRoute,
+  SiteGaleriaAlbumRoute: SiteGaleriaAlbumRoute,
   SiteHinarioNumeroRoute: SiteHinarioNumeroRoute,
   SiteMinisteriosIdRoute: SiteMinisteriosIdRoute,
   SiteBoletimIndexRoute: SiteBoletimIndexRoute,
+  SiteGaleriaIndexRoute: SiteGaleriaIndexRoute,
   SiteHinarioIndexRoute: SiteHinarioIndexRoute,
 }
 

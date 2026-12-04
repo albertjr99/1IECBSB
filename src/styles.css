@@ -449,3 +449,29 @@
 @media (max-width: 639px) { .faixa-link { padding: 0 0.6rem; letter-spacing: 0.08em; } }
 @keyframes surgir { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { [class*="animate-[surgir"] { animation: none !important; } }
+
+/* Galeria: fileiras de fotos que correm devagar (página inicial) */
+.momentos-trilho { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.momentos-faixa { display: flex; gap: 12px; width: max-content; animation: momentos-anda 90s linear infinite; }
+.momentos-volta { animation-direction: reverse; animation-duration: 110s; }
+.momentos-trilho:hover .momentos-faixa, .momentos-trilho:focus-within .momentos-faixa { animation-play-state: paused; }
+@keyframes momentos-anda { to { transform: translateX(calc(-50% - 6px)); } }
+@media (min-width: 640px) { .momentos-faixa { gap: 16px; } @keyframes momentos-anda { to { transform: translateX(calc(-50% - 8px)); } } }
+@media (prefers-reduced-motion: reduce) {
+  .momentos-faixa { animation: none; }
+  .momentos-trilho { overflow-x: auto; mask-image: none; }
+}
+.foto-entra { animation: foto-entra .35s ease-out; }
+@keyframes foto-entra { from { opacity: 0; transform: scale(.985); } }
+
+/* Carrossel dentro do monte, no topo da página inicial */
+.monte-slide { opacity: 0; transition: opacity 1.6s ease; }
+.monte-slide.ativo { opacity: 1; }
+.monte-slide.ativo image { animation: monte-zoom 9s ease-out forwards; }
+.monte-slide image { transform-box: fill-box; transform-origin: center; }
+@keyframes monte-zoom { from { transform: scale(1.08); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .monte-slide { transition: none; } .monte-slide.ativo image { animation: none; } }
+
+/* Topo das páginas com foto */
+.capa-foto { position: absolute; inset: 0; z-index: -2; background-size: cover; background-position: center 35%; }
+.capa-foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, rgba(0,42,71,.96) 0%, rgba(0,42,71,.86) 42%, rgba(0,67,111,.55) 100%); }

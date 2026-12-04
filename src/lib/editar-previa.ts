@@ -6,7 +6,7 @@
  */
 const ROTULOS: Record<string, string> = {
   geral: "Dados da igreja", inicio: "Página inicial", programacao: "Agenda semanal", eventos: "Eventos", sobre: "A Igreja",
-  lideranca: "Liderança", ministerios: "Ministérios", mensagens: "Mensagens", contribua: "Contribua", contato: "Contato e rodapé",
+  lideranca: "Liderança", ministerios: "Ministérios", mensagens: "Mensagens", contribua: "Contribua", contato: "Contato e rodapé", galeria: "Galeria",
 };
 
 export function instalarEditarPrevia(canal: string) {

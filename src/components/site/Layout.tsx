@@ -230,6 +230,7 @@ function Rodape() {
               <li key={m.id}><LinkSite para={m.para} className="hover:text-white">{m.rotulo}</LinkSite></li>
             ))}
             <li><Link to="/ao-vivo" className="hover:text-white">Ao vivo</Link></li>
+            <li><LinkSite para="/galeria" className="hover:text-white">Galeria</LinkSite></li>
           </ul>
           {c.rodape.texto && <p className="mt-4 text-[13.5px] text-white/60">{c.rodape.texto}</p>}
         </nav>
@@ -265,7 +266,7 @@ function Rodape() {
 }
 
 /** Que parte do conteúdo cada página edita (para clicar e editar no painel). */
-const EDITAR_PAGINA: Record<string, string> = { "/sobre": "sobre", "/lideranca": "lideranca", "/ministerios": "ministerios", "/programacao": "programacao", "/mensagens": "mensagens", "/contribua": "contribua", "/contato": "contato" };
+const EDITAR_PAGINA: Record<string, string> = { "/sobre": "sobre", "/lideranca": "lideranca", "/ministerios": "ministerios", "/programacao": "programacao", "/mensagens": "mensagens", "/contribua": "contribua", "/contato": "contato", "/galeria": "galeria" };
 
 export function LayoutSite({ children }: { children: ReactNode }) {
   const pagina = useRouterState({ select: (s) => s.location.pathname }).replace(/\/$/, "") || "/";
@@ -281,7 +282,7 @@ export function LayoutSite({ children }: { children: ReactNode }) {
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-4 focus:py-2">Pular para o conteúdo</a>
       <AvisoEvento />
       <Cabecalho />
-      <main id="conteudo" className="flex-1" {...(EDITAR_PAGINA[pagina] ? { "data-editar": EDITAR_PAGINA[pagina] } : {})}>{children}</main>
+      <main id="conteudo" className="flex-1" {...(EDITAR_PAGINA[pagina] ?? (pagina.startsWith("/galeria") ? "galeria" : "") ? { "data-editar": EDITAR_PAGINA[pagina] ?? "galeria" } : {})}>{children}</main>
       <div data-editar="contato" data-editar-rotulo="Rodapé"><Rodape /></div>
       <AvisoCookies />
       <Efeitos />
@@ -308,9 +309,12 @@ export function CabecalhoSecao({ rotulo, titulo, texto, link, rotuloLink, claro 
 }
 
 /** Cabeçalho das páginas internas: azul-noite com o grafismo Monte ao fundo. */
-export function CapaPagina({ rotulo, titulo, texto }: { rotulo?: string; titulo: string; texto?: string }) {
+export function CapaPagina({ rotulo, titulo, texto, foto }: { rotulo?: string; titulo: string; texto?: string; /** chave da página em galeria.capas, ou o endereço da foto */ foto?: string }) {
+  const { galeria } = useConteudo();
+  const src = foto ? ((galeria.capas as Record<string, string>)[foto] ?? (foto.startsWith("/") || foto.startsWith("http") ? foto : "")) : "";
   return (
-    <section className="capa-pagina grafismo-monte-escuro overflow-hidden bg-marca-funda text-white">
+    <section className={cn("capa-pagina relative isolate overflow-hidden bg-marca-funda text-white", !src && "grafismo-monte-escuro")}>
+      {src && <div aria-hidden className="capa-foto" style={{ backgroundImage: `url("${src}")` }} />}
       <div className="container-site py-16 sm:py-20" data-sem-revelar>
         {rotulo && <p className="rotulo-secao mb-4 !text-white">{rotulo}</p>}
         <h1 className="max-w-3xl text-[2.3rem] font-bold leading-[1.08] tracking-[-0.02em] sm:text-[3rem]">{titulo}</h1>

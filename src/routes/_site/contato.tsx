@@ -27,7 +27,7 @@ function Contato() {
 
   return (
     <>
-      <CapaPagina rotulo="Fale conosco" titulo={ct.titulo} texto={ct.texto} />
+      <CapaPagina rotulo="Fale conosco" titulo={ct.titulo} texto={ct.texto} foto="contato" />
       <section className="container-site grid gap-10 py-20 lg:grid-cols-[1fr_1.2fr]">
         <div className="grid content-start gap-6">
           <Info titulo="Endereço">{g.endereco.linha1}<br />{g.endereco.linha2}{g.endereco.cep && <><br />CEP {g.endereco.cep}</>}</Info>

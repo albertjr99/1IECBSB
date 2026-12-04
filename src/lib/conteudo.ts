@@ -6,6 +6,7 @@
  * páginas só o leem. Para acrescentar algo editável: declare o campo aqui,
  * dê um valor padrão em CONTEUDO_PADRAO e crie o campo no editor do painel.
  */
+import { GALERIA_PADRAO } from "./galeria-padrao";
 
 export type Botao = { rotulo: string; link: string };
 
@@ -93,6 +94,12 @@ export type ContaBancaria = {
   documento: string;
 };
 
+export type FotoGaleria = { id: string; src: string; mini: string; largura: number; altura: number; legenda?: string; /** entra no carrossel do topo da página inicial */ destaque?: boolean };
+export type AlbumGaleria = { id: string; titulo: string; data: string; descricao: string; publicado: boolean; capa: string; fotos: FotoGaleria[] };
+/** Fotos de fundo do topo de cada página (vazio = só o azul da marca). */
+export type CapasPaginas = { sobre: string; lideranca: string; ministerios: string; programacao: string; mensagens: string; contribua: string; contato: string; galeria: string };
+export type Galeria = { titulo: string; texto: string; capas: CapasPaginas; albuns: AlbumGaleria[] };
+
 export type Conteudo = {
   geral: {
     nome: string;
@@ -118,6 +125,7 @@ export type Conteudo = {
     corFundo: string;
   };
   menu: ItemMenu[];
+  galeria: Galeria;
   /** ajustes de uma vez só já aplicados ao conteúdo salvo */
   ajustes: string[];
   inicio: {
@@ -134,6 +142,7 @@ export type Conteudo = {
     visita: { titulo: string; texto: string; culto: string; criancas: string; chegada: string };
     mostrar: {
       boletim: boolean;
+      momentos: boolean;
       programacao: boolean;
       visita: boolean;
       boasVindas: boolean;
@@ -232,6 +241,7 @@ export const CONTEUDO_PADRAO: Conteudo = {
     { id: "contato", rotulo: "Contato", para: "/contato", visivel: true },
     { id: "contribua", rotulo: "Contribua", para: "/contribua", visivel: true },
   ],
+  galeria: GALERIA_PADRAO,
   ajustes: [],
   inicio: {
     hero: {
@@ -266,6 +276,7 @@ export const CONTEUDO_PADRAO: Conteudo = {
     },
     mostrar: {
       boletim: true,
+      momentos: true,
       programacao: true,
       visita: true,
       boasVindas: true,
@@ -434,6 +445,11 @@ export function completarConteudo(salvo: unknown): Conteudo {
   if (!c.menu.some((m) => m.id === "hinario" || m.para === "/hinario")) {
     const i = c.menu.findIndex((m) => m.para === "/boletins");
     c.menu.splice(i >= 0 ? i + 1 : c.menu.length, 0, { id: "hinario", rotulo: "Hinário", para: "/hinario", visivel: true });
+  }
+  // Fotos da galeria nos lugares que estavam sem imagem (dez/2026), uma vez só
+  if (!c.ajustes.includes("fotos-galeria-2026-12")) {
+    if (!c.inicio.boasVindas.imagem) c.inicio.boasVindas.imagem = "/galeria/retiro-2026/9864.webp";
+    c.ajustes = [...c.ajustes, "fotos-galeria-2026-12"];
   }
   // O menu volta à ordem de antes (dez/2026): desfaz a mudança do Boletim, uma vez só
   if (c.ajustes.includes("menu-boletim-2026-12") && !c.ajustes.includes("menu-volta-2026-12")) {

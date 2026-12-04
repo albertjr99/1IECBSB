@@ -96,7 +96,7 @@ export function CampoCor({ rotulo, valor, onChange, dica }: { rotulo: string; va
 }
 
 /** Reduz a foto no próprio navegador antes de enviar (máx. 2000 px, JPEG/WebP). */
-async function comprimir(arquivo: File): Promise<{ base64: string; tipo: string }> {
+export async function comprimir(arquivo: File, max = 2000): Promise<{ base64: string; tipo: string; largura?: number; altura?: number }> {
   if (arquivo.type === "image/svg+xml" || arquivo.type === "image/gif") {
     const buf = new Uint8Array(await arquivo.arrayBuffer());
     let bin = "";
@@ -104,7 +104,6 @@ async function comprimir(arquivo: File): Promise<{ base64: string; tipo: string 
     return { base64: btoa(bin), tipo: arquivo.type };
   }
   const bmp = await createImageBitmap(arquivo);
-  const max = 2000;
   const escala = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const cv = document.createElement("canvas");
   cv.width = Math.round(bmp.width * escala);
@@ -112,7 +111,7 @@ async function comprimir(arquivo: File): Promise<{ base64: string; tipo: string 
   cv.getContext("2d")!.drawImage(bmp, 0, 0, cv.width, cv.height);
   const tipo = arquivo.type === "image/png" ? "image/webp" : "image/jpeg";
   const url = cv.toDataURL(tipo, 0.85);
-  return { base64: url.split(",")[1] ?? "", tipo };
+  return { base64: url.split(",")[1] ?? "", tipo, largura: cv.width, altura: cv.height };
 }
 
 export function CampoImagem({ rotulo, valor, onChange, dica, proporcao = "aspect-video", inteira = false }: { rotulo: string; valor: string; onChange: (v: string) => void; dica?: string; proporcao?: string; /** mostra a imagem inteira (cartazes), sem cortar */ inteira?: boolean }) {

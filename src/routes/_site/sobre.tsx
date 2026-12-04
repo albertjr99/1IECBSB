@@ -9,7 +9,7 @@ function Sobre() {
   const { sobre: s } = useConteudo();
   return (
     <>
-      <CapaPagina rotulo="Quem somos" titulo={s.titulo} texto={s.introducao} />
+      <CapaPagina rotulo="Quem somos" titulo={s.titulo} texto={s.introducao} foto="sobre" />
 
       <section className={`container-site grid gap-12 py-20 ${s.imagem ? "lg:grid-cols-[1.2fr_1fr] lg:items-start" : ""}`}>
         <div className="max-w-3xl">

@@ -10,7 +10,7 @@ function Ministerios() {
   const { ministerios: m } = useConteudo();
   return (
     <>
-      <CapaPagina rotulo="Participe" titulo={m.titulo} texto={m.introducao} />
+      <CapaPagina rotulo="Participe" titulo={m.titulo} texto={m.introducao} foto="ministerios" />
       <div className="container-site grid gap-5 py-20 sm:grid-cols-2 lg:grid-cols-3">
         {m.itens.map((x) => (
           <Link

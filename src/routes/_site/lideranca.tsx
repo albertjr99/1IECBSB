@@ -13,7 +13,7 @@ function Lideranca() {
   const { lideranca: l } = useConteudo();
   return (
     <>
-      <CapaPagina rotulo="Quem nos pastoreia" titulo={l.titulo} texto={l.introducao} />
+      <CapaPagina rotulo="Quem nos pastoreia" titulo={l.titulo} texto={l.introducao} foto="lideranca" />
       <div className="container-site py-16">
         {l.grupos.filter((g) => g.membros.length).map((g) => (
           <section key={g.id} className="py-8">

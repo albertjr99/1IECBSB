@@ -3,8 +3,9 @@
  * `mudar` que altera uma cópia — o painel cuida de salvar e da prévia.
  */
 import type { ReactNode } from "react";
-import { Building2, CalendarClock, CalendarHeart, Church, Eye, EyeOff, HandCoins, HeartHandshake, House, ListTree, Mail, MonitorPlay, Palette, Users, type LucideIcon } from "lucide-react";
+import { Images, Building2, CalendarClock, CalendarHeart, Church, Eye, EyeOff, HandCoins, HeartHandshake, House, ListTree, Mail, MonitorPlay, Palette, Users, type LucideIcon } from "lucide-react";
 import { ICONES_MARCA, iconeMinisterio, novoId, type Conteudo } from "@/lib/conteudo";
+import { EditorGaleria } from "./EditorGaleria";
 import { Campo, CampoDestino, CampoImagem, Grade, Interruptor, ListaEditavel, ListaTextos, PAGINAS_SITE, Secao, Selecao } from "./kit";
 
 export type Mudar = (fn: (c: Conteudo) => void) => void;
@@ -123,7 +124,7 @@ export function EditorInicio({ c, mudar }: P) {
   const b = c.inicio.boasVindas;
   const m = c.inicio.mostrar;
   const nomes: Record<keyof typeof m, string> = {
-    boletim: "Boletim desta semana", programacao: "Programação semanal", visita: "Planeje sua visita", boasVindas: "Quem somos (boas-vindas)", mensagens: "Últimas mensagens (YouTube)",
+    boletim: "Boletim desta semana", momentos: "Momentos (fotos da galeria)", programacao: "Programação semanal", visita: "Planeje sua visita", boasVindas: "Quem somos (boas-vindas)", mensagens: "Últimas mensagens (YouTube)",
     eventos: "Próximos eventos", versiculo: "Versículo", contribua: "Chamada de dízimos e ofertas", localizacao: "Localização e mapa",
   };
   return (
@@ -494,5 +495,6 @@ export const SECOES: DefSecao[] = [
   { id: "ministerios", rotulo: "Ministérios", descricao: "Departamentos e ministérios da igreja.", grupo: "Páginas", previa: "/ministerios", Icone: HeartHandshake, chaves: ["ministerios"], Editor: EditorMinisterios },
   { id: "mensagens", rotulo: "Mensagens", descricao: "Canal do YouTube da página de mensagens.", grupo: "Páginas", previa: "/mensagens", Icone: MonitorPlay, chaves: ["mensagens"], Editor: EditorMensagens },
   { id: "contribua", rotulo: "Contribua", descricao: "PIX, contas bancárias e textos de dízimos e ofertas.", grupo: "Páginas", previa: "/contribua", Icone: HandCoins, chaves: ["contribua"], Editor: EditorContribua },
+  { id: "galeria", rotulo: "Galeria de fotos", descricao: "Álbuns, carrossel do topo e fotos do topo das páginas.", grupo: "Páginas", previa: "/galeria", Icone: Images, chaves: ["galeria"], Editor: EditorGaleria },
   { id: "contato", rotulo: "Contato e rodapé", descricao: "Textos da página de contato e do rodapé.", grupo: "Páginas", previa: "/contato", Icone: Mail, chaves: ["contato", "rodape"], Editor: EditorContato },
 ];
