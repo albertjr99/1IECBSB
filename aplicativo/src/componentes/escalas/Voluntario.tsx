@@ -5,12 +5,13 @@
  * o calendário de indisponibilidade e os avisos (com as trocas).
  */
 import { router } from "expo-router";
-import { ArrowLeftRight, Bell, CalendarDays, ChevronLeft, ChevronRight, CircleSlash, ShieldCheck, Trash2, Users } from "lucide-react-native";
+import { ArrowLeftRight, Bell, CalendarDays, ListMusic, ChevronLeft, ChevronRight, CircleSlash, ShieldCheck, Trash2, Users } from "lucide-react-native";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Pressable, Switch, Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { IconeMinisterio } from "../IconeMinisterio";
 import { falta, horaBR } from "../MinhasEscalas";
+import { EditarPreparo } from "./GradeMes";
 import { Av, Btn, Cand, Chips, Combinado, DataM, DEG_CAB, DEG_PROX, Degrade, FolhaM, GTag, M, Membros, Ondas, Pilha, Prep, Repertorio, St, Tema, Traje, gc, sombra1, sombra2, type Estado } from "./Pecas";
 import {
   cancelarTroca, pedirTroca, removerAusencia, responderEscala, responderTroca, salvarDias, salvarPrefs, trocaCandidatos,
@@ -106,8 +107,16 @@ function AbaEscalas({ d, recarregar }: { d: InicioEscalas; recarregar: () => Pro
   const { membro } = useMembro();
   const [naoPosso, setNaoPosso] = useState<EscalaVista | null>(null);
   const [troca, setTroca] = useState<{ e: EscalaVista; v: VagaVista } | null>(null);
+  const [repertorio, setRepertorio] = useState<EscalaVista | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const minhas = (e: EscalaVista) => e.vagas.filter((v) => e.minhas.includes(v.id));
+  const lidera = (e: EscalaVista) => d.ministerios.some((m) => m.id === e.ministerioId && m.lider);
+  // ministro(a) escalado(a) (ou o líder): monta o repertório dali mesmo
+  const botaoRepertorio = (e: EscalaVista, hero: boolean) => (e.podeRepertorio ? (
+    <Btn tipo={hero ? "vidro" : "pad"} pequeno icone={<ListMusic size={15} color={hero ? "#fff" : M.azul} />} style={{ alignSelf: "flex-start", marginTop: hero ? 14 : 10 }} onPress={() => setRepertorio(e)}>
+      {e.musicas.length ? "Editar repertório" : "Montar repertório"}
+    </Btn>
+  ) : null);
   const conf = d.proximas.filter((e) => minhas(e).every((v) => v.resposta === "confirmado")).length;
   const pend = d.proximas.filter((e) => minhas(e).some((v) => v.resposta === "pendente")).length;
   const [primeira, ...resto] = d.proximas;
@@ -188,9 +197,9 @@ function AbaEscalas({ d, recarregar }: { d: InicioEscalas; recarregar: () => Pro
       ) : (
         <>
           <Titulo titulo="Próxima escala" />
-          <Prox e={primeira} minhas={minhas(primeira)} acoes={acoes(primeira, true)} preparo={preparo(primeira, false)} />
+          <Prox e={primeira} minhas={minhas(primeira)} acoes={<>{botaoRepertorio(primeira, true)}{acoes(primeira, true)}</>} preparo={preparo(primeira, false)} />
           {resto.length ? <Titulo titulo="Depois" dir={cap(MESES[new Date(new Date(resto[0]!.inicio).getTime() - 3 * 3600e3).getUTCMonth()]!)} /> : null}
-          <View style={{ gap: 10 }}>{resto.map((e) => <Item key={e.id} e={e} minhas={minhas(e)} acoes={acoes(e, false)} preparo={preparo(e, true)} />)}</View>
+          <View style={{ gap: 10 }}>{resto.map((e) => <Item key={e.id} e={e} minhas={minhas(e)} acoes={<>{botaoRepertorio(e, false)}{acoes(e, false)}</>} preparo={preparo(e, true)} />)}</View>
         </>
       )}
 
@@ -216,6 +225,7 @@ function AbaEscalas({ d, recarregar }: { d: InicioEscalas; recarregar: () => Pro
 
       {naoPosso ? <NaoPosso key={naoPosso.id} e={naoPosso} fechar={() => setNaoPosso(null)} recarregar={recarregar} /> : null}
       {troca ? <Troca key={troca.v.id} alvo={troca} fechar={() => setTroca(null)} recarregar={recarregar} /> : null}
+      {repertorio ? <EditarPreparo key={repertorio.id} e={repertorio} repertorio soMusicas={!lidera(repertorio)} fechar={() => setRepertorio(null)} recarregar={recarregar} /> : null}
     </View>
   );
 }

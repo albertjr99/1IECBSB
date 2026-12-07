@@ -15,6 +15,8 @@ export type EscalaVista = {
   id: string; ministerioId: string; ministerio: string; icone: string; titulo: string; inicio: string; local?: string; observacoes?: string;
   situacao: "rascunho" | "publicada"; serieId?: string; vagas: VagaVista[]; roteiro: ItemRoteiro[]; musicas: Musica[]; traje?: string; tema?: TemaEscala;
   minhas: string[]; confirmados: number; preenchidas: number; total: number; historico?: { em: string; quem: string; o: string }[];
+  /** pode editar as músicas: líder, ou o(a) ministro(a) escalado(a) */
+  podeRepertorio?: boolean;
 };
 export type MeuMinisterio = { id: string; nome: string; icone: string; lider: boolean; funcoes: string[]; pessoas: number; rascunhos: number; recusas: number };
 export type PedidoTroca = { escalaId: string; vagaId: string; de: string; funcao: string; ministerio: string; titulo: string; inicio: string; pedidoEm: string };

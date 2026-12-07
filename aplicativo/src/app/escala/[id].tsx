@@ -1,6 +1,6 @@
 /** Uma escala: a sua parte, a equipe, músicas e roteiro. Limpo, do mais importante para o resto. */
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { AlertTriangle, ChevronDown, ChevronRight, Guitar, Headphones, History, MapPin, Pencil, Send, Share2, Trash2 } from "lucide-react-native";
+import { AlertTriangle, ChevronDown, ChevronRight, Guitar, ListMusic, Headphones, History, MapPin, Pencil, Send, Share2, Trash2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Alert, Linking, Pressable, Share, Text, View } from "react-native";
 import { Aviso, Botao, Cartao, Carregando, Sobre, T, Tela } from "@/componentes/ui";
@@ -8,6 +8,7 @@ import { Folha, Rotulo } from "@/componentes/Folha";
 import { CampoTexto, falta, horaBR } from "@/componentes/MinhasEscalas";
 import { DataBloco, LinhaPessoa, StatusIcone, textoStatus } from "@/componentes/EscalaUI";
 import { Prep, Tema, Traje } from "@/componentes/escalas/Pecas";
+import { EditarPreparo } from "@/componentes/escalas/GradeMes";
 import { diaDe, duracaoRoteiro, excluirEscala, responderEscala, salvarEscala, textoDaEscala, verEscala, type VerEscala } from "@/lib/escalas";
 import { AZUL, F, VERMELHO, useTema } from "@/lib/tema";
 import { dataComDia, nomeCurto, quando } from "@/lib/util";
@@ -27,6 +28,7 @@ export default function Escala() {
   const [verAlertas, setVerAlertas] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [agora] = useState(() => Date.now());
+  const [repertorio, setRepertorio] = useState(false);
   const carregar = useCallback(() => verEscala(id).then((r) => { setD(r); setErro(""); }).catch((e) => setErro(e instanceof Error ? e.message : "Erro")), [id]);
   useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
 
@@ -164,6 +166,11 @@ export default function Escala() {
           </Cartao>
         </View>
       ) : null}
+
+      {e.podeRepertorio && !lider ? (
+        <Botao tipo="sec" icone={<ListMusic size={17} color={c.azul} />} onPress={() => setRepertorio(true)}>{e.musicas.length ? "Editar repertório" : "Montar repertório"}</Botao>
+      ) : null}
+      {repertorio ? <EditarPreparo e={e} repertorio soMusicas fechar={() => setRepertorio(false)} recarregar={carregar} /> : null}
 
       {e.traje || e.tema ? (
         <View style={{ gap: 10 }}>

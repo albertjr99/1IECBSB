@@ -27,11 +27,20 @@ export type EscalaVista = {
   /** ids das vagas do membro que está vendo */
   minhas: string[]; confirmados: number; preenchidas: number; total: number;
   historico?: Escala["historico"];
+  /** pode editar as músicas: líder, ou o(a) ministro(a) escalado(a) */
+  podeRepertorio?: boolean;
 };
 
 /** Versão da foto de cada membro (o app busca a imagem em /api/foto/<id>?v=…). */
 type Fotos = Record<string, string>;
 let fotosAtuais: Fotos = {};
+
+/** Quem está escalado como ministro(a) do louvor numa escala também edita o repertório dela. */
+function ministroDa(e: Escala, m: MinisterioApp, euId: string) {
+  if (!m.repertorio) return false;
+  const ministro = new Set(m.funcoes.filter((f) => /ministr/i.test(f.nome)).map((f) => f.id));
+  return e.vagas.some((v) => v.membroId === euId && !v.sugerida && v.resposta !== "recusado" && ministro.has(v.funcaoId));
+}
 
 function vista(e: Escala, m: MinisterioApp, nomes: Nomes, euId: string, lider: boolean): EscalaVista {
   const fn = new Map(m.funcoes.map((f) => [f.id, f.nome]));
@@ -56,6 +65,7 @@ function vista(e: Escala, m: MinisterioApp, nomes: Nomes, euId: string, lider: b
     confirmados: e.vagas.filter((v) => v.membroId && !v.sugerida && v.resposta === "confirmado").length,
     preenchidas: e.vagas.filter((v) => v.membroId && (lider || !v.sugerida)).length, total: e.vagas.length,
     ...(lider ? { historico: e.historico.slice(-30) } : {}),
+    ...(m.repertorio && (lider || ministroDa(e, m, euId)) ? { podeRepertorio: true } : {}),
   };
 }
 
@@ -1013,13 +1023,22 @@ export const escPreparo = createServerFn({ method: "POST" })
     const { exigirMembro } = await import("../server/membros");
     const { gravarEscalas, novoId } = await import("../server/escalas");
     const eu = await exigirMembro();
-    const { l, e } = await escalaDoLider(data.id, eu.id);
+    // o líder edita tudo; o(a) ministro(a) escalado(a) edita só as músicas (título, tom, cifra e link)
+    const { l, e, ministro } = await escalaDoLider(data.id, eu.id).then((r) => ({ ...r, ministro: false })).catch(async (erro) => {
+      const { lerEscalas, lerMinisterios } = await import("../server/escalas");
+      const l = await lerEscalas();
+      const e = l.find((x) => x.id === data.id);
+      const m = e && (await lerMinisterios()).find((x) => x.id === e.ministerioId);
+      if (!e || !m || !ministroDa(e, m, eu.id)) throw erro;
+      return { l, e, m, ministro: true };
+    });
+    if (ministro) { delete data.traje; delete data.tema; }
     const url = (s?: string) => { const t = (s ?? "").trim(); return /^https?:\/\//i.test(t) ? t.slice(0, 400) : undefined; };
     if (data.musicas) e.musicas = data.musicas.filter((x) => (x.titulo ?? "").trim()).map((x) => ({ id: x.id || novoId("mu"), hino: x.hino, titulo: x.titulo.trim().slice(0, 120), artista: (x.artista ?? "").trim().slice(0, 80) || undefined, tom: (x.tom ?? "").trim().slice(0, 8) || undefined, link: url(x.link), cifra: url(x.cifra) }));
     if ("traje" in data) e.traje = (data.traje ?? "").trim().slice(0, 120) || undefined;
     if ("tema" in data) e.tema = limparTema(data.tema);
     e.alteradoEm = new Date().toISOString();
-    e.historico.push({ em: e.alteradoEm, quem: eu.nome, o: "Atualizou o preparo" });
+    e.historico.push({ em: e.alteradoEm, quem: eu.nome, o: ministro ? "Atualizou o repertório (ministro)" : "Atualizou o preparo" });
     await gravarEscalas(l);
     return { ok: true };
   });

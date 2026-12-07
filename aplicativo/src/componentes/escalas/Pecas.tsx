@@ -3,7 +3,7 @@
  * superfícies arredondadas, pílulas, sombras leves, degradês azuis, cor por
  * ministério e estados em verde/âmbar/vermelho/índigo. Tema claro único.
  */
-import { CalendarDays, Play, Shirt, ExternalLink } from "lucide-react-native";
+import { CalendarDays, ExternalLink, Guitar, Play, Shirt } from "lucide-react-native";
 import { Children, type ReactNode } from "react";
 import { ActivityIndicator, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -235,6 +235,11 @@ export function Repertorio({ musicas, cor = M.azul, embutido }: { musicas: Music
               <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11, color: M.medio }}>{m.hino ? `Hino · ${m.hino}` : m.artista || " "}</Text>
             </Pressable>
             {m.tom ? <View style={{ width: 46, paddingVertical: 5, borderRadius: 8, backgroundColor: M.ceu, alignItems: "center" }}><Text style={{ fontFamily: F.extra, fontSize: 11, color: M.azul }}>{m.tom}</Text></View> : null}
+            {m.cifra ? (
+              <Pressable hitSlop={6} accessibilityLabel={`Cifra de ${m.titulo}`} onPress={() => Linking.openURL(m.cifra!)} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+                <Guitar size={14} color={M.azul} />
+              </Pressable>
+            ) : null}
             <Pressable hitSlop={6} accessibilityLabel={`Ouvir ${m.titulo} no YouTube`} onPress={() => Linking.openURL(linkOuvir(m))} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
               <Play size={13} color={M.cruz} fill={M.cruz} style={{ marginLeft: 2 }} />
             </Pressable>

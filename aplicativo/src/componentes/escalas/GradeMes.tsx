@@ -264,10 +264,14 @@ function Vaga({ alvo, fechar, recarregar }: { alvo: { e: EscalaVista; v: VagaVis
   );
 }
 
-type MusicaForm = { id?: string; titulo: string; tom: string; link: string; hino?: number; artista?: string };
+type MusicaForm = { id?: string; titulo: string; tom: string; link: string; cifra: string; hino?: number; artista?: string };
 
-function EditarPreparo({ e, repertorio, fechar, recarregar }: { e: EscalaVista; repertorio: boolean; fechar: () => void; recarregar: () => Promise<unknown> }) {
-  const [musicas, setMusicas] = useState<MusicaForm[]>(() => (e.musicas.length ? e.musicas.map((m) => ({ id: m.id, titulo: m.titulo, tom: m.tom ?? "", link: m.link ?? "", hino: m.hino, artista: m.artista })) : [{ titulo: "", tom: "", link: "" }]));
+/**
+ * Preparo da escala. `soMusicas`: o(a) ministro(a) escalado(a) mexe só nas
+ * músicas (título, tom, cifra e link); dress code e lição ficam com o líder.
+ */
+export function EditarPreparo({ e, repertorio, soMusicas, fechar, recarregar }: { e: EscalaVista; repertorio: boolean; soMusicas?: boolean; fechar: () => void; recarregar: () => Promise<unknown> | void }) {
+  const [musicas, setMusicas] = useState<MusicaForm[]>(() => (e.musicas.length ? e.musicas.map((m) => ({ id: m.id, titulo: m.titulo, tom: m.tom ?? "", link: m.link ?? "", cifra: m.cifra ?? "", hino: m.hino, artista: m.artista })) : [{ titulo: "", tom: "", link: "", cifra: "" }]));
   const [traje, setTraje] = useState(e.traje ?? "");
   const [tema, setTema] = useState<TemaEscala>(() => e.tema ?? { rotulo: /ebd|escola|infantil|classe/i.test(e.titulo + e.ministerio) ? "Lição do dia" : "Neste culto", titulo: "" });
   const [ocupado, setOcupado] = useState(false);
@@ -278,18 +282,18 @@ function EditarPreparo({ e, repertorio, fechar, recarregar }: { e: EscalaVista; 
       await salvarPreparo({
         id: e.id,
         ...(repertorio
-          ? { musicas: musicas.filter((m) => m.titulo.trim()).map((m) => ({ id: m.id ?? "", titulo: m.titulo, tom: m.tom, link: m.link, hino: m.hino, artista: m.artista }) as Musica), traje }
+          ? { musicas: musicas.filter((m) => m.titulo.trim()).map((m) => ({ id: m.id ?? "", titulo: m.titulo, tom: m.tom, link: m.link, cifra: m.cifra, hino: m.hino, artista: m.artista }) as Musica), ...(soMusicas ? {} : { traje }) }
           : { tema: tema.titulo.trim() ? tema : null }),
       });
       fechar(); await recarregar();
-      Alert.alert("Salvo", "Os escalados recebem junto com o convite.");
+      Alert.alert("Salvo", soMusicas ? "A equipe já vê o repertório novo." : "Os escalados recebem junto com o convite.");
     } catch (x) { Alert.alert("Preparo", x instanceof Error ? x.message : "Erro"); } finally { setOcupado(false); }
   };
   const campo = (rotulo: string, k: keyof TemaEscala, ph?: string, multi?: boolean) => (
     <View style={{ gap: 6 }}><Rot>{rotulo}</Rot><Campo value={(tema[k] as string) ?? ""} onChangeText={(t) => setTema({ ...tema, [k]: t })} placeholder={ph} multiline={multi} /></View>
   );
   return (
-    <FolhaM titulo={repertorio ? "Repertório e dress code" : "O que vai junto no convite"} sub={`${SEM[b.getUTCDay()]}, ${b.getUTCDate()} de ${MESES[b.getUTCMonth()]} · ${horaBR(e.inicio)} · vai junto no convite de quem está escalado.`} aoFechar={fechar}>
+    <FolhaM titulo={soMusicas ? "Repertório" : repertorio ? "Repertório e dress code" : "O que vai junto no convite"} sub={`${SEM[b.getUTCDay()]}, ${b.getUTCDate()} de ${MESES[b.getUTCMonth()]} · ${horaBR(e.inicio)} · vai junto no convite de quem está escalado.`} aoFechar={fechar}>
       {repertorio ? (
         <>
           <Rot>Músicas</Rot>
@@ -301,11 +305,12 @@ function EditarPreparo({ e, repertorio, fechar, recarregar }: { e: EscalaVista; 
                 <Pressable hitSlop={8} onPress={() => setMusicas(musicas.filter((_, k) => k !== i))} accessibilityLabel="Tirar música"><X size={18} color={M.medio} /></Pressable>
               </View>
               <Campo value={m.link} onChangeText={(t) => setMusicas(musicas.map((x, k) => (k === i ? { ...x, link: t } : x)))} placeholder="Link do YouTube (opcional)" autoCapitalize="none" keyboardType="url" />
+              <Campo value={m.cifra} onChangeText={(t) => setMusicas(musicas.map((x, k) => (k === i ? { ...x, cifra: t } : x)))} placeholder="Link da cifra (opcional)" autoCapitalize="none" keyboardType="url" />
             </View>
           ))}
-          <Btn pequeno style={{ alignSelf: "flex-start" }} icone={<Plus size={15} color={M.azul} />} onPress={() => setMusicas([...musicas, { titulo: "", tom: "", link: "" }])}>Música</Btn>
+          <Btn pequeno style={{ alignSelf: "flex-start" }} icone={<Plus size={15} color={M.azul} />} onPress={() => setMusicas([...musicas, { titulo: "", tom: "", link: "", cifra: "" }])}>Música</Btn>
           <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>Sem link, o app abre a busca da música no YouTube.</Text>
-          <View style={{ gap: 6 }}><Rot>Dress code</Rot><Campo value={traje} onChangeText={setTraje} placeholder="Ex.: camisa branca, calça ou saia escura" /></View>
+          {soMusicas ? null : <View style={{ gap: 6 }}><Rot>Dress code</Rot><Campo value={traje} onChangeText={setTraje} placeholder="Ex.: camisa branca, calça ou saia escura" /></View>}
         </>
       ) : (
         <>
