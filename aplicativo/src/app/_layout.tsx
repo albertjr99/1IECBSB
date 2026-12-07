@@ -24,6 +24,7 @@ import { biometriaLigada } from "@/lib/biometria";
 import { Aviso } from "@/componentes/ui";
 import { Vinheta } from "@/componentes/Vinheta";
 import { InstalarIphone, precisaInstalar } from "@/componentes/AppWeb";
+import { TelaAtualizar, useAtualizacaoObrigatoria, useRecarregarQuandoMudar } from "@/componentes/Atualizacao";
 import { carregarToken, chamar, definirToken, ErroApi, quandoExpirar, temToken } from "@/lib/api";
 import { gravarCache, lerCache, limparCache } from "@/lib/cache";
 import { aparelhoAtual, registrarAparelho } from "@/lib/push";
@@ -46,6 +47,9 @@ export default function Raiz() {
   const [vinheta, setVinheta] = useState<"tocando" | "saindo" | "fim">("tocando");
   // iPhone no Safari: primeiro ensina a pôr o app na tela de início
   const [instalar, setInstalar] = useState(precisaInstalar);
+  // versão nova obrigatória (Android) e recarga automática (iPhone)
+  const novaVersao = useAtualizacaoObrigatoria();
+  useRecarregarQuandoMudar();
 
   const escuro = membro?.prefs.tema === "escuro" || (membro?.prefs.tema !== "claro" && sistema === "dark");
   const c = escuro ? ESCURO : CLARO;
@@ -114,7 +118,8 @@ export default function Raiz() {
   if (!pronto || vinheta === "tocando") return <View style={{ flex: 1, backgroundColor: "#002A47" }}><StatusBar style="light" />{abertura}</View>;
 
   let conteudo: React.ReactNode;
-  if (instalar) conteudo = <InstalarIphone aoContinuar={() => setInstalar(false)} />;
+  if (novaVersao) conteudo = <TelaAtualizar v={novaVersao} />;
+  else if (instalar) conteudo = <InstalarIphone aoContinuar={() => setInstalar(false)} />;
   else if (estado === "bloqueado") conteudo = <Bloqueio aoAbrir={() => { desbloqueado.current = true; setEstado("carregando"); carregar(); }} aoSenha={async () => { await definirToken(null); setEstado("fora"); }} />;
   else if (estado === "sem-rede") conteudo = <View style={{ flex: 1, justifyContent: "center", backgroundColor: c.fundo }}><Aviso texto="Sem conexão com a internet. Conecte-se para entrar no aplicativo." acao={() => { setEstado("carregando"); carregar(); }} /></View>;
   else if (estado === "fora" || !membro) conteudo = <Entrar aoEntrar={(m) => { setMembro(m); gravarCache("membro", m); setEstado("dentro"); }} />;
