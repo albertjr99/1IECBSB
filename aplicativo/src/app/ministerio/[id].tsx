@@ -10,6 +10,7 @@ import { Folha, Rotulo } from "@/componentes/Folha";
 import { CampoData, CampoHora } from "@/componentes/Calendario";
 import { IconeMinisterio } from "@/componentes/IconeMinisterio";
 import { CertidoesEquipe } from "@/componentes/CertidoesEquipe";
+import { GradeMes } from "@/componentes/escalas/GradeMes";
 import { CampoTexto, falta, horaBR } from "@/componentes/MinhasEscalas";
 import {
   FREQUENCIA_ROTULO, SEMANA_DO_MES, carregarMinisterio, descreverSerie, diaDe, excluirSerie, salvarEquipe, salvarSerie,
@@ -18,7 +19,7 @@ import {
 import { AZUL, F, VERMELHO, useTema } from "@/lib/tema";
 import { dataBR, hojeBrasilia, nomeCurto } from "@/lib/util";
 
-type Aba = "escalas" | "repeticoes" | "equipe" | "ausencias" | "certidoes";
+type Aba = "mes" | "escalas" | "repeticoes" | "equipe" | "ausencias" | "certidoes";
 type SerieForm = Omit<Serie, "id" | "ativa" | "excluidas" | "ministerioId" | "desde" | "ate"> & { id?: string; desde: string; ate: string; aplicar?: boolean };
 const DIAS_CURTOS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
@@ -27,7 +28,7 @@ export default function Ministerio() {
   const { c } = useTema();
   const [d, setD] = useState<DadosMinisterio | null>(null);
   const [erro, setErro] = useState("");
-  const [aba, setAba] = useState<Aba>("escalas");
+  const [aba, setAba] = useState<Aba>("mes");
   const [anteriores, setAnteriores] = useState(false);
   const [serie, setSerie] = useState<SerieForm | null>(null);
   const [pessoa, setPessoa] = useState<{ membroId: string; nome: string; funcoes: string[]; nova?: boolean } | null>(null);
@@ -55,12 +56,14 @@ export default function Ministerio() {
       </View>
 
       <View style={{ flexDirection: "row", borderBottomWidth: 1, borderBottomColor: c.borda }}>
-        {([["escalas", "Escalas"], ["repeticoes", "Repetir"], ["equipe", "Equipe"], ["ausencias", d.ausencias.length && !d.exigeCertidao ? `Ausências ${d.ausencias.length}` : "Ausências"], ...(d.exigeCertidao ? [["certidoes", "Certidões"] as const] : [])] as const).map(([k, r]) => (
+        {([["mes", "Mês"], ["escalas", "Escalas"], ["repeticoes", "Repetir"], ["equipe", "Equipe"], ["ausencias", "Ausências"], ...(d.exigeCertidao ? [["certidoes", "Certidões"] as const] : [])] as const).map(([k, r]) => (
           <Pressable key={k} onPress={() => setAba(k)} style={{ flex: 1, alignItems: "center", paddingVertical: 12, borderBottomWidth: 2.5, borderBottomColor: aba === k ? AZUL : "transparent", marginBottom: -1 }}>
-            <T s={d.exigeCertidao ? 12.5 : 13.5} f={aba === k ? F.negrito : F.medio} cor={aba === k ? c.azul : c.suave} linhas={1}>{r}</T>
+            <T s={d.exigeCertidao ? 11.5 : 12.5} f={aba === k ? F.negrito : F.medio} cor={aba === k ? c.azul : c.suave} linhas={1}>{r}</T>
           </Pressable>
         ))}
       </View>
+
+      {aba === "mes" ? <GradeMes d={d} recarregar={carregar} /> : null}
 
       {aba === "escalas" ? (
         <>

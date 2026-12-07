@@ -16,6 +16,10 @@ export async function gravarMinisterios(l: MinisterioApp[]) { await gravar("mini
 export async function lerSeries(): Promise<Serie[]> { return (await ler<Serie[]>("escalas-series")) ?? []; }
 export async function gravarSeries(l: Serie[]) { await gravar("escalas-series", l); }
 
+/** Preferências de quem serve: limite por mês, junto ou separado do cônjuge. */
+export async function lerPrefsEscala(): Promise<Record<string, import("@/lib/escalas").PrefsEscala>> { return (await ler("escalas-prefs")) ?? {}; }
+export async function gravarPrefsEscala(p: Record<string, import("@/lib/escalas").PrefsEscala>) { await gravar("escalas-prefs", p); }
+
 export async function lerIndisponibilidades(): Promise<Indisponibilidade[]> {
   const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   return ((await ler<Indisponibilidade[]>("indisponibilidades")) ?? []).filter((i) => i.ate >= hoje);

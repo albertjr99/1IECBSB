@@ -7,6 +7,7 @@ import { Aviso, Botao, Cartao, Carregando, Sobre, T, Tela } from "@/componentes/
 import { Folha, Rotulo } from "@/componentes/Folha";
 import { CampoTexto, falta, horaBR } from "@/componentes/MinhasEscalas";
 import { DataBloco, LinhaPessoa, StatusIcone, textoStatus } from "@/componentes/EscalaUI";
+import { Tema, Traje } from "@/componentes/escalas/Pecas";
 import { diaDe, duracaoRoteiro, excluirEscala, responderEscala, salvarEscala, textoDaEscala, verEscala, type VerEscala } from "@/lib/escalas";
 import { AZUL, F, VERMELHO, useTema } from "@/lib/tema";
 import { dataComDia, nomeCurto, quando } from "@/lib/util";
@@ -160,6 +161,16 @@ export default function Escala() {
                 {mu.cifra ? <Pressable hitSlop={6} onPress={() => Linking.openURL(mu.cifra!)} accessibilityLabel="Cifra" style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><Guitar size={17} color={c.azul} /></Pressable> : null}
               </View>
             ))}
+          </Cartao>
+        </View>
+      ) : null}
+
+      {e.traje || e.tema ? (
+        <View style={{ gap: 10 }}>
+          <Sobre>Preparo</Sobre>
+          <Cartao style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+            {e.traje ? <Traje texto={e.traje} primeiro /> : null}
+            {e.tema ? <Tema t={e.tema} primeiro={!e.traje} /> : null}
           </Cartao>
         </View>
       ) : null}

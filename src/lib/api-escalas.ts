@@ -7,15 +7,23 @@
  * a liderança.
  */
 import { createServerFn } from "@tanstack/react-start";
-import type { Escala, ItemRoteiro, MinisterioApp, Musica, Resposta, Serie } from "./escalas";
+import { choques as choquesRegra, diaDe as diaDeRegra, indisponivelEm as indisponivelRegra, mesDe as mesDeRegra } from "./escalas";
+import type { Escala, Indisponibilidade, ItemRoteiro, MinisterioApp, Musica, PrefsEscala, Resposta, Serie, TemaEscala } from "./escalas";
 
 type Nomes = Record<string, string>;
 
-export type VagaVista = { id: string; funcaoId: string; funcao: string; membroId?: string; nome?: string; foto?: string; resposta: Resposta; motivo?: string; respondidoEm?: string };
+export type VagaVista = {
+  id: string; funcaoId: string; funcao: string; membroId?: string; nome?: string; foto?: string; resposta: Resposta; motivo?: string; respondidoEm?: string;
+  /** troca pedida: para quem (id e nome) */
+  troca?: { para: string; paraNome: string; pedidoEm: string };
+  /** só a liderança vê: sugerida na grade, ainda não enviada */
+  sugerida?: boolean;
+};
 
 export type EscalaVista = {
   id: string; ministerioId: string; ministerio: string; icone: string; titulo: string; inicio: string; local?: string; observacoes?: string;
   situacao: Escala["situacao"]; serieId?: string; vagas: VagaVista[]; roteiro: ItemRoteiro[]; musicas: Musica[];
+  traje?: string; tema?: TemaEscala;
   /** ids das vagas do membro que está vendo */
   minhas: string[]; confirmados: number; preenchidas: number; total: number;
   historico?: Escala["historico"];
@@ -30,13 +38,23 @@ function vista(e: Escala, m: MinisterioApp, nomes: Nomes, euId: string, lider: b
   const ordem = new Map(m.funcoes.map((f, i) => [f.id, i]));
   const vagas = [...e.vagas]
     .sort((a, b) => (ordem.get(a.funcaoId) ?? 99) - (ordem.get(b.funcaoId) ?? 99))
-    .map((v) => ({ id: v.id, funcaoId: v.funcaoId, funcao: fn.get(v.funcaoId) ?? "Função removida", membroId: v.membroId, nome: v.membroId ? nomes[v.membroId] ?? "Membro removido" : undefined, foto: v.membroId ? fotosAtuais[v.membroId] : undefined, resposta: v.resposta, respondidoEm: v.respondidoEm, ...(lider || v.membroId === euId ? { motivo: v.motivo } : {}) }));
+    .map((v) => {
+      // quem não lidera não vê as sugestões ainda não enviadas
+      const oculta = v.sugerida && !lider;
+      const membroId = oculta ? undefined : v.membroId;
+      return {
+        id: v.id, funcaoId: v.funcaoId, funcao: fn.get(v.funcaoId) ?? "Função removida", membroId, nome: membroId ? nomes[membroId] ?? "Membro removido" : undefined, foto: membroId ? fotosAtuais[membroId] : undefined,
+        resposta: oculta ? ("pendente" as const) : v.resposta, respondidoEm: v.respondidoEm, ...(lider || v.membroId === euId ? { motivo: v.motivo } : {}),
+        ...(v.troca && (lider || v.membroId === euId || v.troca.para === euId) ? { troca: { ...v.troca, paraNome: nomes[v.troca.para] ?? "" } } : {}),
+        ...(lider && v.sugerida ? { sugerida: true } : {}),
+      };
+    });
   return {
     id: e.id, ministerioId: m.id, ministerio: m.nome, icone: m.icone, titulo: e.titulo, inicio: e.inicio, local: e.local, observacoes: e.observacoes,
-    situacao: e.situacao, serieId: e.serieId, vagas, roteiro: e.roteiro, musicas: e.musicas,
-    minhas: e.vagas.filter((v) => v.membroId === euId).map((v) => v.id),
-    confirmados: e.vagas.filter((v) => v.membroId && v.resposta === "confirmado").length,
-    preenchidas: e.vagas.filter((v) => v.membroId).length, total: e.vagas.length,
+    situacao: e.situacao, serieId: e.serieId, vagas, roteiro: e.roteiro, musicas: e.musicas, traje: e.traje, tema: e.tema,
+    minhas: e.vagas.filter((v) => v.membroId === euId && !v.sugerida).map((v) => v.id),
+    confirmados: e.vagas.filter((v) => v.membroId && !v.sugerida && v.resposta === "confirmado").length,
+    preenchidas: e.vagas.filter((v) => v.membroId && (lider || !v.sugerida)).length, total: e.vagas.length,
     ...(lider ? { historico: e.historico.slice(-30) } : {}),
   };
 }
@@ -88,11 +106,11 @@ export const escInicio = createServerFn({ method: "GET" }).handler(async () => {
   const escalas = await lerEscalas();
   const porId = new Map(ms.map((m) => [m.id, m]));
   const proximas = escalas
-    .filter((e) => e.situacao === "publicada" && new Date(e.inicio).getTime() > desde && e.vagas.some((v) => v.membroId === eu.id))
+    .filter((e) => e.situacao === "publicada" && new Date(e.inicio).getTime() > desde && e.vagas.some((v) => v.membroId === eu.id && !v.sugerida))
     .map((e) => vista(e, porId.get(e.ministerioId)!, nomes, eu.id, ehLider(porId.get(e.ministerioId)!, eu.id)))
     .filter((e) => e.ministerio);
   const recentes = escalas
-    .filter((e) => e.situacao === "publicada" && new Date(e.inicio).getTime() <= desde && new Date(e.inicio).getTime() > Date.now() - 60 * 864e5 && e.vagas.some((v) => v.membroId === eu.id))
+    .filter((e) => e.situacao === "publicada" && new Date(e.inicio).getTime() <= desde && new Date(e.inicio).getTime() > Date.now() - 60 * 864e5 && e.vagas.some((v) => v.membroId === eu.id && !v.sugerida))
     .reverse().slice(0, 8)
     .map((e) => vista(e, porId.get(e.ministerioId)!, nomes, eu.id, false));
   return {
@@ -109,8 +127,10 @@ export const escInicio = createServerFn({ method: "GET" }).handler(async () => {
     }),
     proximas,
     recentes,
-    pendentes: proximas.reduce((n, e) => n + e.vagas.filter((v) => v.membroId === eu.id && v.resposta === "pendente").length, 0),
+    pendentes: proximas.reduce((n, e) => n + e.vagas.filter((v) => v.membroId === eu.id && !v.sugerida && v.resposta === "pendente").length, 0)
+      + escalas.filter((e) => e.situacao === "publicada" && new Date(e.inicio).getTime() > Date.now()).reduce((n, e) => n + e.vagas.filter((v) => v.troca?.para === eu.id).length, 0),
     ausencias: (await lerIndisponibilidades()).filter((i) => i.membroId === eu.id).sort((a, b) => a.de.localeCompare(b.de)),
+    ...(await extrasDoVoluntario(eu.id, meus, escalas, porId, nomes)),
   };
 });
 
@@ -174,13 +194,14 @@ export const escResponder = createServerFn({ method: "POST" })
     const l = await lerEscalas();
     const e = l.find((x) => x.id === data.id);
     const v = e?.vagas.find((x) => x.id === data.vagaId);
-    if (!e || !v || v.membroId !== eu.id) throw new Error("Esta vaga não é sua (a escala pode ter mudado).");
+    if (!e || !v || v.membroId !== eu.id || v.sugerida) throw new Error("Esta vaga não é sua (a escala pode ter mudado).");
     if (e.situacao !== "publicada") throw new Error("Esta escala ainda não foi publicada.");
     if (new Date(e.inicio).getTime() < Date.now() - 3 * 3600e3) throw new Error("Esta escala já passou.");
     const antes = v.resposta;
     v.resposta = data.resposta;
     v.motivo = data.resposta === "recusado" ? (data.motivo ?? "").trim() || undefined : undefined;
     v.respondidoEm = new Date().toISOString();
+    if (data.resposta === "recusado") v.troca = undefined;
     e.historico.push({ em: v.respondidoEm, quem: eu.nome, o: data.resposta === "confirmado" ? "Confirmou" : data.resposta === "recusado" ? "Avisou que não poderá" : "Desfez a resposta" });
     await gravarEscalas(l);
     if (data.resposta === "recusado" && antes !== "recusado") {
@@ -286,6 +307,7 @@ export const escMinisterio = createServerFn({ method: "GET" })
 type EscalaEntrada = {
   id?: string; ministerioId: string; titulo: string; inicio: string; local?: string; observacoes?: string;
   vagas: { id?: string; funcaoId: string; membroId?: string }[]; roteiro: ItemRoteiro[]; musicas: Musica[];
+  traje?: string; tema?: TemaEscala | null;
   publicar?: boolean;
 };
 
@@ -328,6 +350,9 @@ export const escSalvar = createServerFn({ method: "POST" })
       vagas,
       roteiro: (data.roteiro ?? []).filter((r) => r.item.trim()).map((r) => ({ id: r.id || novoId("r"), item: r.item.trim().slice(0, 120), minutos: r.minutos && r.minutos > 0 ? Math.min(600, Math.round(r.minutos)) : undefined, obs: limpa(r.obs)?.slice(0, 200) })),
       musicas: (data.musicas ?? []).filter((x) => x.titulo.trim()).map((x) => ({ id: x.id || novoId("mu"), hino: x.hino, titulo: x.titulo.trim().slice(0, 120), artista: limpa(x.artista)?.slice(0, 80), tom: limpa(x.tom)?.slice(0, 8), link: url(x.link), cifra: url(x.cifra), obs: limpa(x.obs)?.slice(0, 200) })),
+      // preparo: quando o editor não manda, fica o que já estava
+      ...("traje" in data ? { traje: limpa(data.traje)?.slice(0, 120) } : {}),
+      ...("tema" in data ? { tema: limparTema(data.tema) } : {}),
     };
     const eraPublicada = e?.situacao === "publicada";
     const mudouHorario = e && e.inicio !== base.inicio;
@@ -339,7 +364,11 @@ export const escSalvar = createServerFn({ method: "POST" })
       e.historico.push({ em: agora, quem: eu.nome, o: "Alterou a escala" });
     }
     const publicarAgora = data.publicar && e.situacao === "rascunho";
-    if (publicarAgora) { e.situacao = "publicada"; e.historico.push({ em: agora, quem: eu.nome, o: "Publicou" }); }
+    if (publicarAgora) {
+      e.situacao = "publicada";
+      for (const v of e.vagas) if (v.sugerida) { v.sugerida = undefined; v.resposta = "pendente"; }
+      e.historico.push({ em: agora, quem: eu.nome, o: "Publicou" });
+    }
     await gravarEscalas(l);
 
     if (e.situacao === "publicada") {
@@ -347,8 +376,8 @@ export const escSalvar = createServerFn({ method: "POST" })
       const fn = new Map(m.funcoes.map((f) => [f.id, f.nome]));
       const funcoesDe = (id: string) => e!.vagas.filter((v) => v.membroId === id).map((v) => fn.get(v.funcaoId)).join(", ");
       const novos = publicarAgora || !eraPublicada
-        ? e.vagas.filter((v) => v.membroId && v.membroId !== eu.id)
-        : e.vagas.filter((v) => v.membroId && v.membroId !== eu.id && !(antes.get(v.id)?.membroId === v.membroId));
+        ? e.vagas.filter((v) => v.membroId && !v.sugerida && v.membroId !== eu.id)
+        : e.vagas.filter((v) => v.membroId && !v.sugerida && v.membroId !== eu.id && !(antes.get(v.id)?.membroId === v.membroId));
       for (const id of new Set(novos.map((v) => v.membroId!))) await avisar([id], `Você foi escalado(a): ${m.nome}`, `${e.titulo}, ${q} · ${funcoesDe(id)}. Toque para confirmar.`, e.id);
       if (eraPublicada) {
         const sairam = [...antes.values()].filter((a) => a.membroId && !e!.vagas.some((v) => v.membroId === a.membroId)).map((a) => a.membroId!);
@@ -575,3 +604,498 @@ export const exemplosPainel = createServerFn({ method: "POST" })
     await registrar(s.nome, "Removeu dados de exemplo (escalas)", `${r.pessoas} pessoas`);
     return { existem: false, ...r };
   });
+
+// ─── Preparo, preferências, trocas, grade do mês e plantão ──────────────────
+
+function limparTema(t?: TemaEscala | null): TemaEscala | undefined {
+  if (!t || !(t.titulo ?? "").trim()) return undefined;
+  const c = (s: string | undefined, n: number) => (s ?? "").trim().slice(0, n) || undefined;
+  const link = (t.link ?? "").trim();
+  return {
+    rotulo: c(t.rotulo, 40), titulo: t.titulo.trim().slice(0, 140), base: c(t.base, 80), decorar: c(t.decorar, 120), detalhe: c(t.detalhe, 400),
+    link: /^https?:\/\//i.test(link) ? link.slice(0, 400) : undefined,
+  };
+}
+
+const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/^(pr|pb|dc|dca|sem|rev)\.?\s+/, "").trim();
+
+/** Cônjuge de cada membro do app, pelo nome na ficha da secretaria. */
+async function conjuges(): Promise<Map<string, { id?: string; nome: string }>> {
+  const { lerFichas } = await import("../server/secretaria");
+  const { lerMembros } = await import("../server/membros");
+  const membros = (await lerMembros()).filter((m) => m.situacao === "ativo");
+  const porNome = new Map(membros.map((m) => [semAcento(m.nome), m.id]));
+  const achar = (nome: string) => {
+    const n = semAcento(nome);
+    if (porNome.has(n)) return porNome.get(n);
+    const p = n.split(/\s+/);
+    return membros.find((m) => { const q = semAcento(m.nome).split(/\s+/); return q[0] === p[0] && q.at(-1) === p.at(-1); })?.id;
+  };
+  const out = new Map<string, { id?: string; nome: string }>();
+  for (const f of await lerFichas()) if (f.conjuge?.nome) out.set(f.membroId, { id: achar(f.conjuge.nome), nome: f.conjuge.nome });
+  return out;
+}
+
+/** Quantas vezes cada pessoa serve no mês (todas as escalas publicadas ou sugeridas, sem recusas). */
+function vezesNoMes(escalas: Escala[], mes: string) {
+  const conta = new Map<string, number>();
+  for (const e of escalas) {
+    if (mesDeRegra(e.inicio) !== mes) continue;
+    const ja = new Set<string>();
+    for (const v of e.vagas) if (v.membroId && v.resposta !== "recusado" && !ja.has(v.membroId)) { ja.add(v.membroId); conta.set(v.membroId, (conta.get(v.membroId) ?? 0) + 1); }
+  }
+  return conta;
+}
+
+export type Candidato = { membroId: string; nome: string; foto?: string; ok: boolean; motivo: string; vezesMes: number; melhor?: boolean };
+
+/**
+ * Quem pode ficar numa vaga, do mais indicado ao bloqueado: tem a função, não
+ * está nesta escala nem em outra no mesmo horário, não marcou ausência, não
+ * passou do limite do mês, tem certidão (com crianças) e respeita a preferência
+ * de servir junto ou separado do cônjuge. Primeiro quem serviu menos no mês e há mais tempo.
+ */
+type Contexto = {
+  todas: Escala[]; ind: Indisponibilidade[]; prefs: Record<string, PrefsEscala>; cj: Map<string, { id?: string; nome: string }>; nomes: Nomes;
+  semCert: Map<string, Set<string>>;
+};
+async function contextoCandidatos(todas?: Escala[]): Promise<Contexto> {
+  const { lerEscalas, lerIndisponibilidades, lerPrefsEscala } = await import("../server/escalas");
+  return { todas: todas ?? (await lerEscalas()), ind: await lerIndisponibilidades(), prefs: await lerPrefsEscala(), cj: await conjuges(), nomes: await nomesDosMembros(), semCert: new Map() };
+}
+
+async function candidatosDaVaga(e: Escala, m: MinisterioApp, vagaId: string, excluir: string[] = [], ctx?: Contexto): Promise<Candidato[]> {
+  const x0 = ctx ?? (await contextoCandidatos());
+  const { todas, ind, prefs, cj, nomes } = x0;
+  const v = e.vagas.find((x) => x.id === vagaId);
+  if (!v) throw new Error("Vaga não encontrada.");
+  const dia = diaDeRegra(e.inicio);
+  const mes = mesDeRegra(e.inicio);
+  const vezes = vezesNoMes(todas.filter((x) => x.situacao === "publicada" || x.vagas.some((y) => y.sugerida)), mes);
+  const { exigeCertidao } = await import("./secretaria");
+  let semCert = new Set<string>();
+  if (exigeCertidao(m)) {
+    const k = `${m.id}|${dia}`;
+    if (!x0.semCert.has(k)) x0.semCert.set(k, await (await import("../server/secretaria")).semCertidaoValida(m.membros.map((x) => x.membroId), dia));
+    semCert = x0.semCert.get(k)!;
+  }
+  const nesta = new Set(e.vagas.filter((x) => x.id !== vagaId && x.membroId).map((x) => x.membroId!));
+  // última vez que serviu neste ministério
+  const ultima = new Map<string, string>();
+  for (const x of todas) if (x.ministerioId === m.id && x.situacao === "publicada" && new Date(x.inicio).getTime() < Date.now()) for (const y of x.vagas) if (y.membroId && (ultima.get(y.membroId) ?? "") < x.inicio) ultima.set(y.membroId, x.inicio);
+  const noHorario = (id: string) => choquesRegra(todas, e, id).length > 0;
+  const lista = m.membros.filter((x) => x.funcoes.includes(v.funcaoId) && !excluir.includes(x.membroId)).map((x) => {
+    const id = x.membroId;
+    const n = vezes.get(id) ?? 0;
+    const p = prefs[id] ?? {};
+    const conj = cj.get(id);
+    const conjAqui = conj?.id && (nesta.has(conj.id) || noHorario(conj.id));
+    let ok = true, motivo = "";
+    const aus = indisponivelRegra(ind as Indisponibilidade[], id, dia);
+    if (nesta.has(id)) { ok = false; motivo = "Já está nesta escala"; }
+    else if (aus) { ok = false; motivo = "Marcou que não pode neste dia"; }
+    else if (noHorario(id)) { ok = false; motivo = "Já está em outra escala neste horário"; }
+    else if (semCert.has(id)) { ok = false; motivo = "Sem certidão de antecedentes válida"; }
+    else if (p.limiteMes && n >= p.limiteMes) { ok = false; motivo = `Já atingiu ${p.limiteMes} vez${p.limiteMes > 1 ? "es" : ""} no mês (limite dela)`; }
+    else if (conjAqui && p.juntoConjuge === false) { ok = false; motivo = "O cônjuge serve neste culto e preferem revezar"; }
+    else {
+      const u = ultima.get(id);
+      const semanas = u ? Math.max(1, Math.round((Date.now() - new Date(u).getTime()) / (7 * 864e5))) : 0;
+      motivo = [n ? `${n} vez${n > 1 ? "es" : ""} no mês` : "Ainda não serviu no mês", u ? `serviu há ${semanas} semana${semanas > 1 ? "s" : ""}` : null, conjAqui && p.juntoConjuge ? "cônjuge no mesmo culto" : null].filter(Boolean).join(" · ");
+    }
+    return { membroId: id, nome: nomes[id] ?? "", foto: fotosAtuais[id], ok, motivo, vezesMes: n, u: ultima.get(id) ?? "", junto: Boolean(conjAqui && p.juntoConjuge) };
+  });
+  lista.sort((a, b) => Number(b.ok) - Number(a.ok) || Number(b.junto) - Number(a.junto) || a.vezesMes - b.vezesMes || a.u.localeCompare(b.u) || a.nome.localeCompare(b.nome, "pt-BR"));
+  return lista.map(({ u: _u, junto: _j, ...x }, i) => ({ ...x, ...(i === 0 && x.ok ? { melhor: true } : {}) }));
+}
+
+/** O que só o voluntário vê: preferências, dias com culto, pedidos de troca e avisos. */
+async function extrasDoVoluntario(euId: string, meus: MinisterioApp[], escalas: Escala[], porId: Map<string, MinisterioApp>, nomes: Nomes) {
+  const { lerPrefsEscala } = await import("../server/escalas");
+  const { dataComDia, hora } = await import("./datas");
+  const agora = Date.now();
+  const meusIds = new Set(meus.map((m) => m.id));
+  const futuras = escalas.filter((e) => new Date(e.inicio).getTime() > agora - 4 * 3600e3);
+  // dias em que os meus ministérios têm culto (para o calendário do "Não posso")
+  const dias = new Map<string, string>();
+  for (const e of futuras) if (meusIds.has(e.ministerioId)) { const d = diaDeRegra(e.inicio); if (!dias.has(d)) dias.set(d, e.titulo); }
+  const fn = (m: MinisterioApp, id: string) => m.funcoes.find((f) => f.id === id)?.nome ?? "";
+  const pedidos = futuras.filter((e) => e.situacao === "publicada").flatMap((e) => e.vagas.filter((v) => v.troca?.para === euId && v.membroId).map((v) => {
+    const m = porId.get(e.ministerioId)!;
+    return { escalaId: e.id, vagaId: v.id, de: nomes[v.membroId!] ?? "", funcao: fn(m, v.funcaoId), ministerio: m.nome, titulo: e.titulo, inicio: e.inicio, pedidoEm: v.troca!.pedidoEm };
+  }));
+  type Aviso = { id: string; tipo: "troca" | "escalado" | "lembrete" | "troca-minha" | "recusa"; titulo: string; sub: string; em: string; novo: boolean; escalaId?: string; vagaId?: string };
+  const avisos: Aviso[] = [];
+  for (const p of pedidos) avisos.push({ id: `t${p.vagaId}`, tipo: "troca", titulo: `${p.de.split(" ")[0]} pediu para você ficar no lugar`, sub: `${p.ministerio} · ${p.funcao} · ${dataComDia(diaDeRegra(p.inicio))} às ${hora(p.inicio)}`, em: p.pedidoEm, novo: true, escalaId: p.escalaId, vagaId: p.vagaId });
+  for (const e of futuras.filter((x) => x.situacao === "publicada")) {
+    const m = porId.get(e.ministerioId);
+    if (!m) continue;
+    for (const v of e.vagas.filter((x) => x.membroId === euId && !x.sugerida)) {
+      const quando = `${dataComDia(diaDeRegra(e.inicio))} às ${hora(e.inicio)}`;
+      const pub = [...e.historico].reverse().find((h) => h.o === "Publicou" || h.o.startsWith("Publicou"))?.em ?? e.alteradoEm;
+      if (v.troca) avisos.push({ id: `m${v.id}`, tipo: "troca-minha", titulo: `Troca pedida a ${(nomes[v.troca.para] ?? "").split(" ")[0]}`, sub: `${m.nome} · ${e.titulo} · ${quando}. Até aceitar, a escala continua com você.`, em: v.troca.pedidoEm, novo: false, escalaId: e.id, vagaId: v.id });
+      const t = new Date(e.inicio).getTime() - agora;
+      if (t > 0 && t < 3 * 864e5 && v.resposta !== "recusado") avisos.push({ id: `l${v.id}`, tipo: "lembrete", titulo: `Lembrete: ${dataComDia(diaDeRegra(e.inicio)).split(",")[0].toLowerCase()}, você está em ${fn(m, v.funcaoId).toLowerCase()}`, sub: `${m.nome} · ${e.titulo} · ${hora(e.inicio)}`, em: new Date(agora - 1000).toISOString(), novo: v.resposta === "pendente", escalaId: e.id });
+      avisos.push({ id: `e${v.id}`, tipo: "escalado", titulo: `Você foi escalado(a): ${m.nome}`, sub: `${e.titulo} · ${quando} · ${fn(m, v.funcaoId)}`, em: pub, novo: v.resposta === "pendente", escalaId: e.id });
+    }
+    // troca aceita: aparece para quem pediu
+    for (const h of e.historico.filter((x) => x.o.startsWith("Troca:") && x.o.includes(`[${euId}]`))) avisos.push({ id: `h${e.id}${h.em}`, tipo: "troca-minha", titulo: h.o.replace(/\s*\[[^\]]+\]/g, "").replace(/^Troca:\s*/, ""), sub: `${m.nome} · ${e.titulo}`, em: h.em, novo: false, escalaId: e.id });
+  }
+  avisos.sort((a, b) => Number(b.tipo === "troca") - Number(a.tipo === "troca") || b.em.localeCompare(a.em));
+  const p = (await lerPrefsEscala())[euId] ?? {};
+  const cj = (await conjuges()).get(euId);
+  const ehLiderAlgum = meus.some((m) => m.membros.some((x) => x.membroId === euId && x.lider));
+  const plantao = ehLiderAlgum || meus.some((m) => /plant|oficia|diacon|presb/i.test(m.nome));
+  return {
+    prefs: { limiteMes: p.limiteMes ?? 0, juntoConjuge: p.juntoConjuge ?? true },
+    conjuge: cj?.nome ?? null,
+    diasCulto: [...dias.entries()].map(([dia, titulo]) => ({ dia, titulo })).sort((a, b) => a.dia.localeCompare(b.dia)),
+    pedidosTroca: pedidos,
+    avisos: avisos.slice(0, 30),
+    plantao,
+  };
+}
+
+/** Preferências: servir até N vezes por mês e junto ou separado do cônjuge. */
+export const escPrefs = createServerFn({ method: "POST" })
+  .validator((d: PrefsEscala) => {
+    if (d.limiteMes !== undefined && !(Number.isInteger(d.limiteMes) && d.limiteMes >= 0 && d.limiteMes <= 12)) throw new Error("Limite inválido.");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { lerPrefsEscala, gravarPrefsEscala } = await import("../server/escalas");
+    const eu = await exigirMembro();
+    const p = await lerPrefsEscala();
+    p[eu.id] = { ...(p[eu.id] ?? {}), ...(data.limiteMes !== undefined ? { limiteMes: data.limiteMes || undefined } : {}), ...(data.juntoConjuge !== undefined ? { juntoConjuge: data.juntoConjuge } : {}) };
+    await gravarPrefsEscala(p);
+    return { ok: true };
+  });
+
+/**
+ * "Não posso": define de uma vez os dias fora num mês (calendário). Os períodos
+ * longos que cruzam o mês são cortados nas bordas e o mês fica exatamente como marcado.
+ */
+export const escDias = createServerFn({ method: "POST" })
+  .validator((d: { mes: string; dias: string[] }) => {
+    if (!/^\d{4}-\d{2}$/.test(d?.mes ?? "")) throw new Error("Mês inválido.");
+    if (!Array.isArray(d.dias) || d.dias.some((x) => !x.startsWith(d.mes) || !/^\d{4}-\d{2}-\d{2}$/.test(x))) throw new Error("Dias inválidos.");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { exigirMembro, novoId } = await import("../server/membros");
+    const { lerIndisponibilidades, gravarIndisponibilidades } = await import("../server/escalas");
+    const eu = await exigirMembro();
+    const ini = `${data.mes}-01`;
+    const fimD = new Date(`${ini}T12:00:00Z`); fimD.setUTCMonth(fimD.getUTCMonth() + 1); fimD.setUTCDate(0);
+    const fim = fimD.toISOString().slice(0, 10);
+    const mais = (dia: string, n: number) => { const x = new Date(`${dia}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    const agora = new Date().toISOString();
+    const saida: Indisponibilidade[] = [];
+    for (const i of await lerIndisponibilidades()) {
+      if (i.membroId !== eu.id || i.ate < ini || i.de > fim) { saida.push(i); continue; }
+      // fica só o que está fora deste mês
+      if (i.de < ini) saida.push({ ...i, id: novoId("ind"), ate: mais(ini, -1) });
+      if (i.ate > fim) saida.push({ ...i, id: novoId("ind"), de: mais(fim, 1) });
+    }
+    // dias seguidos viram um período só
+    const dias = [...new Set(data.dias)].sort();
+    for (let k = 0; k < dias.length; ) {
+      let j = k;
+      while (j + 1 < dias.length && dias[j + 1] === mais(dias[j]!, 1)) j++;
+      saida.push({ id: novoId("ind"), membroId: eu.id, de: dias[k]!, ate: dias[j]!, criadoEm: agora });
+      k = j + 1;
+    }
+    await gravarIndisponibilidades(saida);
+    return { ok: true };
+  });
+
+async function minhaVagaPublicada(id: string, vagaId: string, euId: string) {
+  const { lerEscalas, lerMinisterios } = await import("../server/escalas");
+  const l = await lerEscalas();
+  const e = l.find((x) => x.id === id);
+  const v = e?.vagas.find((x) => x.id === vagaId);
+  if (!e || !v) throw new Error("Esta escala mudou. Atualize a tela.");
+  if (e.situacao !== "publicada") throw new Error("Esta escala ainda não foi publicada.");
+  if (new Date(e.inicio).getTime() < Date.now()) throw new Error("Esta escala já passou.");
+  const m = (await lerMinisterios()).find((x) => x.id === e.ministerioId);
+  if (!m) throw new Error("Ministério não encontrado.");
+  return { l, e, v, m, eu: euId };
+}
+
+/** Pedir troca: colegas com a mesma função, os bloqueados com o motivo. */
+export const escTrocaCandidatos = createServerFn({ method: "GET" })
+  .validator((d: { id: string; vagaId: string }) => d)
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const eu = await exigirMembro();
+    const { e, v, m } = await minhaVagaPublicada(data.id, data.vagaId, eu.id);
+    if (v.membroId !== eu.id) throw new Error("Esta vaga não é sua.");
+    return { candidatos: (await candidatosDaVaga(e, m, v.id, [eu.id])).slice(0, 12) };
+  });
+
+export const escTrocaPedir = createServerFn({ method: "POST" })
+  .validator((d: { id: string; vagaId: string; para: string }) => d)
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { gravarEscalas } = await import("../server/escalas");
+    const eu = await exigirMembro();
+    const { l, e, v, m } = await minhaVagaPublicada(data.id, data.vagaId, eu.id);
+    if (v.membroId !== eu.id) throw new Error("Esta vaga não é sua.");
+    const c = (await candidatosDaVaga(e, m, v.id, [eu.id])).find((x) => x.membroId === data.para);
+    if (!c) throw new Error("Essa pessoa não serve nesta função.");
+    if (!c.ok) throw new Error(c.motivo);
+    v.troca = { para: data.para, pedidoEm: new Date().toISOString() };
+    e.historico.push({ em: v.troca.pedidoEm, quem: eu.nome, o: `Pediu troca para ${c.nome}` });
+    await gravarEscalas(l);
+    const fn = m.funcoes.find((f) => f.id === v.funcaoId)?.nome ?? "";
+    await avisar([data.para], `${eu.nome.split(" ")[0]} pediu uma troca`, `${m.nome} · ${e.titulo}, ${await quandoCurto(e.inicio)} (${fn}). Toque para aceitar ou recusar.`, e.id);
+    return { ok: true };
+  });
+
+export const escTrocaCancelar = createServerFn({ method: "POST" })
+  .validator((d: { id: string; vagaId: string }) => d)
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { gravarEscalas } = await import("../server/escalas");
+    const eu = await exigirMembro();
+    const { l, e, v } = await minhaVagaPublicada(data.id, data.vagaId, eu.id);
+    if (v.membroId !== eu.id || !v.troca) return { ok: true };
+    v.troca = undefined;
+    e.historico.push({ em: new Date().toISOString(), quem: eu.nome, o: "Cancelou o pedido de troca" });
+    await gravarEscalas(l);
+    return { ok: true };
+  });
+
+/** O colega responde ao pedido de troca. Aceitou: a vaga passa para ele, já confirmada. */
+export const escTrocaResponder = createServerFn({ method: "POST" })
+  .validator((d: { id: string; vagaId: string; aceitar: boolean }) => d)
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { gravarEscalas } = await import("../server/escalas");
+    const eu = await exigirMembro();
+    const { l, e, v, m } = await minhaVagaPublicada(data.id, data.vagaId, eu.id);
+    if (v.troca?.para !== eu.id || !v.membroId) throw new Error("Este pedido de troca não está mais aberto.");
+    const quem = v.membroId;
+    const nomes = await nomesDosMembros();
+    const fn = m.funcoes.find((f) => f.id === v.funcaoId)?.nome ?? "";
+    const em = new Date().toISOString();
+    v.troca = undefined;
+    if (data.aceitar) {
+      const c = (await candidatosDaVaga(e, m, v.id, [quem])).find((x) => x.membroId === eu.id);
+      if (c && !c.ok) throw new Error(`Não dá para aceitar: ${c.motivo.toLowerCase()}.`);
+      v.membroId = eu.id; v.resposta = "confirmado"; v.respondidoEm = em; v.motivo = undefined;
+      e.historico.push({ em, quem: eu.nome, o: `Troca: ${eu.nome.split(" ")[0]} aceitou ficar no lugar de ${(nomes[quem] ?? "").split(" ")[0]} [${quem}]` });
+    } else {
+      e.historico.push({ em, quem: eu.nome, o: `Troca: ${eu.nome.split(" ")[0]} não pôde trocar [${quem}]` });
+    }
+    await gravarEscalas(l);
+    const q = await quandoCurto(e.inicio);
+    await avisar([quem], data.aceitar ? `${eu.nome.split(" ")[0]} aceitou a troca` : `${eu.nome.split(" ")[0]} não pôde trocar`, `${m.nome} · ${e.titulo}, ${q} (${fn}).${data.aceitar ? " A escala agora é dele(a)." : " A escala continua com você."}`, e.id);
+    if (data.aceitar) {
+      const lideres = m.membros.filter((x) => x.lider && x.membroId !== eu.id && x.membroId !== quem).map((x) => x.membroId);
+      await avisar(lideres, `Troca na escala: ${m.nome}`, `${e.titulo}, ${q}: ${(nomes[eu.id] ?? eu.nome).split(" ")[0]} no lugar de ${(nomes[quem] ?? "").split(" ")[0]} (${fn}).`, e.id);
+    }
+    return { ok: true };
+  });
+
+// ─── Grade do mês (liderança) ───
+
+async function escalaDoLider(id: string, euId: string) {
+  const { lerEscalas, exigirLider } = await import("../server/escalas");
+  const l = await lerEscalas();
+  const e = l.find((x) => x.id === id);
+  if (!e) throw new Error("Esta escala não existe mais.");
+  const { m } = await exigirLider(e.ministerioId, euId);
+  return { l, e, m };
+}
+
+/** Quem pode ficar numa vaga (para o líder escolher). */
+export const escCandidatos = createServerFn({ method: "GET" })
+  .validator((d: { id: string; vagaId: string }) => d)
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const eu = await exigirMembro();
+    const { e, m } = await escalaDoLider(data.id, eu.id);
+    return { candidatos: (await candidatosDaVaga(e, m, data.vagaId)).slice(0, 15) };
+  });
+
+/** Grade: põe (como sugestão, ainda sem avisar) ou tira alguém de uma vaga. */
+export const escGradeVaga = createServerFn({ method: "POST" })
+  .validator((d: { id: string; vagaId: string; membroId?: string | null }) => d)
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { gravarEscalas } = await import("../server/escalas");
+    const eu = await exigirMembro();
+    const { l, e, m } = await escalaDoLider(data.id, eu.id);
+    const v = e.vagas.find((x) => x.id === data.vagaId);
+    if (!v) throw new Error("Vaga não encontrada.");
+    if (new Date(e.inicio).getTime() < Date.now() - 3 * 3600e3) throw new Error("Esta escala já passou.");
+    const saiu = v.membroId && !v.sugerida && e.situacao === "publicada" ? v.membroId : null;
+    if (data.membroId) {
+      if (!m.membros.some((x) => x.membroId === data.membroId && x.funcoes.includes(v.funcaoId))) throw new Error("Essa pessoa não tem esta função no ministério.");
+      await conferirCertidoes(m, [data.membroId], e.inicio);
+      Object.assign(v, { membroId: data.membroId, sugerida: true, resposta: "pendente", motivo: undefined, troca: undefined, respondidoEm: undefined });
+    } else Object.assign(v, { membroId: undefined, sugerida: undefined, resposta: "pendente", motivo: undefined, troca: undefined });
+    e.alteradoEm = new Date().toISOString();
+    e.historico.push({ em: e.alteradoEm, quem: eu.nome, o: data.membroId ? "Sugeriu um nome na grade" : "Esvaziou uma vaga na grade" });
+    await gravarEscalas(l);
+    if (saiu && saiu !== data.membroId && saiu !== eu.id) await avisar([saiu], `Mudança na escala: ${m.nome}`, `Você não está mais em ${e.titulo}, ${await quandoCurto(e.inicio)}.`, e.id);
+    return { ok: true };
+  });
+
+const doMes = (l: Escala[], ministerioId: string, mes: string) => l.filter((e) => e.ministerioId === ministerioId && mesDeRegra(e.inicio) === mes && new Date(e.inicio).getTime() > Date.now() - 3 * 3600e3).sort((a, b) => a.inicio.localeCompare(b.inicio));
+
+/** Preenche as vagas vazias (e as recusadas) do mês com o mais indicado de cada uma. */
+export const escSugerirMes = createServerFn({ method: "POST" })
+  .validator((d: { ministerioId: string; mes: string }) => d)
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { lerEscalas, gravarEscalas, exigirLider } = await import("../server/escalas");
+    const eu = await exigirMembro();
+    const { m } = await exigirLider(data.ministerioId, eu.id);
+    let n = 0;
+    const l = await lerEscalas();
+    const ctx = await contextoCandidatos(l);
+    // uma vaga de cada vez: a contagem do mês acompanha as sugestões já feitas
+    for (const e of doMes(l, m.id, data.mes)) {
+      for (const v of e.vagas) {
+        if (v.membroId && v.resposta !== "recusado") continue;
+        const sai = v.membroId;
+        if (sai) v.membroId = undefined;
+        const c = (await candidatosDaVaga(e, m, v.id, sai ? [sai] : [], ctx)).find((x) => x.ok);
+        if (!c) { if (sai) v.membroId = sai; continue; }
+        Object.assign(v, { membroId: c.membroId, sugerida: true, resposta: "pendente", motivo: undefined, troca: undefined });
+        n++;
+      }
+    }
+    if (n) await gravarEscalas(l);
+    return { preenchidas: n };
+  });
+
+/** Publica o mês: rascunhos viram escalas e as sugestões viram convites (um aviso por pessoa). */
+export const escPublicarMes = createServerFn({ method: "POST" })
+  .validator((d: { ministerioId: string; mes: string }) => d)
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { lerEscalas, gravarEscalas, exigirLider } = await import("../server/escalas");
+    const eu = await exigirMembro();
+    const { m } = await exigirLider(data.ministerioId, eu.id);
+    const l = await lerEscalas();
+    const agora = new Date().toISOString();
+    const convites = new Map<string, number>();
+    let escalas = 0;
+    for (const e of doMes(l, m.id, data.mes)) {
+      const temGente = e.vagas.some((v) => v.membroId);
+      if (!temGente && e.situacao === "rascunho") continue;
+      let mudou = false;
+      const novos = new Set<string>();
+      if (e.situacao === "rascunho") { e.situacao = "publicada"; mudou = true; for (const v of e.vagas) if (v.membroId) novos.add(v.membroId); }
+      for (const v of e.vagas) if (v.sugerida) { v.sugerida = undefined; v.resposta = "pendente"; mudou = true; if (v.membroId) novos.add(v.membroId); }
+      novos.delete(eu.id);
+      for (const id of novos) convites.set(id, (convites.get(id) ?? 0) + 1);
+      if (mudou) { e.historico.push({ em: agora, quem: eu.nome, o: "Publicou (mês)" }); e.alteradoEm = agora; escalas++; }
+    }
+    await gravarEscalas(l);
+    const [ano, mm] = data.mes.split("-");
+    const nomeMes = new Date(Date.UTC(Number(ano), Number(mm) - 1, 15)).toLocaleDateString("pt-BR", { month: "long", timeZone: "UTC" });
+    for (const [id, k] of convites) await avisar([id], `Escala de ${nomeMes} publicada: ${m.nome}`, `Você está em ${k} data${k > 1 ? "s" : ""}. Toque para ver e confirmar.`, "");
+    return { escalas, pessoas: convites.size };
+  });
+
+/** Preparo de uma data (músicas, dress code, lição/estudo), direto da grade. */
+export const escPreparo = createServerFn({ method: "POST" })
+  .validator((d: { id: string; musicas?: Musica[]; traje?: string; tema?: TemaEscala | null }) => {
+    if ((d.musicas ?? []).length > 40) throw new Error("Lista grande demais.");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { gravarEscalas, novoId } = await import("../server/escalas");
+    const eu = await exigirMembro();
+    const { l, e } = await escalaDoLider(data.id, eu.id);
+    const url = (s?: string) => { const t = (s ?? "").trim(); return /^https?:\/\//i.test(t) ? t.slice(0, 400) : undefined; };
+    if (data.musicas) e.musicas = data.musicas.filter((x) => (x.titulo ?? "").trim()).map((x) => ({ id: x.id || novoId("mu"), hino: x.hino, titulo: x.titulo.trim().slice(0, 120), artista: (x.artista ?? "").trim().slice(0, 80) || undefined, tom: (x.tom ?? "").trim().slice(0, 8) || undefined, link: url(x.link), cifra: url(x.cifra) }));
+    if ("traje" in data) e.traje = (data.traje ?? "").trim().slice(0, 120) || undefined;
+    if ("tema" in data) e.tema = limparTema(data.tema);
+    e.alteradoEm = new Date().toISOString();
+    e.historico.push({ em: e.alteradoEm, quem: eu.nome, o: "Atualizou o preparo" });
+    await gravarEscalas(l);
+    return { ok: true };
+  });
+
+// ─── Plantão: o culto de hoje, todos os ministérios ───
+
+async function podePlantao(euId: string) {
+  const { lerMinisterios } = await import("../server/escalas");
+  const ms = await lerMinisterios();
+  return ms.some((m) => m.membros.some((x) => x.membroId === euId && (x.lider || /plant|oficia|diacon|presb/i.test(m.nome))));
+}
+
+async function diaDoPlantao(l: Escala[]) {
+  const { diaBrasilia } = await import("./datas");
+  const hoje = diaBrasilia();
+  const publicadas = l.filter((e) => e.situacao === "publicada");
+  if (publicadas.some((e) => diaDeRegra(e.inicio) === hoje)) return hoje;
+  // sem culto hoje: o próximo dia com escalas (até 7 dias)
+  return publicadas.map((e) => diaDeRegra(e.inicio)).filter((d) => d > hoje).sort()[0] ?? hoje;
+}
+
+export const escHoje = createServerFn({ method: "GET" }).handler(async () => {
+  const { exigirMembro } = await import("../server/membros");
+  const { lerEscalas, lerMinisterios } = await import("../server/escalas");
+  const eu = await exigirMembro();
+  if (!(await podePlantao(eu.id))) throw new Error("O plantão é para a liderança e os oficiais.");
+  const l = await lerEscalas();
+  const dia = await diaDoPlantao(l);
+  const ms = new Map((await lerMinisterios()).map((m) => [m.id, m]));
+  const nomes = await nomesDosMembros();
+  const doDia = l.filter((e) => e.situacao === "publicada" && diaDeRegra(e.inicio) === dia).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const grupos = doDia.flatMap((e) => {
+    const m = ms.get(e.ministerioId);
+    if (!m) return [];
+    const ordem = new Map(m.funcoes.map((f, i) => [f.id, i]));
+    return [{
+      escalaId: e.id, ministerio: m.nome, icone: m.icone, titulo: e.titulo, inicio: e.inicio,
+      pessoas: [...e.vagas].filter((v) => !v.sugerida).sort((a, b) => (ordem.get(a.funcaoId) ?? 99) - (ordem.get(b.funcaoId) ?? 99)).map((v) => ({
+        vagaId: v.id, funcao: m.funcoes.find((f) => f.id === v.funcaoId)?.nome ?? "", membroId: v.membroId, nome: v.membroId ? nomes[v.membroId] ?? "" : undefined, foto: v.membroId ? fotosAtuais[v.membroId] : undefined, resposta: v.resposta,
+      })),
+    }];
+  });
+  const pessoas = grupos.flatMap((g) => g.pessoas);
+  const { diaBrasilia } = await import("./datas");
+  const avisado = (await (await import("../server/armazem")).ler<string>(`escalas:plantao-avisado:${dia}`)) ?? null;
+  return {
+    dia, ehHoje: dia === diaBrasilia(),
+    cultos: [...new Map(doDia.map((e) => [e.inicio, e.titulo])).entries()].map(([inicio, titulo]) => ({ inicio, titulo })),
+    grupos,
+    total: pessoas.length, confirmados: pessoas.filter((p) => p.membroId && p.resposta === "confirmado").length,
+    avisadoEm: avisado,
+  };
+});
+
+/** Plantão: avisa os líderes dos ministérios com pendências no dia. */
+export const escHojeAvisar = createServerFn({ method: "POST" }).handler(async () => {
+  const { exigirMembro } = await import("../server/membros");
+  const { lerEscalas, lerMinisterios } = await import("../server/escalas");
+  const { ler, gravar } = await import("../server/armazem");
+  const eu = await exigirMembro();
+  if (!(await podePlantao(eu.id))) throw new Error("O plantão é para a liderança e os oficiais.");
+  const l = await lerEscalas();
+  const dia = await diaDoPlantao(l);
+  const chave = `escalas:plantao-avisado:${dia}`;
+  const ja = await ler<string>(chave);
+  if (ja && Date.now() - new Date(ja).getTime() < 60 * 60_000) throw new Error("Os líderes já foram avisados há menos de 1 hora.");
+  const ms = new Map((await lerMinisterios()).map((m) => [m.id, m]));
+  let lideres = 0;
+  for (const e of l.filter((x) => x.situacao === "publicada" && diaDeRegra(x.inicio) === dia)) {
+    const pend = e.vagas.filter((v) => !v.sugerida && (!v.membroId || v.resposta !== "confirmado")).length;
+    const m = ms.get(e.ministerioId);
+    if (!pend || !m) continue;
+    const ids = m.membros.filter((x) => x.lider && x.membroId !== eu.id).map((x) => x.membroId);
+    lideres += ids.length;
+    await avisar(ids, `Plantão: ${pend} pendência${pend > 1 ? "s" : ""} no ${m.nome}`, `${e.titulo}, ${await quandoCurto(e.inicio)}. Veja quem ainda não confirmou.`, e.id);
+  }
+  await gravar(chave, new Date().toISOString());
+  return { lideres };
+});

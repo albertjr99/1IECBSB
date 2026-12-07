@@ -8,7 +8,7 @@ import { gravarCache, lerCache } from "@/lib/cache";
 import { carregarParticipacao, type Participacao, type VotacaoMembro } from "@/lib/participar";
 import { AZUL, F, useTema } from "@/lib/tema";
 import { quando } from "@/lib/util";
-import { MinhasEscalas } from "@/componentes/MinhasEscalas";
+import { EscalasVoluntario } from "@/componentes/escalas/Voluntario";
 import { carregarEscalas, sincronizarLembretes, type InicioEscalas } from "@/lib/escalas";
 
 const SIGILO = { secreta: "Voto secreto", presidencia: "Voto visível só à presidência", aberta: "Voto aberto" };
@@ -68,7 +68,7 @@ export default function Participar() {
         ))}
       </View>
 
-      {aba === "escalas" ? (esc ? <MinhasEscalas d={esc} recarregar={carregarEsc} /> : erro ? <Aviso texto={erro} acao={carregar} /> : <Carregando />) : !d ? (erro ? <Aviso texto={erro} acao={carregar} /> : <Carregando />) : aba === "votacoes" ? (
+      {aba === "escalas" ? (esc ? <EscalasVoluntario d={esc} recarregar={carregarEsc} /> : erro ? <Aviso texto={erro} acao={carregar} /> : <Carregando />) : !d ? (erro ? <Aviso texto={erro} acao={carregar} /> : <Carregando />) : aba === "votacoes" ? (
         d.votacoes.length === 0 ? <Vazio I={Vote} texto="Nenhuma votação para você no momento. Quando a igreja abrir uma votação, ela aparece aqui e você recebe um aviso." /> : (
           <View style={{ gap: 12 }}>
             {d.votacoes.map((v) => <CartaoVotacao key={v.id} v={v} />)}

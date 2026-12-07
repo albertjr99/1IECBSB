@@ -38,6 +38,33 @@ export type Vaga = {
   /** só o líder vê */
   motivo?: string;
   respondidoEm?: string;
+  /** pedido de troca: o escalado pediu para um colega ficar no lugar (vale quando o colega aceitar) */
+  troca?: { para: string; pedidoEm: string };
+  /** sugerida pelo líder na grade do mês: ainda não foi enviada à pessoa (sai ao publicar o mês) */
+  sugerida?: boolean;
+};
+
+/** O que vai junto no convite, além das músicas: lição da EBD, estudo bíblico, tema… */
+export type TemaEscala = {
+  /** "Lição do dia", "Neste culto"… */
+  rotulo?: string;
+  titulo: string;
+  /** texto-base (Lucas 2.1-20) */
+  base?: string;
+  /** versículo para decorar */
+  decorar?: string;
+  /** classe, série, material, quem faz a oração… (uma linha cada) */
+  detalhe?: string;
+  /** PDF da lição, esboço ou slides */
+  link?: string;
+};
+
+/** Preferências de quem serve (somando todos os ministérios). */
+export type PrefsEscala = {
+  /** no máximo N vezes por mês */
+  limiteMes?: number;
+  /** servir no mesmo culto que o cônjuge (false: revezar, um cuida das crianças) */
+  juntoConjuge?: boolean;
 };
 
 export type ItemRoteiro = { id: string; item: string; minutos?: number; obs?: string };
@@ -71,6 +98,9 @@ export type Escala = {
   vagas: Vaga[];
   roteiro: ItemRoteiro[];
   musicas: Musica[];
+  /** dress code */
+  traje?: string;
+  tema?: TemaEscala;
   criadoEm: string;
   alteradoEm: string;
   historico: { em: string; quem: string; o: string }[];
@@ -260,3 +290,13 @@ export function sugerirEquipe<V extends { funcaoId: string; membroId?: string }>
     return { ...v, membroId: cand.membroId };
   });
 }
+
+/** Mês (yyyy-mm) de um dia ou instante em Brasília. */
+export const mesDe = (isoOuDia: string) => (isoOuDia.length > 10 ? diaDe(isoOuDia) : isoOuDia).slice(0, 7);
+
+/** Culto "especial": escala avulsa (fora de uma repetição) ou com Ceia, Natal, aniversário… no nome. */
+export const ehEspecial = (e: Pick<Escala, "titulo" | "serieId">) => /ceia|natal|anivers|especial|p[aá]scoa|encerramento|ano novo|batismo/i.test(e.titulo) || !e.serieId;
+
+/** Link para ouvir: o da música, ou a busca no YouTube. */
+export const linkOuvir = (m: Pick<Musica, "titulo" | "artista" | "link" | "hino">) =>
+  m.link || `https://www.youtube.com/results?search_query=${encodeURIComponent(`${m.titulo} ${m.hino ? "hino" : m.artista ?? ""}`.trim())}`;

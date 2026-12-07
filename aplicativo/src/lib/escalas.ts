@@ -3,18 +3,34 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { chamar } from "./api";
-import type { Funcao, Indisponibilidade, ItemRoteiro, MinisterioApp, Musica, Resposta, Serie } from "./escalas-regras";
+import type { Funcao, Indisponibilidade, ItemRoteiro, MinisterioApp, Musica, PrefsEscala, Resposta, Serie, TemaEscala } from "./escalas-regras";
 
 export * from "./escalas-regras";
 
-export type VagaVista = { id: string; funcaoId: string; funcao: string; membroId?: string; nome?: string; foto?: string; resposta: Resposta; motivo?: string; respondidoEm?: string };
+export type VagaVista = {
+  id: string; funcaoId: string; funcao: string; membroId?: string; nome?: string; foto?: string; resposta: Resposta; motivo?: string; respondidoEm?: string;
+  troca?: { para: string; paraNome: string; pedidoEm: string }; sugerida?: boolean;
+};
 export type EscalaVista = {
   id: string; ministerioId: string; ministerio: string; icone: string; titulo: string; inicio: string; local?: string; observacoes?: string;
-  situacao: "rascunho" | "publicada"; serieId?: string; vagas: VagaVista[]; roteiro: ItemRoteiro[]; musicas: Musica[];
+  situacao: "rascunho" | "publicada"; serieId?: string; vagas: VagaVista[]; roteiro: ItemRoteiro[]; musicas: Musica[]; traje?: string; tema?: TemaEscala;
   minhas: string[]; confirmados: number; preenchidas: number; total: number; historico?: { em: string; quem: string; o: string }[];
 };
 export type MeuMinisterio = { id: string; nome: string; icone: string; lider: boolean; funcoes: string[]; pessoas: number; rascunhos: number; recusas: number };
-export type InicioEscalas = { ministerios: MeuMinisterio[]; proximas: EscalaVista[]; recentes: EscalaVista[]; pendentes: number; ausencias: Indisponibilidade[] };
+export type PedidoTroca = { escalaId: string; vagaId: string; de: string; funcao: string; ministerio: string; titulo: string; inicio: string; pedidoEm: string };
+export type AvisoEscala = { id: string; tipo: "troca" | "escalado" | "lembrete" | "troca-minha" | "recusa"; titulo: string; sub: string; em: string; novo: boolean; escalaId?: string; vagaId?: string };
+export type InicioEscalas = {
+  ministerios: MeuMinisterio[]; proximas: EscalaVista[]; recentes: EscalaVista[]; pendentes: number; ausencias: Indisponibilidade[];
+  prefs?: Required<PrefsEscala>; conjuge?: string | null; diasCulto?: { dia: string; titulo: string }[];
+  pedidosTroca?: PedidoTroca[]; avisos?: AvisoEscala[]; plantao?: boolean;
+};
+export type Candidato = { membroId: string; nome: string; foto?: string; ok: boolean; motivo: string; vezesMes: number; melhor?: boolean };
+export type PessoaPlantao = { vagaId: string; funcao: string; membroId?: string; nome?: string; foto?: string; resposta: Resposta };
+export type Plantao = {
+  dia: string; ehHoje: boolean; cultos: { inicio: string; titulo: string }[];
+  grupos: { escalaId: string; ministerio: string; icone: string; titulo: string; inicio: string; pessoas: PessoaPlantao[] }[];
+  total: number; confirmados: number; avisadoEm: string | null;
+};
 export type VerEscala = { escala: EscalaVista; ministerio: { id: string; nome: string; icone: string; repertorio: boolean; funcoes: Funcao[] }; lider: boolean; alertas: Record<string, string[]>; repetidas?: { id: string; titulo: string; situacao: "rascunho" | "publicada" }[] };
 export type PessoaEquipe = { membroId: string; nome: string; foto?: string; lider: boolean; funcoes: string[]; funcoesNomes: string[]; vezes90: number; ultima?: string; faltas: number };
 export type DadosMinisterio = {
@@ -35,6 +51,19 @@ export const excluirEscala = (id: string) => chamar<{ ok: true }>("escalaExcluir
 export const salvarSerie = (d: unknown) => chamar<{ id: string }>("serieSalvar", d);
 export const excluirSerie = (id: string) => chamar<{ ok: true }>("serieExcluir", { id });
 export const salvarEquipe = (d: unknown) => chamar<{ ok: true }>("equipe", d);
+export const salvarPrefs = (d: PrefsEscala) => chamar<{ ok: true }>("escalaPrefs", d);
+export const salvarDias = (mes: string, dias: string[]) => chamar<{ ok: true }>("escalaDias", { mes, dias });
+export const trocaCandidatos = (id: string, vagaId: string) => chamar<{ candidatos: Candidato[] }>("trocaCandidatos", { id, vagaId });
+export const pedirTroca = (id: string, vagaId: string, para: string) => chamar<{ ok: true }>("trocaPedir", { id, vagaId, para });
+export const cancelarTroca = (id: string, vagaId: string) => chamar<{ ok: true }>("trocaCancelar", { id, vagaId });
+export const responderTroca = (id: string, vagaId: string, aceitar: boolean) => chamar<{ ok: true }>("trocaResponder", { id, vagaId, aceitar });
+export const candidatosVaga = (id: string, vagaId: string) => chamar<{ candidatos: Candidato[] }>("candidatos", { id, vagaId });
+export const gradeVaga = (id: string, vagaId: string, membroId: string | null) => chamar<{ ok: true }>("gradeVaga", { id, vagaId, membroId });
+export const sugerirMes = (ministerioId: string, mes: string) => chamar<{ preenchidas: number }>("sugerirMes", { ministerioId, mes });
+export const publicarMes = (ministerioId: string, mes: string) => chamar<{ escalas: number; pessoas: number }>("publicarMes", { ministerioId, mes });
+export const salvarPreparo = (d: { id: string; musicas?: Musica[]; traje?: string; tema?: TemaEscala | null }) => chamar<{ ok: true }>("preparo", d);
+export const carregarPlantao = () => chamar<Plantao>("plantao");
+export const avisarLideresPlantao = () => chamar<{ lideres: number }>("plantaoAvisar");
 
 // ─── datas digitadas (dd/mm/aaaa e hh:mm) ───
 export function mascaraData(t: string) {
