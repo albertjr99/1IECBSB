@@ -206,7 +206,7 @@ function Cabecalho() {
   const itens = c.menu.filter((m) => m.visivel);
   const principal = itens.filter((m) => m.id !== "contribua");
   const contribua = itens.find((m) => m.id === "contribua");
-  const ativo = (para: string) => (para === "/" ? caminho === "/" : para === "/boletins" ? caminho.startsWith("/boletim") : caminho.startsWith(para));
+  const ativo = (para: string) => (para === "/" ? caminho === "/" : para === "/boletins" ? /^\/boleti(m|ns)(\/|$)/.test(caminho) : caminho.startsWith(para));
   const boletimNovo = useBoletimNovo();
   const g = c.geral;
 

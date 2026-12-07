@@ -507,6 +507,29 @@ export function completarConteudo(salvo: unknown): Conteudo {
     }
     c.ajustes = [...c.ajustes, "menu-grupos-2026-12"];
   }
+  // Boletim fora do grupo Mídia (dez/2026), uma vez só: fica solto no topo, logo antes de Mídia
+  if (!c.ajustes.includes("menu-boletim-solto-2026-12")) {
+    const i = c.menu.findIndex((m) => m.para === "/boletins");
+    if (i >= 0 && c.menu[i]!.grupo === "Mídia") {
+      const [b] = c.menu.splice(i, 1);
+      b!.grupo = undefined;
+      const j = c.menu.findIndex((m) => m.grupo === "Mídia");
+      c.menu.splice(j >= 0 ? j : i, 0, b!);
+    }
+    c.ajustes = [...c.ajustes, "menu-boletim-solto-2026-12"];
+  }
+  // Hinário também fora do grupo Mídia (dez/2026), uma vez só: vira item solto logo depois de Mídia
+  if (!c.ajustes.includes("menu-hinario-solto-2026-12")) {
+    const i = c.menu.findIndex((m) => m.para === "/hinario");
+    if (i >= 0 && c.menu[i]!.grupo === "Mídia") {
+      const [h] = c.menu.splice(i, 1);
+      h!.grupo = undefined;
+      let ultimo = -1;
+      c.menu.forEach((m, k) => { if (m.grupo === "Mídia") ultimo = k; });
+      c.menu.splice(ultimo >= 0 ? ultimo + 1 : i, 0, h!);
+    }
+    c.ajustes = [...c.ajustes, "menu-hinario-solto-2026-12"];
+  }
   // "Planeje sua visita" agora tem seção própria na página inicial (dez/2026)
   for (const b of c.inicio.hero.botoes) if (/planeje/i.test(b.rotulo) && b.link === "/contato") b.link = "/#visita";
   return c;
