@@ -27,7 +27,7 @@ export default function TelaIgreja() {
 
   return (
     <Tela voltar titulo="A igreja">
-      <View style={{ flexDirection: "row", borderWidth: 1, borderColor: c.borda, backgroundColor: c.sup }}>
+      <View style={{ flexDirection: "row", borderWidth: 1, borderColor: c.borda, backgroundColor: c.sup, borderRadius: 14, overflow: "hidden" }}>
         {([["programacao", "Programação"], ["eventos", "Eventos"], ["contato", "Contato"]] as const).map(([k, r]) => (
           <Pressable key={k} onPress={() => setAba(k)} style={{ flex: 1, paddingVertical: 12, alignItems: "center", backgroundColor: aba === k ? AZUL : "transparent" }}>
             <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", color: aba === k ? "#fff" : c.suave }}>{r}</Text>

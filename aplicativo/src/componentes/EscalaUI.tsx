@@ -18,7 +18,7 @@ export function DataBloco({ iso, tam = 58, claro }: { iso: string; tam?: number;
   const d = new Date(Date.UTC(b.ano, b.mes - 1, b.dia));
   const cor = claro ? c.azul : "#FFFFFF";
   return (
-    <View style={{ width: tam, paddingVertical: tam * 0.14, alignItems: "center", backgroundColor: claro ? c.realce : AZUL }}>
+    <View style={{ width: tam, paddingVertical: tam * 0.14, alignItems: "center", borderRadius: 14, backgroundColor: claro ? c.realce : AZUL }}>
       <Text style={{ fontFamily: F.negrito, fontSize: tam * 0.17, letterSpacing: 1, color: claro ? c.suave : "#D9E6EF" }}>{SEM[d.getUTCDay()]}</Text>
       <Text style={{ fontFamily: F.negrito, fontSize: tam * 0.44, lineHeight: tam * 0.5, color: cor, letterSpacing: -0.5 }}>{b.dia}</Text>
       <Text style={{ fontFamily: F.negrito, fontSize: tam * 0.17, letterSpacing: 1, color: claro ? c.suave : "#D9E6EF" }}>{MES[b.mes - 1]}</Text>

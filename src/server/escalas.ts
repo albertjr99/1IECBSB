@@ -4,12 +4,38 @@
  */
 import { gravar, ler } from "./armazem";
 import { novoId } from "./membros";
-import { datasDaSerie, diaDe, instante, type Escala, type Indisponibilidade, type MinisterioApp, type Serie } from "@/lib/escalas";
+import { MODELOS_MINISTERIO, MODELOS_PADRAO, PARECE_MODELO, datasDaSerie, diaDe, instante, type Escala, type Indisponibilidade, type MinisterioApp, type Serie } from "@/lib/escalas";
 
 export { novoId };
 
 export async function lerMinisterios(): Promise<MinisterioApp[]> {
-  return ((await ler<MinisterioApp[]>("ministerios-app")) ?? []).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  let l = (await ler<MinisterioApp[]>("ministerios-app")) ?? [];
+  if (!modelosConferidos) l = await garantirModelos(l);
+  return l.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/**
+ * Uma vez só: cria os departamentos do protótipo que a igreja ainda não tem
+ * (sem pessoas; o líder e a equipe entram pelo painel). Não duplica quem já
+ * existe com outro nome ("Louvor" conta como "Ministério de Louvor").
+ */
+const MARCA_MODELOS = "ministerios-modelos-2026-12";
+let modelosConferidos = false;
+async function garantirModelos(l: MinisterioApp[]) {
+  modelosConferidos = true;
+  if (await ler<boolean>(MARCA_MODELOS)) return l;
+  const sem = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const agora = new Date().toISOString();
+  const novos: MinisterioApp[] = [];
+  for (const chave of MODELOS_PADRAO) {
+    const re = PARECE_MODELO[chave];
+    if (re && l.some((m) => re.test(sem(m.nome)))) continue;
+    const mo = MODELOS_MINISTERIO.find((x) => x.chave === chave)!;
+    novos.push({ id: novoId("min"), nome: mo.nome, descricao: mo.descricao, icone: mo.icone, repertorio: mo.repertorio, funcoes: mo.funcoes.map((nome) => ({ id: novoId("f"), nome })), membros: [], criadoEm: agora });
+  }
+  if (novos.length) { l = [...l, ...novos]; await gravar("ministerios-app", l); }
+  await gravar(MARCA_MODELOS, true);
+  return l;
 }
 export async function gravarMinisterios(l: MinisterioApp[]) { await gravar("ministerios-app", l); }
 

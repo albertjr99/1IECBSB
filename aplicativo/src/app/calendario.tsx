@@ -74,7 +74,7 @@ export default function Calendario() {
               const dep = x?.eventos.some((e) => e.departamento);
               const meu = (x?.meus.length ?? 0) > 0;
               return (
-                <Pressable key={k} onPress={() => setDia(k)} style={{ flex: 1, aspectRatio: 1, alignItems: "center", justifyContent: "center", backgroundColor: reservado ? AZUL : dep ? CEU : "transparent", borderWidth: meu ? 1.5 : 0, borderStyle: meu ? "dashed" : "solid", borderColor: AZUL }}>
+                <Pressable key={k} onPress={() => setDia(k)} style={{ flex: 1, aspectRatio: 1, alignItems: "center", justifyContent: "center", backgroundColor: reservado ? AZUL : dep ? CEU : "transparent", borderWidth: meu ? 1.5 : 0, borderStyle: meu ? "dashed" : "solid", borderColor: AZUL, borderRadius: 999 }}>
                   <T s={14} f={F.semi} cor={reservado ? "#fff" : dep ? AZUL : c.texto}>{Number(k.slice(8))}</T>
                   {reservado ? <Lock size={8} color="#fff" style={{ position: "absolute", top: 3, right: 3 }} /> : null}
                   {pastor ? <View style={{ position: "absolute", bottom: 5, left: "28%", right: "28%", height: 3, backgroundColor: MEDIO }} /> : null}
@@ -157,7 +157,7 @@ function Legenda({ cor, texto, topo, tracejado }: { cor?: string; texto: string;
   const { c } = useTema();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-      {topo ? <View style={{ width: 11, height: 3, backgroundColor: MEDIO }} /> : <View style={{ width: 11, height: 11, backgroundColor: cor ?? "transparent", borderWidth: tracejado ? 1 : 0, borderColor: AZUL, borderStyle: tracejado ? "dashed" : "solid" }} />}
+      {topo ? <View style={{ width: 11, height: 3, backgroundColor: MEDIO }} /> : <View style={{ width: 11, height: 11, backgroundColor: cor ?? "transparent", borderWidth: tracejado ? 1 : 0, borderColor: AZUL, borderStyle: tracejado ? "dashed" : "solid", borderRadius: 14 }} />}
       <T s={11.5} cor={c.suave}>{texto}</T>
     </View>
   );
@@ -187,7 +187,7 @@ function Pedido({ dia, ministerios, ocupado, aoFechar, aoPedir }: { dia: string 
           <Rotulo>Departamento</Rotulo>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {ministerios.map((m) => (
-              <Pressable key={m.id} onPress={() => setF({ ...f, ministerioId: m.id })} style={{ paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: f.ministerioId === m.id ? AZUL : c.borda, backgroundColor: f.ministerioId === m.id ? AZUL : c.sup }}>
+              <Pressable key={m.id} onPress={() => setF({ ...f, ministerioId: m.id })} style={{ paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: f.ministerioId === m.id ? AZUL : c.borda, backgroundColor: f.ministerioId === m.id ? AZUL : c.sup, borderRadius: 999 }}>
                 <T s={13.5} f={F.semi} cor={f.ministerioId === m.id ? "#fff" : c.texto}>{m.nome}</T>
               </Pressable>
             ))}

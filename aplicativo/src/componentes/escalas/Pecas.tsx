@@ -31,11 +31,12 @@ export const sombra3 = { shadowColor: "#002A47", shadowOpacity: 0.22, shadowRadi
 export function gc(nome: string): { g: string; bg: string } {
   const n = nome.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   if (/louvor|musica|coral|banda/.test(n)) return { g: "#1F64AD", bg: "#E3EEFA" };
-  if (/som|multimid|midia|tecnic|transmiss|projec/.test(n)) return { g: "#0B7F8F", bg: "#DDF1F3" };
-  if (/ebd|escola|infantil|cultinho|ensino|crianc|junior|adolesc|classe/.test(n)) return { g: "#6B4EA8", bg: "#EEE9F8" };
+  if (/\bsom\b|multimid|midia|tecnic|transmiss|projec/.test(n)) return { g: "#0B7F8F", bg: "#DDF1F3" };
+  if (/\bebd\b|escola|infantil|cultinho|ensino|crianc|junior|adolesc|classe|professor/.test(n)) return { g: "#6B4EA8", bg: "#EEE9F8" };
   if (/cantina|cozinha|lanche|cafe/.test(n)) return { g: "#9A5B2E", bg: "#F6ECE3" };
-  if (/prega|estudo|palavra|oracao/.test(n)) return { g: "#3E5872", bg: "#E6ECF2" };
-  if (/portaria|recepc|porteir|oficia|acolh|diacon|plant/.test(n)) return { g: "#A3456F", bg: "#F8E8EF" };
+  // antes de "oração": "Porteiros de oração" é acolhimento
+  if (/portaria|recepc|porteir|oficia|plantao|acolh|diacon/.test(n)) return { g: "#A3456F", bg: "#F8E8EF" };
+  if (/prega|estudo|palavra|pulpito|oracao|intercess/.test(n)) return { g: "#3E5872", bg: "#E6ECF2" };
   return { g: M.azul, bg: M.ceu };
 }
 

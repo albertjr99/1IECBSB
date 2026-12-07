@@ -50,7 +50,7 @@ export default function Mais() {
 
       <Sobre style={{ marginTop: 6 }}>Aparência</Sobre>
       <Cartao style={{ padding: 16, gap: 16 }}>
-        <View style={{ flexDirection: "row", borderWidth: 1, borderColor: c.borda }}>
+        <View style={{ flexDirection: "row", borderWidth: 1, borderColor: c.borda, borderRadius: 14, overflow: "hidden" }}>
           {([["claro", "Claro", Sun], ["escuro", "Escuro", Moon], ["sistema", "Automático", SunMoon]] as const).map(([v, r, I]) => {
             const a = membro.prefs.tema === v;
             return (
@@ -65,7 +65,7 @@ export default function Mais() {
           <Type size={20} color={c.azul} />
           <T f={F.semi} linhas={1} style={{ flex: 1 }}>Letra</T>
           {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable key={n} onPress={() => prefs({ letra: n })} style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: membro.prefs.letra === n ? AZUL : c.borda, backgroundColor: membro.prefs.letra === n ? AZUL : "transparent" }}>
+            <Pressable key={n} onPress={() => prefs({ letra: n })} style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: membro.prefs.letra === n ? AZUL : c.borda, backgroundColor: membro.prefs.letra === n ? AZUL : "transparent", borderRadius: 10 }}>
               <Text style={{ fontFamily: F.negrito, fontSize: 9 + n * 2, color: membro.prefs.letra === n ? "#fff" : c.texto }}>A</Text>
             </Pressable>
           ))}

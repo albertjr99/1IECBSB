@@ -58,9 +58,9 @@ export default function Participar() {
         <T cor={c.suave} s={14}>Escalas dos ministérios e votações da igreja.</T>
       </View>
 
-      <View style={{ flexDirection: "row", borderWidth: 1, borderColor: c.borda, backgroundColor: c.sup }}>
+      <View style={{ flexDirection: "row", borderWidth: 1, borderColor: c.borda, backgroundColor: c.sup, borderRadius: 999, padding: 4 }}>
         {([["escalas", "Escalas", CalendarCheck, esc?.pendentes ?? 0], ["votacoes", "Votações", Vote, abertas]] as const).map(([k, r, I, n]) => (
-          <Pressable key={k} onPress={() => setAba(k)} style={{ flex: 1, height: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: aba === k ? AZUL : "transparent" }}>
+          <Pressable key={k} onPress={() => setAba(k)} style={{ flex: 1, height: 44, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: aba === k ? AZUL : "transparent" }}>
             <I size={16} color={aba === k ? "#fff" : c.suave} />
             <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 0.8, textTransform: "uppercase", color: aba === k ? "#fff" : c.suave }}>{r}</Text>
             {n ? <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: "#CC2127", alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 11, color: "#fff" }}>{n}</Text></View> : null}

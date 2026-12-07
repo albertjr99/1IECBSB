@@ -112,7 +112,7 @@ export default function EditarEscala() {
                 {[...new Set([...mi.series.map((s) => s.titulo), ...NOMES])].slice(0, 8).map((t) => {
                   const sel = f.titulo === t && !outroNome;
                   return (
-                    <Pressable key={t} onPress={() => { toque(); setOutroNome(false); mudar((x) => { x.titulo = t; }); }} style={{ width: "48.6%", minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, justifyContent: "center", borderWidth: sel ? 2 : 1, borderColor: sel ? AZUL : c.borda, backgroundColor: sel ? c.realce : c.sup }}>
+                    <Pressable key={t} onPress={() => { toque(); setOutroNome(false); mudar((x) => { x.titulo = t; }); }} style={{ width: "48.6%", minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, justifyContent: "center", borderWidth: sel ? 2 : 1, borderColor: sel ? AZUL : c.borda, backgroundColor: sel ? c.realce : c.sup, borderRadius: 14 }}>
                       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                         {sel ? <Check size={17} color={AZUL} /> : null}
                         <T s={15} f={sel ? F.negrito : F.semi} cor={sel ? c.azul : c.texto} style={{ flex: 1 }}>{t}</T>
@@ -120,7 +120,7 @@ export default function EditarEscala() {
                     </Pressable>
                   );
                 })}
-                <Pressable onPress={() => { toque(); setOutroNome(true); mudar((x) => { x.titulo = NOMES.includes(x.titulo) ? "" : x.titulo; }); }} style={{ width: "48.6%", minHeight: 56, paddingHorizontal: 14, justifyContent: "center", borderWidth: outroNome ? 2 : 1, borderStyle: "dashed", borderColor: outroNome ? AZUL : c.borda }}>
+                <Pressable onPress={() => { toque(); setOutroNome(true); mudar((x) => { x.titulo = NOMES.includes(x.titulo) ? "" : x.titulo; }); }} style={{ width: "48.6%", minHeight: 56, paddingHorizontal: 14, justifyContent: "center", borderWidth: outroNome ? 2 : 1, borderStyle: "dashed", borderColor: outroNome ? AZUL : c.borda, borderRadius: 14 }}>
                   <T s={15} f={F.semi} cor={c.azul}>Outro nome…</T>
                 </Pressable>
               </View>
@@ -169,15 +169,15 @@ export default function EditarEscala() {
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                     <T f={F.negrito} s={16}>{fn.nome}</T>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                      <Pressable hitSlop={8} onPress={() => { toque(); mudar((x) => { const k = x.vagas.map((v) => v.funcaoId).lastIndexOf(fn.id); x.vagas.splice(k, 1); }); }} style={{ width: 34, height: 34, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center" }} accessibilityLabel={`Menos ${fn.nome}`}><Minus size={17} color={c.azul} /></Pressable>
+                      <Pressable hitSlop={8} onPress={() => { toque(); mudar((x) => { const k = x.vagas.map((v) => v.funcaoId).lastIndexOf(fn.id); x.vagas.splice(k, 1); }); }} style={{ width: 34, height: 34, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center", borderRadius: 10 }} accessibilityLabel={`Menos ${fn.nome}`}><Minus size={17} color={c.azul} /></Pressable>
                       <T f={F.negrito} s={15} style={{ width: 22, textAlign: "center" }}>{vagas.length}</T>
-                      <Pressable hitSlop={8} onPress={() => { toque(); mudar((x) => { x.vagas.push({ chave: chave(), funcaoId: fn.id }); }); }} style={{ width: 34, height: 34, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center" }} accessibilityLabel={`Mais ${fn.nome}`}><Plus size={17} color={c.azul} /></Pressable>
+                      <Pressable hitSlop={8} onPress={() => { toque(); mudar((x) => { x.vagas.push({ chave: chave(), funcaoId: fn.id }); }); }} style={{ width: 34, height: 34, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center", borderRadius: 10 }} accessibilityLabel={`Mais ${fn.nome}`}><Plus size={17} color={c.azul} /></Pressable>
                     </View>
                   </View>
                   {vagas.map((v) => {
                     const p = v.membroId ? pessoa.get(v.membroId) : undefined;
                     return (
-                      <Pressable key={v.chave} onPress={() => { toque(); setEscolher(v.chave); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderWidth: 1, borderStyle: p ? "solid" : "dashed", borderColor: p ? c.borda : AZUL, backgroundColor: p ? c.sup : c.realce, opacity: pressed ? 0.85 : 1 })}>
+                      <Pressable key={v.chave} onPress={() => { toque(); setEscolher(v.chave); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderWidth: 1, borderStyle: p ? "solid" : "dashed", borderColor: p ? c.borda : AZUL, backgroundColor: p ? c.sup : c.realce, opacity: pressed ? 0.85 : 1, borderRadius: 14 })}>
                         {p ? <FotoPessoa id={p.membroId} nome={p.nome} foto={p.foto} tam={44} /> : <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: AZUL, alignItems: "center", justifyContent: "center" }}><UserPlus size={20} color={AZUL} /></View>}
                         <View style={{ flex: 1 }}>
                           <T f={p ? F.negrito : F.semi} s={15.5} cor={p ? c.texto : c.azul}>{p ? nomeCurto(p.nome) : "Escolher pessoa"}</T>
@@ -195,7 +195,7 @@ export default function EditarEscala() {
                 <Rotulo>Incluir mais funções</Rotulo>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                   {m.funcoes.filter((fn) => !f.vagas.some((v) => v.funcaoId === fn.id)).map((fn) => (
-                    <Pressable key={fn.id} onPress={() => { toque(); mudar((x) => { x.vagas.push({ chave: chave(), funcaoId: fn.id }); }); }} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: c.borda, backgroundColor: c.sup }}>
+                    <Pressable key={fn.id} onPress={() => { toque(); mudar((x) => { x.vagas.push({ chave: chave(), funcaoId: fn.id }); }); }} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: c.borda, backgroundColor: c.sup, borderRadius: 999 }}>
                       <Plus size={15} color={c.azul} /><T s={14} f={F.semi} cor={c.azul}>{fn.nome}</T>
                     </Pressable>
                   ))}
@@ -223,7 +223,7 @@ export default function EditarEscala() {
                 <View style={{ gap: 6 }}>
                   <Rotulo>Tom</Rotulo>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                    {TONS_RAPIDOS.map((t) => { const sel = mu.tom === t; return <Pressable key={t} onPress={() => { toque(); mudar((x) => { x.musicas[i]!.tom = sel ? undefined : t; }); }} style={{ minWidth: 42, height: 38, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: sel ? AZUL : c.borda, backgroundColor: sel ? AZUL : "transparent" }}><T s={14} f={F.negrito} cor={sel ? "#fff" : c.texto}>{t}</T></Pressable>; })}
+                    {TONS_RAPIDOS.map((t) => { const sel = mu.tom === t; return <Pressable key={t} onPress={() => { toque(); mudar((x) => { x.musicas[i]!.tom = sel ? undefined : t; }); }} style={{ minWidth: 42, height: 38, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: sel ? AZUL : c.borda, backgroundColor: sel ? AZUL : "transparent", borderRadius: 10 }}><T s={14} f={F.negrito} cor={sel ? "#fff" : c.texto}>{t}</T></Pressable>; })}
                     <CampoTexto value={mu.tom && !TONS_RAPIDOS.includes(mu.tom) ? mu.tom : ""} onChangeText={(t) => mudar((x) => { x.musicas[i]!.tom = t.trim() || undefined; })} placeholder="outro" autoCapitalize="characters" maxLength={4} style={{ width: 70, height: 38, fontSize: 14 }} />
                   </ScrollView>
                 </View>
@@ -322,7 +322,7 @@ function Grade({ lista, atual, ausentes, naEscala, aoEscolher, semCertidao }: { 
         const cert = semCertidao.has(p.membroId);
         const ja = naEscala.has(p.membroId);
         return (
-          <Pressable key={p.membroId} disabled={cert} onPress={() => aoEscolher(p.membroId)} style={({ pressed }) => ({ width: "31.6%", alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderWidth: sel ? 2 : 1, borderColor: sel ? AZUL : c.borda, backgroundColor: sel ? c.realce : c.sup, opacity: pressed ? 0.85 : aus || cert ? 0.5 : 1 })}>
+          <Pressable key={p.membroId} disabled={cert} onPress={() => aoEscolher(p.membroId)} style={({ pressed }) => ({ width: "31.6%", alignItems: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 4, borderWidth: sel ? 2 : 1, borderColor: sel ? AZUL : c.borda, backgroundColor: sel ? c.realce : c.sup, opacity: pressed ? 0.85 : aus || cert ? 0.5 : 1, borderRadius: 14 })}>
             <View>
               <FotoPessoa id={p.membroId} nome={p.nome} foto={p.foto} tam={60} />
               {sel ? <View style={{ position: "absolute", right: -4, bottom: -2, width: 24, height: 24, borderRadius: 12, backgroundColor: AZUL, borderWidth: 2, borderColor: c.sup, alignItems: "center", justifyContent: "center" }}><Check size={13} color="#fff" strokeWidth={3} /></View> : null}

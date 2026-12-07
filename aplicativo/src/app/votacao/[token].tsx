@@ -65,7 +65,7 @@ export default function TelaVotacao() {
                 {v.opcoes.map((o) => {
                   const a = escolha === o.id;
                   return (
-                    <Pressable key={o.id} onPress={() => { Haptics.selectionAsync().catch(() => {}); setEscolha(o.id); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 18, borderWidth: a ? 2 : 1, borderColor: a ? AZUL : c.borda, backgroundColor: a ? c.realce : c.sup }}>
+                    <Pressable key={o.id} onPress={() => { Haptics.selectionAsync().catch(() => {}); setEscolha(o.id); }} style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 18, borderWidth: a ? 2 : 1, borderColor: a ? AZUL : c.borda, backgroundColor: a ? c.realce : c.sup, borderRadius: 14 }}>
                       <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: a ? AZUL : c.suave, alignItems: "center", justifyContent: "center" }}>{a ? <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: AZUL }} /> : null}</View>
                       <Text style={{ flex: 1, fontFamily: a ? F.negrito : F.semi, fontSize: 16.5, color: c.texto }}>{o.texto}</Text>
                     </Pressable>

@@ -154,17 +154,17 @@ export default function Ministerio() {
             <View style={{ gap: 6 }}>
               <Rotulo>Dia</Rotulo>
               <View style={{ flexDirection: "row", gap: 4 }}>
-                {DIAS_CURTOS.map((n, i) => <Pressable key={i} onPress={() => setSerie({ ...serie, diaSemana: i })} style={{ flex: 1, height: 42, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: serie.diaSemana === i ? AZUL : c.borda, backgroundColor: serie.diaSemana === i ? AZUL : c.sup }}><T s={12} f={F.negrito} cor={serie.diaSemana === i ? "#fff" : c.suave}>{n}</T></Pressable>)}
+                {DIAS_CURTOS.map((n, i) => <Pressable key={i} onPress={() => setSerie({ ...serie, diaSemana: i })} style={{ flex: 1, height: 42, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: serie.diaSemana === i ? AZUL : c.borda, backgroundColor: serie.diaSemana === i ? AZUL : c.sup, borderRadius: 14 }}><T s={12} f={F.negrito} cor={serie.diaSemana === i ? "#fff" : c.suave}>{n}</T></Pressable>)}
               </View>
             </View>
             <View style={{ gap: 6 }}>
               <Rotulo>Repetir</Rotulo>
               <View style={{ gap: 4 }}>
-                {(Object.keys(FREQUENCIA_ROTULO) as Frequencia[]).map((k) => <Pressable key={k} onPress={() => setSerie({ ...serie, frequencia: k })} style={{ height: 42, paddingHorizontal: 12, justifyContent: "center", borderWidth: 1, borderColor: serie.frequencia === k ? AZUL : c.borda, backgroundColor: serie.frequencia === k ? c.realce : c.sup }}><T s={14} f={serie.frequencia === k ? F.negrito : F.regular} cor={serie.frequencia === k ? c.azul : c.texto}>{FREQUENCIA_ROTULO[k]}</T></Pressable>)}
+                {(Object.keys(FREQUENCIA_ROTULO) as Frequencia[]).map((k) => <Pressable key={k} onPress={() => setSerie({ ...serie, frequencia: k })} style={{ height: 42, paddingHorizontal: 12, justifyContent: "center", borderWidth: 1, borderColor: serie.frequencia === k ? AZUL : c.borda, backgroundColor: serie.frequencia === k ? c.realce : c.sup, borderRadius: 14 }}><T s={14} f={serie.frequencia === k ? F.negrito : F.regular} cor={serie.frequencia === k ? c.azul : c.texto}>{FREQUENCIA_ROTULO[k]}</T></Pressable>)}
               </View>
               {serie.frequencia === "mensal" ? (
                 <View style={{ flexDirection: "row", gap: 4 }}>
-                  {[1, 2, 3, 4, 5].map((n) => <Pressable key={n} onPress={() => setSerie({ ...serie, semanaDoMes: n })} style={{ flex: 1, height: 40, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: (serie.semanaDoMes ?? 1) === n ? AZUL : c.borda, backgroundColor: (serie.semanaDoMes ?? 1) === n ? AZUL : c.sup }}><T s={12} f={F.negrito} cor={(serie.semanaDoMes ?? 1) === n ? "#fff" : c.suave}>{SEMANA_DO_MES[n]}</T></Pressable>)}
+                  {[1, 2, 3, 4, 5].map((n) => <Pressable key={n} onPress={() => setSerie({ ...serie, semanaDoMes: n })} style={{ flex: 1, height: 40, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: (serie.semanaDoMes ?? 1) === n ? AZUL : c.borda, backgroundColor: (serie.semanaDoMes ?? 1) === n ? AZUL : c.sup, borderRadius: 14 }}><T s={12} f={F.negrito} cor={(serie.semanaDoMes ?? 1) === n ? "#fff" : c.suave}>{SEMANA_DO_MES[n]}</T></Pressable>)}
                 </View>
               ) : null}
             </View>
@@ -205,7 +205,7 @@ export default function Ministerio() {
           <>
             <Rotulo>Funções</Rotulo>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-              {m.funcoes.map((f) => { const tem = pessoa.funcoes.includes(f.id); return <Pressable key={f.id} onPress={() => setPessoa({ ...pessoa, funcoes: tem ? pessoa.funcoes.filter((x) => x !== f.id) : [...pessoa.funcoes, f.id] })} style={{ borderWidth: 1, borderColor: tem ? AZUL : c.borda, backgroundColor: tem ? AZUL : "transparent", paddingHorizontal: 12, paddingVertical: 7 }}><T s={13.5} f={F.semi} cor={tem ? "#fff" : c.suave}>{f.nome}</T></Pressable>; })}
+              {m.funcoes.map((f) => { const tem = pessoa.funcoes.includes(f.id); return <Pressable key={f.id} onPress={() => setPessoa({ ...pessoa, funcoes: tem ? pessoa.funcoes.filter((x) => x !== f.id) : [...pessoa.funcoes, f.id] })} style={{ borderWidth: 1, borderColor: tem ? AZUL : c.borda, backgroundColor: tem ? AZUL : "transparent", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999 }}><T s={13.5} f={F.semi} cor={tem ? "#fff" : c.suave}>{f.nome}</T></Pressable>; })}
             </View>
             <Botao carregando={ocupado} onPress={async () => { if (await acao(() => salvarEquipe({ ministerioId: m.id, pessoa: { membroId: pessoa.membroId, funcoes: pessoa.funcoes } }))) setPessoa(null); }}>{pessoa.nova ? "Incluir no ministério" : "Salvar"}</Botao>
             {!pessoa.nova && !d.equipe.find((p) => p.membroId === pessoa.membroId)?.lider ? (

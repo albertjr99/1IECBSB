@@ -23,10 +23,9 @@ function Moldura({ children }: { children: React.ReactNode }) {
   return (
     <View style={{ flex: 1, backgroundColor: c.fundo }}>
       <KeyboardAwareScrollView bottomOffset={28} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ backgroundColor: AZUL, paddingTop: ins.top + 34, paddingBottom: 34, paddingHorizontal: 24 }}>
+        <View style={{ backgroundColor: NOITE, paddingTop: ins.top + 34, paddingBottom: 38, paddingHorizontal: 24, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }}>
           <Logo negativo largura={250} />
         </View>
-        <View style={{ height: 4, backgroundColor: NOITE }} />
         <View style={{ padding: 24, paddingBottom: ins.bottom + 30, gap: 18 }}>{children}</View>
       </KeyboardAwareScrollView>
     </View>
@@ -116,7 +115,7 @@ export function Entrar({ aoEntrar }: { aoEntrar: Entrou }) {
       </View>
       <Erro msg={erro} />
       {modo === "entrar" && bio ? (
-        <Pressable onPress={entrarBio} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, backgroundColor: c.realce, borderWidth: 1, borderColor: AZUL, opacity: pressed ? 0.85 : 1 })}>
+        <Pressable onPress={entrarBio} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, backgroundColor: c.realce, borderWidth: 1, borderColor: AZUL, opacity: pressed ? 0.85 : 1, borderRadius: 14 })}>
           {bio.tipo === "rosto" ? <ScanFace size={32} color={AZUL} /> : <Fingerprint size={32} color={AZUL} />}
           <View style={{ flex: 1 }}>
             <T f={F.negrito} s={16} cor={c.azul}>Entrar com {bio.nome}</T>

@@ -156,16 +156,34 @@ export const ICONES_MINISTERIO = ["musica", "video", "maos", "crianca", "coracao
 export type ModeloMinisterio = { chave: string; nome: string; icone: string; repertorio: boolean; descricao: string; funcoes: string[] };
 
 export const MODELOS_MINISTERIO: ModeloMinisterio[] = [
-  { chave: "louvor", nome: "Louvor", icone: "musica", repertorio: true, descricao: "Música dos cultos.", funcoes: ["Ministro(a)", "Vocal", "Violão", "Guitarra", "Baixo", "Teclado", "Bateria", "Sopro"] },
-  { chave: "multimidia", nome: "Multimídia", icone: "video", repertorio: false, descricao: "Som, projeção e transmissão.", funcoes: ["Som", "Projeção", "Transmissão", "Câmera", "Fotografia"] },
-  { chave: "recepcao", nome: "Recepção", icone: "porta", repertorio: false, descricao: "Acolhida na entrada e no estacionamento.", funcoes: ["Recepção", "Porteiro(a) de oração", "Estacionamento"] },
+  // os 11 departamentos do protótipo "Escalas IECB"
+  { chave: "louvor", nome: "Ministério de Louvor", icone: "musica", repertorio: true, descricao: "Música dos cultos.", funcoes: ["Ministro(a)", "Vocal", "Teclado", "Violão", "Guitarra", "Baixo", "Bateria", "Sopro"] },
+  { chave: "som", nome: "Mesa de som", icone: "microfone", repertorio: false, descricao: "Som dos cultos.", funcoes: ["Operador de som"] },
+  { chave: "multimidia", nome: "Multimídia", icone: "video", repertorio: false, descricao: "Projeção e transmissão.", funcoes: ["Projeção", "Transmissão", "Câmera", "Fotografia"] },
+  { chave: "recepcao", nome: "Portaria e recepção", icone: "porta", repertorio: false, descricao: "Acolhida na entrada e no estacionamento.", funcoes: ["Recepção", "Estacionamento"] },
+  { chave: "porteiros", nome: "Porteiros de oração", icone: "coracao", repertorio: false, descricao: "Oração na porta, em turnos de 15 minutos.", funcoes: ["19h00 às 19h15", "19h15 às 19h30", "19h30 às 19h45", "19h45 às 20h00", "20h00 às 20h15", "20h15 às 20h30"] },
+  { chave: "oficial", nome: "Oficial de plantão", icone: "estrela", repertorio: false, descricao: "Responsável pelo culto do dia.", funcoes: ["Oficial"] },
+  { chave: "ebd", nome: "Professores da EBD", icone: "livro", repertorio: false, descricao: "Classes da Escola Bíblica Dominical.", funcoes: ["Berçário", "Cordeirinhos", "Ovelhinhas", "Juniores", "Adolescentes", "Jovens", "Jovens casados", "Homens", "Mulheres"] },
+  { chave: "cultinho", nome: "Cultinho", icone: "crianca", repertorio: false, descricao: "Culto das crianças à noite.", funcoes: ["Dirigente", "Auxiliar"] },
+  { chave: "cantina", nome: "Cantina", icone: "cafe", repertorio: false, descricao: "Café e comunhão depois do culto, por equipes.", funcoes: ["Coordenador(a)", "Equipe"] },
+  { chave: "palavra", nome: "Pregação", icone: "microfone", repertorio: false, descricao: "Pregação, dirigente e leituras.", funcoes: ["Pregador(a)", "Dirigente", "Leitura bíblica"] },
+  { chave: "estudo", nome: "Estudo Bíblico de quarta", icone: "livro", repertorio: false, descricao: "Estudo e oração no culto de quarta.", funcoes: ["Estudo", "Momento de oração"] },
+  // outros comuns
   { chave: "infantil", nome: "Ministério Infantil", icone: "crianca", repertorio: false, descricao: "Classes e cuidado das crianças.", funcoes: ["Professor(a)", "Auxiliar", "Berçário"] },
   { chave: "diaconia", nome: "Diaconia", icone: "maos", repertorio: false, descricao: "Serviço nos cultos e na Ceia.", funcoes: ["Diácono(a)", "Santa Ceia", "Ofertório"] },
   { chave: "intercessao", nome: "Intercessão", icone: "coracao", repertorio: false, descricao: "Oração antes e durante os cultos.", funcoes: ["Intercessor(a)"] },
-  { chave: "palavra", nome: "Púlpito", icone: "livro", repertorio: false, descricao: "Pregação, dirigente e leituras.", funcoes: ["Pregador(a)", "Dirigente", "Leitura bíblica"] },
-  { chave: "cantina", nome: "Cantina e café", icone: "cafe", repertorio: false, descricao: "Café e comunhão depois do culto.", funcoes: ["Cozinha", "Atendimento"] },
   { chave: "vazio", nome: "Outro ministério", icone: "estrela", repertorio: false, descricao: "", funcoes: [] },
 ];
+
+/** Para não duplicar: um ministério que já existe com outro nome conta como o modelo. */
+export const PARECE_MODELO: Record<string, RegExp> = {
+  louvor: /louvor|musica/, som: /\bsom\b|mesa de som|sonoplast/, multimidia: /multimid|midia|projec|transmiss/,
+  recepcao: /recepc|portaria/, porteiros: /porteir/, oficial: /oficia|plantao/, ebd: /\bebd\b|escola biblica|professores/,
+  cultinho: /cultinho/, cantina: /cantina|cafe|cozinha/, palavra: /prega|pulpito/, estudo: /estudo/,
+};
+/** Os departamentos do protótipo que toda igreja recebe prontos (sem pessoas). */
+export const MODELOS_PADRAO = ["louvor", "som", "multimidia", "recepcao", "porteiros", "oficial", "ebd", "cultinho", "cantina", "palavra", "estudo"];
+
 
 export const RESPOSTA_ROTULO: Record<Resposta, string> = { pendente: "Aguardando", confirmado: "Confirmado", recusado: "Não poderá" };
 

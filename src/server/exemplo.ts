@@ -20,8 +20,8 @@ const PESSOAS = [
 /** Quem faz o quê em cada ministério (índices de PESSOAS → funções pelo nome). */
 const EQUIPES: Record<string, [number, string[]][]> = {
   louvor: [[0, ["Vocal"]], [1, ["Violão", "Guitarra"]], [2, ["Ministro(a)", "Vocal"]], [3, ["Bateria"]], [4, ["Vocal"]], [5, ["Baixo"]], [6, ["Teclado"]], [7, ["Guitarra"]], [8, ["Vocal", "Ministro(a)"]], [9, ["Bateria"]], [10, ["Teclado", "Vocal"]], [11, ["Violão"]], [12, ["Sopro"]], [13, ["Baixo"]]],
-  multimidia: [[13, ["Som"]], [14, ["Projeção"]], [15, ["Transmissão", "Câmera"]], [16, ["Fotografia"]], [17, ["Som", "Projeção"]], [9, ["Câmera"]], [21, ["Projeção"]]],
-  recepcao: [[18, ["Recepção"]], [19, ["Porteiro(a) de oração"]], [20, ["Recepção"]], [21, ["Estacionamento"]], [22, ["Porteiro(a) de oração"]], [24, ["Recepção"]], [4, ["Recepção"]], [16, ["Estacionamento"]]],
+  multimidia: [[13, ["Câmera"]], [14, ["Projeção"]], [15, ["Transmissão", "Câmera"]], [16, ["Fotografia"]], [17, ["Transmissão", "Projeção"]], [9, ["Câmera"]], [21, ["Projeção"]]],
+  recepcao: [[18, ["Recepção"]], [19, ["Recepção"]], [20, ["Recepção"]], [21, ["Estacionamento"]], [22, ["Estacionamento"]], [24, ["Recepção"]], [4, ["Recepção"]], [16, ["Estacionamento"]]],
   infantil: [[22, ["Professor(a)"]], [20, ["Auxiliar"]], [10, ["Professor(a)"]], [24, ["Berçário"]], [18, ["Auxiliar"]], [6, ["Professor(a)"]]],
   palavra: [[23, ["Pregador(a)"]], [25, ["Pregador(a)", "Dirigente"]], [24, ["Leitura bíblica"]], [2, ["Dirigente"]], [17, ["Leitura bíblica"]]],
 };
@@ -119,8 +119,8 @@ export async function criarExemplos() {
     const futura = dia >= hoje;
     const publicada = !futura || k <= 7; // os 2 próximos domingos publicados; os seguintes em rascunho
     escalas.push(montar(porChave.louvor!, "Culto de domingo", dia, "10:00", ["Ministro(a)", "Vocal", "Vocal", "Violão", "Teclado", "Baixo", "Bateria"], k, publicada));
-    escalas.push(montar(porChave.multimidia!, "Culto de domingo", dia, "10:00", ["Som", "Projeção", "Transmissão"], k, publicada));
-    escalas.push(montar(porChave.recepcao!, "Culto de domingo", dia, "09:40", ["Recepção", "Recepção", "Porteiro(a) de oração", "Estacionamento"], k, publicada));
+    escalas.push(montar(porChave.multimidia!, "Culto de domingo", dia, "10:00", ["Projeção", "Transmissão", "Câmera"], k, publicada));
+    escalas.push(montar(porChave.recepcao!, "Culto de domingo", dia, "09:40", ["Recepção", "Recepção", "Estacionamento"], k, publicada));
     escalas.push(montar(porChave.infantil!, "Escola Bíblica Infantil", dia, "09:00", ["Professor(a)", "Auxiliar", "Berçário"], k, publicada));
     escalas.push(montar(porChave.palavra!, "Culto de domingo", dia, "10:00", ["Pregador(a)", "Dirigente", "Leitura bíblica"], k, publicada));
     // quarta-feira

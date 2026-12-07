@@ -20,12 +20,18 @@ import { hojeBrasilia, nomeCurto, primeiroNome } from "@/lib/util";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const SEM = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-const COL = 150;
-const ROT = 104;
-const H_CAB = 62;
-const H_PREP = 58;
-const H_LIN = 52;
-const ESP = 6;
+const COL = 156;
+const ROT = 108;
+const H_CAB = 66;
+const H_PREP = 62;
+const H_LIN = 58;
+
+/** Célula da tabela: altura fixa, linha embaixo e faixas alternadas (i = -1: cabeçalho). */
+const cel = (h: number, i: number) => ({
+  height: h, justifyContent: "center" as const, paddingHorizontal: 10,
+  borderBottomWidth: 1, borderBottomColor: M.linha,
+  backgroundColor: i >= 0 && i % 2 ? "#FAFCFD" : M.branco,
+});
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const pl = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
@@ -118,36 +124,46 @@ export function GradeMes({ d, recarregar }: { d: DadosMinisterio; recarregar: ()
       {!cols.length ? (
         <View style={{ backgroundColor: M.nevoa, borderRadius: M.r, padding: 16 }}><Text style={{ fontFamily: F.regular, fontSize: 13.5, lineHeight: 19, color: M.medio }}>Nenhuma escala neste mês. Crie uma repetição (ex.: todo domingo às 19h) e as datas aparecem aqui como rascunho, prontas para preencher.</Text></View>
       ) : (
-        <View style={{ flexDirection: "row", marginHorizontal: -4 }}>
-          {/* coluna fixa com as funções */}
-          <View style={{ width: ROT, backgroundColor: M.branco, zIndex: 1 }}>
-            <View style={{ height: H_CAB + ESP }} />
-            <View style={{ height: H_PREP + ESP, justifyContent: "center", paddingHorizontal: 6 }}><Rot>Preparo</Rot></View>
-            {linhas.map((l) => <View key={`${l.f.id}${l.k}`} style={{ height: H_LIN + ESP, justifyContent: "center", paddingHorizontal: 6 }}><Text numberOfLines={2} style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.grafite }}>{l.rotulo}</Text></View>)}
+        <View style={{ flexDirection: "row", borderRadius: 16, borderWidth: 1, borderColor: M.linha, overflow: "hidden", backgroundColor: M.branco }}>
+          {/* coluna fixa: as funções */}
+          <View style={{ width: ROT, borderRightWidth: 1.5, borderRightColor: M.linha, backgroundColor: M.branco, zIndex: 1 }}>
+            <View style={[cel(H_CAB, -1), { backgroundColor: M.nevoa, justifyContent: "flex-end", paddingBottom: 10 }]}><Rot>Função</Rot></View>
+            <View style={[cel(H_PREP, -1), { backgroundColor: "#F7FAFC" }]}><Rot>Preparo</Rot></View>
+            {linhas.map((l, i) => (
+              <View key={`${l.f.id}${l.k}`} style={[cel(H_LIN, i), i === linhas.length - 1 && { borderBottomWidth: 0 }]}>
+                <Text numberOfLines={2} style={{ fontFamily: F.negrito, fontSize: 12.5, lineHeight: 16, color: M.grafite }}>{l.rotulo}</Text>
+              </View>
+            ))}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 4 }}>
-            {cols.map((e) => {
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {cols.map((e, ci) => {
               const b = new Date(new Date(e.inicio).getTime() - 3 * 3600e3);
               const esp = ehEspecial(e);
+              const ultima = ci === cols.length - 1;
               return (
-                <View key={e.id} style={{ width: COL, paddingHorizontal: ESP / 2 }}>
-                  <View style={{ height: H_CAB, marginBottom: ESP, flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <View style={{ width: 42, height: 46, borderRadius: 12, backgroundColor: esp ? M.azul : M.nevoa, alignItems: "center", justifyContent: "center" }}>
-                      <Text style={{ fontFamily: F.extra, fontSize: 17, lineHeight: 19, color: esp ? "#fff" : M.noite }}>{b.getUTCDate()}</Text>
+                <View key={e.id} style={{ width: COL, borderRightWidth: ultima ? 0 : 1, borderRightColor: M.linha }}>
+                  {/* cabeçalho: a data */}
+                  <View style={[cel(H_CAB, -1), { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: M.nevoa }]}>
+                    <View style={{ width: 40, height: 44, borderRadius: 12, backgroundColor: esp ? M.azul : M.branco, alignItems: "center", justifyContent: "center", ...(esp ? {} : { borderWidth: 1, borderColor: M.linha }) }}>
+                      <Text style={{ fontFamily: F.extra, fontSize: 16, lineHeight: 18, color: esp ? "#fff" : M.noite }}>{b.getUTCDate()}</Text>
                       <Text style={{ fontFamily: F.negrito, fontSize: 9, letterSpacing: 0.6, textTransform: "uppercase", color: esp ? M.ceu : M.medio }}>{SEM[b.getUTCDay()]}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 12, color: M.grafite }}>{horaBR(e.inicio)}</Text>
-                      <Text numberOfLines={2} style={{ fontFamily: F.regular, fontSize: 11, lineHeight: 14, color: M.medio }}>{e.titulo}</Text>
-                      {e.situacao === "rascunho" ? <Text style={{ fontFamily: F.negrito, fontSize: 9.5, letterSpacing: 0.8, textTransform: "uppercase", color: M.sug }}>rascunho</Text> : null}
+                      <Text numberOfLines={2} style={{ fontFamily: F.regular, fontSize: 10.5, lineHeight: 13, color: M.medio }}>{e.titulo}</Text>
+                      {e.situacao === "rascunho" ? <Text style={{ fontFamily: F.negrito, fontSize: 9, letterSpacing: 0.8, textTransform: "uppercase", color: M.sug }}>rascunho</Text> : null}
                     </View>
                   </View>
-                  <View style={{ height: H_PREP, marginBottom: ESP, justifyContent: "center" }}>
+                  <View style={[cel(H_PREP, -1), { backgroundColor: "#F7FAFC", paddingHorizontal: 6 }]}>
                     <CelulaPreparo e={e} repertorio={m.repertorio} onPress={() => setPrep(e)} />
                   </View>
-                  {linhas.map((l) => {
+                  {linhas.map((l, i) => {
                     const v = e.vagas.filter((x) => x.funcaoId === l.f.id)[l.k];
-                    return <View key={`${l.f.id}${l.k}`} style={{ height: H_LIN, marginBottom: ESP, justifyContent: "center" }}>{v ? <CelulaVaga v={v} onPress={() => setVaga({ e, v })} /> : <Text style={{ textAlign: "center", fontFamily: F.regular, fontSize: 12, color: M.linha }}>—</Text>}</View>;
+                    return (
+                      <View key={`${l.f.id}${l.k}`} style={[cel(H_LIN, i), { paddingHorizontal: 6 }, i === linhas.length - 1 && { borderBottomWidth: 0 }]}>
+                        {v ? <CelulaVaga v={v} onPress={() => setVaga({ e, v })} /> : <Text style={{ textAlign: "center", fontFamily: F.regular, fontSize: 13, color: "#C9D6E0" }}>—</Text>}
+                      </View>
+                    );
                   })}
                 </View>
               );
@@ -172,16 +188,16 @@ export function GradeMes({ d, recarregar }: { d: DadosMinisterio; recarregar: ()
 /** Pílula da vaga (.pil): avatar com a bolinha de estado, nome e o estado colorido. */
 function CelulaVaga({ v, onPress }: { v: VagaVista; onPress: () => void }) {
   if (!v.membroId) return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 44, borderRadius: 999, borderWidth: 1.5, borderStyle: "dashed", borderColor: pressed ? M.azul : "#C9D6E0", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 42, borderRadius: 999, borderWidth: 1.5, borderStyle: "dashed", borderColor: pressed ? M.azul : "#C9D6E0", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 })}>
       <Plus size={13} color={M.medio} /><Text style={{ fontFamily: F.negrito, fontSize: 12, color: M.medio }}>Escalar</Text>
     </Pressable>
   );
   const e = estadoVaga(v);
   const ponto = e === "ok" ? M.ok : e === "sug" || e === "troca" ? M.sug : e === "nao" ? M.nao : M.pend;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 44, borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 6, paddingRight: 10, backgroundColor: e === "sug" ? M.sugBg : e === "nao" ? M.naoBg : M.nevoa, opacity: pressed ? 0.75 : 1 })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 42, borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 5, paddingRight: 10, backgroundColor: e === "sug" ? M.sugBg : e === "nao" ? M.naoBg : M.nevoa, opacity: pressed ? 0.75 : 1 })}>
       <View>
-        <Av id={v.membroId} nome={v.nome ?? ""} foto={v.foto} tam={32} />
+        <Av id={v.membroId} nome={v.nome ?? ""} foto={v.foto} tam={30} />
         <View style={{ position: "absolute", right: -1, bottom: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: ponto, borderWidth: 2, borderColor: "#fff" }} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>

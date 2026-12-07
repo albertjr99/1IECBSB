@@ -92,12 +92,12 @@ function Enviar({ dados, nome, ministerioId, aoFechar, aoEnviar }: { dados: { me
     <Folha aberta titulo={`Certidão de ${nome.split(" ")[0] ?? ""}`} aoFechar={aoFechar}>
       <View style={{ flexDirection: "row", gap: 8 }}>
         {CERTIDOES.map((x) => (
-          <Pressable key={x.tipo} onPress={() => setTipo(x.tipo)} style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: tipo === x.tipo ? AZUL : c.borda, backgroundColor: tipo === x.tipo ? AZUL : c.sup }}>
+          <Pressable key={x.tipo} onPress={() => setTipo(x.tipo)} style={{ flex: 1, height: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: tipo === x.tipo ? AZUL : c.borda, backgroundColor: tipo === x.tipo ? AZUL : c.sup, borderRadius: 14 }}>
             <T s={12.5} f={F.negrito} cor={tipo === x.tipo ? "#fff" : c.suave}>{x.curto}</T>
           </Pressable>
         ))}
       </View>
-      <Pressable onPress={escolher} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderWidth: 1.5, borderStyle: "dashed", borderColor: arquivo ? AZUL : c.borda, backgroundColor: arquivo ? c.realce : c.sup }}>
+      <Pressable onPress={escolher} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderWidth: 1.5, borderStyle: "dashed", borderColor: arquivo ? AZUL : c.borda, backgroundColor: arquivo ? c.realce : c.sup, borderRadius: 14 }}>
         <FileText size={24} color={c.azul} />
         <T s={15} f={F.semi} style={{ flex: 1 }} linhas={1}>{arquivo ? arquivo.nome : "Escolher o PDF da certidão"}</T>
       </Pressable>

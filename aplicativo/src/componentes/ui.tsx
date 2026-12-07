@@ -8,7 +8,7 @@ import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { CRUZ, HORIZONTAL, HORIZONTAL_NEGATIVO, SIMBOLO, SIMBOLO_NEGATIVO } from "@/lib/marca";
-import { AZUL, F, RAIO, VERMELHO, useTema } from "@/lib/tema";
+import { AZUL, F, RAIO, RAIO_CAMPO, VERMELHO, useTema } from "@/lib/tema";
 import { iniciais } from "@/lib/util";
 
 export function T({ children, style, s = 15, f = F.regular, cor, linhas, centro, selecionavel }: { children: ReactNode; style?: StyleProp<TextStyle>; s?: number; f?: string; cor?: string; linhas?: number; centro?: boolean; selecionavel?: boolean }) {
@@ -37,7 +37,7 @@ export function Cartao({ children, style, filete, onPress }: { children: ReactNo
   const base: StyleProp<ViewStyle> = [
     // claro: sem contorno, só uma sombra macia; escuro: contorno fino (sombra não aparece)
     { backgroundColor: c.sup, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: c.escuro ? c.borda : "#E3ECF3", borderRadius: RAIO, shadowColor: "#002A47", shadowOpacity: c.escuro ? 0 : 0.06, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: c.escuro ? 0 : 1 },
-    filete && { borderTopWidth: 3, borderTopColor: c.escuro ? c.azul : AZUL },
+    filete && { borderLeftWidth: 4, borderLeftColor: c.escuro ? c.azul : AZUL },
     style,
   ];
   if (!onPress) return <View style={base}>{children}</View>;
@@ -55,7 +55,7 @@ export function Botao({ children, onPress, tipo = "pri", carregando, desativado,
       accessibilityState={{ disabled: !!(desativado || carregando), busy: !!carregando }}
       disabled={desativado || carregando}
       onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress?.(); }}
-      style={({ pressed }) => [{ height: 52, paddingHorizontal: 20, borderRadius: RAIO, backgroundColor: fundo, borderWidth: 1.5, borderColor: borda, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, opacity: desativado ? 0.45 : pressed ? 0.85 : 1 }, style]}
+      style={({ pressed }) => [{ height: 52, paddingHorizontal: 22, borderRadius: 999, backgroundColor: fundo, borderWidth: 1.5, borderColor: borda, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, opacity: desativado ? 0.45 : pressed ? 0.85 : 1 }, style]}
     >
       {carregando ? <ActivityIndicator color={cor} /> : icone}
       <Text style={{ fontFamily: F.negrito, fontSize: 13, letterSpacing: 1.2, textTransform: "uppercase", color: cor }}>{children}</Text>
@@ -71,7 +71,7 @@ export function Campo({ rotulo, dica, style, ...p }: TextInputProps & { rotulo: 
       <TextInput
         placeholderTextColor={c.suave + "99"}
         {...p}
-        style={{ height: p.multiline ? 110 : 52, paddingHorizontal: 14, paddingTop: p.multiline ? 12 : 0, fontFamily: F.medio, fontSize: 16, color: c.texto, backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, borderRadius: RAIO, textAlignVertical: p.multiline ? "top" : "center" }}
+        style={{ height: p.multiline ? 110 : 52, paddingHorizontal: 14, paddingTop: p.multiline ? 12 : 0, fontFamily: F.medio, fontSize: 16, color: c.texto, backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, borderRadius: RAIO_CAMPO, textAlignVertical: p.multiline ? "top" : "center" }}
       />
       {dica ? <Text style={{ fontFamily: F.regular, fontSize: 12, color: c.suave }}>{dica}</Text> : null}
     </View>

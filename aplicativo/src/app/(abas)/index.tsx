@@ -76,7 +76,7 @@ export default function TelaInicio() {
 
 
       {d?.boletim?.versiculo ? (
-        <Pressable onPress={() => router.push(`/boletim/${d.boletim!.data}`)} style={{ backgroundColor: c.escuro ? NOITE : AZUL, padding: 22, gap: 12 }}>
+        <Pressable onPress={() => router.push(`/boletim/${d.boletim!.data}`)} style={{ backgroundColor: c.escuro ? NOITE : AZUL, padding: 22, gap: 12, borderRadius: 22, overflow: "hidden" }}>
           <T s={10} f={F.negrito} cor="#D9E6EF" style={{ letterSpacing: 2.4, textTransform: "uppercase" }}>Versículo da semana</T>
           <T s={19 * letra} f={F.verso} cor="#fff" style={{ lineHeight: 29 * letra }}>“{d.boletim.versiculo}”</T>
           <T s={11} f={F.negrito} cor="#fff" style={{ letterSpacing: 2, textTransform: "uppercase" }}>{d.boletim.referencia}</T>

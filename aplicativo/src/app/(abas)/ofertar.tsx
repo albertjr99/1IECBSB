@@ -74,7 +74,7 @@ export default function Ofertar() {
         <Cartao filete style={{ padding: 18, gap: 16 }}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {(Object.keys(TIPO_CONTRIBUICAO) as TipoContribuicao[]).map((t) => (
-              <Pressable key={t} onPress={() => { setTipo(t); setGerado(null); }} style={{ paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: tipo === t ? AZUL : c.borda, backgroundColor: tipo === t ? AZUL : "transparent" }}>
+              <Pressable key={t} onPress={() => { setTipo(t); setGerado(null); }} style={{ paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: tipo === t ? AZUL : c.borda, backgroundColor: tipo === t ? AZUL : "transparent", borderRadius: 999 }}>
                 <Text style={{ fontFamily: F.semi, fontSize: 13, color: tipo === t ? "#fff" : c.texto }}>{TIPO_CONTRIBUICAO[t]}</Text>
               </Pressable>
             ))}
@@ -85,7 +85,7 @@ export default function Ofertar() {
           </View>
           {!gerado ? <Botao onPress={gerar} desativado={!d}>Gerar Pix</Botao> : (
             <View style={{ alignItems: "center", gap: 14 }}>
-              <View style={{ padding: 14, backgroundColor: "#fff", borderWidth: 1, borderColor: c.borda }}>
+              <View style={{ padding: 14, backgroundColor: "#fff", borderWidth: 1, borderColor: c.borda, borderRadius: 14 }}>
                 <QRCode value={gerado.codigo} size={210} color="#002A47" backgroundColor="#FFFFFF" ecl="M" />
               </View>
               <T s={13} cor={c.suave} centro>{TIPO_CONTRIBUICAO[tipo]} de {reais(gerado.centavos)} para a Primeira Igreja Evangélica Congregacional de Brasília</T>

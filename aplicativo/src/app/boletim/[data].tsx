@@ -224,7 +224,7 @@ function EmPartes({ b }: { b: Boletim }) {
       <View style={{ borderBottomWidth: 1, borderBottomColor: c.borda, backgroundColor: c.sup }}>
         <ScrollView ref={abas} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 10, gap: 6 }}>
           {rotulos.map((r, k) => (
-            <Pressable key={k} onLayout={(e) => { posicoes.current[k] = e.nativeEvent.layout.x; }} onPress={() => ir(k)} style={{ paddingHorizontal: 13, paddingVertical: 8, borderWidth: 1, borderColor: k === i ? AZUL : c.borda, backgroundColor: k === i ? AZUL : "transparent" }}>
+            <Pressable key={k} onLayout={(e) => { posicoes.current[k] = e.nativeEvent.layout.x; }} onPress={() => ir(k)} style={{ paddingHorizontal: 13, paddingVertical: 8, borderWidth: 1, borderColor: k === i ? AZUL : c.borda, backgroundColor: k === i ? AZUL : "transparent", borderRadius: 999 }}>
               <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.1, textTransform: "uppercase", color: k === i ? "#fff" : c.suave }}>{r}</Text>
             </Pressable>
           ))}
@@ -267,7 +267,7 @@ function EmPartes({ b }: { b: Boletim }) {
         )}
         <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 26 }}>
           {i > 0 ? (
-            <Pressable onPress={() => ir(i - 1)} style={{ flex: 1, padding: 12, borderWidth: 1, borderColor: c.borda, gap: 3 }}>
+            <Pressable onPress={() => ir(i - 1)} style={{ flex: 1, padding: 12, borderWidth: 1, borderColor: c.borda, gap: 3, borderRadius: 14 }}>
               <Text style={{ fontFamily: F.negrito, fontSize: 9.5, letterSpacing: 1.8, textTransform: "uppercase", color: c.suave }}>Anterior</Text>
               <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 14, color: c.azul }}>{rotulos[i - 1]}</Text>
             </Pressable>

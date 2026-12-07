@@ -54,7 +54,7 @@ export default function Perfil() {
           <View style={{ alignItems: "center", gap: 10 }}>
             <Pressable onPress={foto}>
               <Avatar nome={membro.nome} foto={membro.foto} tam={110} />
-              <View style={{ position: "absolute", right: -6, bottom: -6, width: 36, height: 36, backgroundColor: AZUL, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: c.fundo }}><Camera size={16} color="#fff" /></View>
+              <View style={{ position: "absolute", right: -6, bottom: -6, width: 36, height: 36, backgroundColor: AZUL, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: c.fundo, borderRadius: 10 }}><Camera size={16} color="#fff" /></View>
             </Pressable>
             <T s={18} f="Montserrat_700Bold" centro>{membro.nome}</T>
             {membro.foto ? <Pressable onPress={() => salvarPerfil({ foto: null as unknown as string }).catch(() => {})}><T s={12.5} cor={c.suave} style={{ textDecorationLine: "underline" }}>Remover foto</T></Pressable> : null}

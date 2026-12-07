@@ -30,7 +30,7 @@ export default function Hinario() {
       <View style={{ paddingTop: ins.top + 14, paddingHorizontal: 18, paddingBottom: 12, gap: 12, backgroundColor: c.sup, borderBottomWidth: 1, borderBottomColor: c.borda }}>
         <View style={{ gap: 6 }}><Sobre>Salmos e Hinos</Sobre><Titulo>Hinário</Titulo></View>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10, height: 52, borderWidth: 1.5, borderColor: AZUL, paddingHorizontal: 12, backgroundColor: c.fundo }}>
+          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10, height: 52, borderWidth: 1.5, borderColor: AZUL, paddingHorizontal: 12, backgroundColor: c.fundo, borderRadius: 14 }}>
             {modo === "numero" ? <Hash size={18} color={c.azul} /> : <Search size={18} color={c.azul} />}
             <TextInput
               key={modo}
@@ -44,7 +44,7 @@ export default function Hinario() {
               style={{ flex: 1, fontFamily: modo === "numero" ? F.negrito : F.medio, fontSize: modo === "numero" ? 20 : 15.5, color: c.texto }}
             />
           </View>
-          <Pressable onPress={() => { setModo(modo === "numero" ? "texto" : "numero"); setBusca(""); }} style={{ width: 52, height: 52, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center" }}>
+          <Pressable onPress={() => { setModo(modo === "numero" ? "texto" : "numero"); setBusca(""); }} style={{ width: 52, height: 52, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center", borderRadius: 14 }}>
             {modo === "numero" ? <Search size={20} color={c.azul} /> : <Hash size={20} color={c.azul} />}
           </Pressable>
         </View>
@@ -58,7 +58,7 @@ export default function Hinario() {
         {!busca && recentes.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {recentes.map((n) => { const h = acharHino(n); return h ? (
-              <Pressable key={n} onPress={() => abrir(n)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 8, borderWidth: 1, borderColor: c.borda }}>
+              <Pressable key={n} onPress={() => abrir(n)} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 8, borderWidth: 1, borderColor: c.borda, borderRadius: 999 }}>
                 <Clock size={13} color={c.suave} /><Text style={{ fontFamily: F.extra, fontSize: 13, color: c.azul }}>{n}</Text><Text numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 13, color: c.texto, maxWidth: 140 }}>{h.titulo}</Text>
               </Pressable>
             ) : null; })}
@@ -66,7 +66,7 @@ export default function Hinario() {
         ) : null}
         <View style={{ flexDirection: "row", gap: 8 }}>
           {(["todos", "favoritos"] as const).map((x) => (
-            <Pressable key={x} onPress={() => setSo(x)} style={{ paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: so === x ? AZUL : c.borda, backgroundColor: so === x ? AZUL : "transparent" }}>
+            <Pressable key={x} onPress={() => setSo(x)} style={{ paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1, borderColor: so === x ? AZUL : c.borda, backgroundColor: so === x ? AZUL : "transparent", borderRadius: 999 }}>
               <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", color: so === x ? "#fff" : c.suave }}>{x === "todos" ? "Todos" : "Favoritos"}</Text>
             </Pressable>
           ))}

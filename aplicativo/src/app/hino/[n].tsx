@@ -56,8 +56,8 @@ export default function TelaHino() {
               </View>
             </View>
             <View style={{ flexDirection: "row", gap: 8 }}>
-              <Pressable onPress={() => mudarLetra(-1)} accessibilityLabel="Letra menor" style={{ width: 48, height: 48, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center" }}><Minus size={18} color={c.azul} /></Pressable>
-              <Pressable onPress={() => mudarLetra(1)} accessibilityLabel="Letra maior" style={{ width: 48, height: 48, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center" }}><Plus size={18} color={c.azul} /></Pressable>
+              <Pressable onPress={() => mudarLetra(-1)} accessibilityLabel="Letra menor" style={{ width: 48, height: 48, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center", borderRadius: 14 }}><Minus size={18} color={c.azul} /></Pressable>
+              <Pressable onPress={() => mudarLetra(1)} accessibilityLabel="Letra maior" style={{ width: 48, height: 48, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center", borderRadius: 14 }}><Plus size={18} color={c.azul} /></Pressable>
               <Pressable onPress={() => setCulto(true)} style={{ flex: 1, height: 48, backgroundColor: AZUL, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 }}>
                 <Maximize2 size={17} color="#fff" />
                 <Text style={{ fontFamily: F.negrito, fontSize: 12, letterSpacing: 1.6, textTransform: "uppercase", color: "#fff" }}>Modo culto</Text>
@@ -126,11 +126,11 @@ function ModoCulto({ hino, fechar }: { hino: HinoCompleto; fechar: () => void })
           {p.linhas.map((l, k) => <Text key={`${i}-${k}`} style={{ fontFamily: p.tipo === "coro" ? F.versoMedio : F.leitura, fontSize: tam, lineHeight: tam * 1.42, color: "#fff", textAlign: "center" }}>{l}</Text>)}
         </Pressable>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingVertical: 12 }}>
-          <Pressable onPress={() => ir(-1)} disabled={i === 0} style={{ width: 54, height: 54, borderWidth: 1, borderColor: "#ffffff40", alignItems: "center", justifyContent: "center", opacity: i === 0 ? 0.3 : 1 }}><ChevronLeft size={26} color="#fff" /></Pressable>
+          <Pressable onPress={() => ir(-1)} disabled={i === 0} style={{ width: 54, height: 54, borderWidth: 1, borderColor: "#ffffff40", alignItems: "center", justifyContent: "center", opacity: i === 0 ? 0.3 : 1, borderRadius: 14 }}><ChevronLeft size={26} color="#fff" /></Pressable>
           <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 5, maxWidth: "62%" }}>
             {seq.map((s, k) => <View key={k} style={{ width: s.tipo === "coro" ? 9 : 16, height: 3, backgroundColor: k === i ? "#fff" : "#ffffff40" }} />)}
           </View>
-          <Pressable onPress={() => ir(1)} disabled={i === seq.length - 1} style={{ width: 54, height: 54, borderWidth: 1, borderColor: "#ffffff40", alignItems: "center", justifyContent: "center", opacity: i === seq.length - 1 ? 0.3 : 1 }}><ChevronRight size={26} color="#fff" /></Pressable>
+          <Pressable onPress={() => ir(1)} disabled={i === seq.length - 1} style={{ width: 54, height: 54, borderWidth: 1, borderColor: "#ffffff40", alignItems: "center", justifyContent: "center", opacity: i === seq.length - 1 ? 0.3 : 1, borderRadius: 14 }}><ChevronRight size={26} color="#fff" /></Pressable>
         </View>
       </View>
     </Modal>

@@ -157,28 +157,28 @@ export default function Biblia() {
     <View style={{ flex: 1, backgroundColor: c.sup }}>
       <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 14, paddingBottom: 10, gap: 10, backgroundColor: c.sup, borderBottomWidth: 1, borderBottomColor: c.borda }}>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Pressable onPress={() => setFolha("busca")} accessibilityRole="search" style={{ flex: 1, height: 44, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: c.fundo, borderWidth: 1, borderColor: c.borda }}>
+          <Pressable onPress={() => setFolha("busca")} accessibilityRole="search" style={{ flex: 1, height: 44, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, backgroundColor: c.fundo, borderWidth: 1, borderColor: c.borda, borderRadius: 14 }}>
             <Search size={18} color={c.azul} />
             <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.medio, fontSize: 14.5, color: c.suave }}>Buscar: Jo 3:16, Salmos 23, graça…</Text>
           </Pressable>
-          <Pressable onPress={() => setFolha("ajustes")} accessibilityLabel="Ajustes de leitura" style={{ width: 44, height: 44, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center" }}><Type size={19} color={c.azul} /></Pressable>
+          <Pressable onPress={() => setFolha("ajustes")} accessibilityLabel="Ajustes de leitura" style={{ width: 44, height: 44, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center", borderRadius: 14 }}><Type size={19} color={c.azul} /></Pressable>
         </View>
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <Pressable onPress={abrirSeletor} accessibilityLabel="Escolher livro" style={{ flex: 1, height: 52, paddingHorizontal: 12, borderWidth: 1.5, borderColor: AZUL, flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Pressable onPress={abrirSeletor} accessibilityLabel="Escolher livro" style={{ flex: 1, height: 52, paddingHorizontal: 12, borderWidth: 1.5, borderColor: AZUL, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 14 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: F.negrito, fontSize: 9.5, letterSpacing: 1.6, textTransform: "uppercase", color: c.suave }}>Livro</Text>
               <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 17, color: c.escuro ? c.texto : AZUL }}>{l?.nome ?? "…"}</Text>
             </View>
             <ChevronDown size={18} color={c.azul} />
           </Pressable>
-          <Pressable onPress={() => { setRascunho({ livro, cap }); setFolha("capitulo"); }} accessibilityLabel="Escolher capítulo" style={{ width: 96, height: 52, paddingHorizontal: 12, borderWidth: 1.5, borderColor: AZUL, flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Pressable onPress={() => { setRascunho({ livro, cap }); setFolha("capitulo"); }} accessibilityLabel="Escolher capítulo" style={{ width: 96, height: 52, paddingHorizontal: 12, borderWidth: 1.5, borderColor: AZUL, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 14 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: F.negrito, fontSize: 9.5, letterSpacing: 1.6, textTransform: "uppercase", color: c.suave }}>Cap.</Text>
               <Text style={{ fontFamily: F.negrito, fontSize: 17, color: c.escuro ? c.texto : AZUL }}>{cap}</Text>
             </View>
             <ChevronDown size={18} color={c.azul} />
           </Pressable>
-          <View style={{ borderWidth: 1, borderColor: c.borda }}>
+          <View style={{ borderWidth: 1, borderColor: c.borda, borderRadius: 14 }}>
             {indice?.versoes.map((x) => (
               <Pressable key={x.id} onPress={() => trocarVersao(x.id)} style={{ flex: 1, paddingHorizontal: 10, justifyContent: "center", backgroundColor: x.id === v?.id ? AZUL : "transparent" }}>
                 <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 0.8, color: x.id === v?.id ? "#fff" : c.suave }}>{x.sigla}</Text>
@@ -215,7 +215,7 @@ export default function Biblia() {
               );
             })}
             <View style={{ flexDirection: "row", gap: 10, marginTop: 30 }}>
-              <Pressable onPress={() => passo(-1)} style={{ flex: 1, height: 50, borderWidth: 1, borderColor: c.borda, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }}><ChevronLeft size={18} color={c.azul} /><T f={F.semi} cor={c.azul} s={14}>Anterior</T></Pressable>
+              <Pressable onPress={() => passo(-1)} style={{ flex: 1, height: 50, borderWidth: 1, borderColor: c.borda, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 14 }}><ChevronLeft size={18} color={c.azul} /><T f={F.semi} cor={c.azul} s={14}>Anterior</T></Pressable>
               <Pressable onPress={() => passo(1)} style={{ flex: 1, height: 50, backgroundColor: AZUL, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }}><T f={F.semi} cor="#fff" s={14}>Próximo</T><ChevronRight size={18} color="#fff" /></Pressable>
             </View>
             <T s={11.5} cor={c.suave} centro style={{ marginTop: 10 }}>Deslize para o lado para trocar de capítulo</T>
@@ -264,14 +264,14 @@ export default function Biblia() {
                     <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.6, textTransform: "uppercase" }}>Lidos recentemente</T>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                       {recentes.map((r) => (
-                        <Pressable key={`${r.livro}${r.cap}`} onPress={() => { setLivro(r.livro); setCap(r.cap); setFolha(null); }} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: c.borda, backgroundColor: c.fundo }}>
+                        <Pressable key={`${r.livro}${r.cap}`} onPress={() => { setLivro(r.livro); setCap(r.cap); setFolha(null); }} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: c.borda, backgroundColor: c.fundo, borderRadius: 999 }}>
                           <Clock size={14} color={c.suave} /><T s={14} f={F.semi}>{nomeDe(r.livro)} {r.cap}</T>
                         </Pressable>
                       ))}
                     </ScrollView>
                   </View>
                 ) : null}
-                <TextInput value={filtro} onChangeText={setFiltro} placeholder="Digite o nome do livro" placeholderTextColor={c.suave} style={{ height: 48, borderWidth: 1, borderColor: c.borda, paddingHorizontal: 12, fontFamily: F.medio, fontSize: 16, color: c.texto, backgroundColor: c.fundo }} />
+                <TextInput value={filtro} onChangeText={setFiltro} placeholder="Digite o nome do livro" placeholderTextColor={c.suave} style={{ height: 48, borderWidth: 1, borderColor: c.borda, paddingHorizontal: 12, fontFamily: F.medio, fontSize: 16, color: c.texto, backgroundColor: c.fundo, borderRadius: 14 }} />
                 {(["AT", "NT"] as const).map((t) => {
                   const lista = indice.livros.filter((x) => x.testamento === t && (!filtro || semAcento(x.nome).includes(semAcento(filtro))));
                   if (!lista.length) return null;
@@ -316,7 +316,7 @@ export default function Biblia() {
               )
             ) : folha === "busca" ? (
               <>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 52, borderWidth: 1.5, borderColor: AZUL, paddingHorizontal: 12 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, height: 52, borderWidth: 1.5, borderColor: AZUL, paddingHorizontal: 12, borderRadius: 14 }}>
                   <Search size={18} color={c.azul} />
                   <TextInput autoFocus value={busca} onChangeText={(t) => { setBusca(t); setAchados(null); }} onSubmitEditing={() => (refBusca && /\d/.test(busca) ? ir() : procurar())} placeholder="Jo 3:16 ou uma palavra: graça, pastor…" placeholderTextColor={c.suave} returnKeyType="search" style={{ flex: 1, fontFamily: F.medio, fontSize: 16, color: c.texto }} />
                   {busca ? <Pressable hitSlop={8} onPress={() => { setBusca(""); setAchados(null); }}><X size={18} color={c.suave} /></Pressable> : null}
@@ -334,13 +334,13 @@ export default function Biblia() {
                   <View style={{ gap: 10 }}>
                     <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
                       {([["", "Toda a Bíblia"], ["AT", "Antigo T."], ["NT", "Novo T."]] as const).map(([k, r]) => (
-                        <Pressable key={k} onPress={() => { setTestBusca(k); setAchados(null); }} style={{ paddingHorizontal: 11, paddingVertical: 7, borderWidth: 1, borderColor: testBusca === k ? AZUL : c.borda, backgroundColor: testBusca === k ? AZUL : "transparent" }}>
+                        <Pressable key={k} onPress={() => { setTestBusca(k); setAchados(null); }} style={{ paddingHorizontal: 11, paddingVertical: 7, borderWidth: 1, borderColor: testBusca === k ? AZUL : c.borda, backgroundColor: testBusca === k ? AZUL : "transparent", borderRadius: 999 }}>
                           <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 0.8, textTransform: "uppercase", color: testBusca === k ? "#fff" : c.suave }}>{r}</Text>
                         </Pressable>
                       ))}
                     </View>
                     {!achados ? (
-                      <Pressable onPress={procurar} disabled={procurando} style={{ height: 48, borderWidth: 1, borderColor: c.borda, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                      <Pressable onPress={procurar} disabled={procurando} style={{ height: 48, borderWidth: 1, borderColor: c.borda, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 14 }}>
                         {procurando ? <ActivityIndicator color={c.azul} /> : <Search size={17} color={c.azul} />}
                         <T f={F.negrito} s={12.5} cor={c.azul} style={{ letterSpacing: 1, textTransform: "uppercase" }}>{procurando ? "Procurando…" : `Procurar “${busca.trim()}” na ${v?.sigla}`}</T>
                       </Pressable>
@@ -365,20 +365,20 @@ export default function Biblia() {
                 <T f={F.semi} cor={c.suave} s={13}>Tamanho da letra</T>
                 <View style={{ flexDirection: "row", gap: 8 }}>
                   {[1, 2, 3, 4, 5].map((n) => (
-                    <Pressable key={n} onPress={() => salvarPerfil({ prefs: { ...membro.prefs, letra: n } }).catch(() => {})} style={{ flex: 1, height: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: membro.prefs.letra === n ? AZUL : c.borda, backgroundColor: membro.prefs.letra === n ? AZUL : "transparent" }}>
+                    <Pressable key={n} onPress={() => salvarPerfil({ prefs: { ...membro.prefs, letra: n } }).catch(() => {})} style={{ flex: 1, height: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: membro.prefs.letra === n ? AZUL : c.borda, backgroundColor: membro.prefs.letra === n ? AZUL : "transparent", borderRadius: 14 }}>
                       <Text style={{ fontFamily: F.negrito, fontSize: 10 + n * 2.4, color: membro.prefs.letra === n ? "#fff" : c.texto }}>A</Text>
                     </Pressable>
                   ))}
                 </View>
                 <T f={F.semi} cor={c.suave} s={13}>Fonte</T>
-                <View style={{ flexDirection: "row", borderWidth: 1, borderColor: c.borda }}>
+                <View style={{ flexDirection: "row", borderWidth: 1, borderColor: c.borda, borderRadius: 14, overflow: "hidden" }}>
                   {([true, false] as const).map((s) => (
                     <Pressable key={String(s)} onPress={() => { setSerifa(s); AsyncStorage.setItem("biblia:fonte", s ? "serifa" : "sem").catch(() => {}); }} style={{ flex: 1, paddingVertical: 12, alignItems: "center", backgroundColor: serifa === s ? AZUL : "transparent" }}>
                       <Text style={{ fontFamily: s ? F.leitura : F.semi, fontSize: 15, color: serifa === s ? "#fff" : c.texto }}>{s ? "Clássica" : "Moderna"}</Text>
                     </Pressable>
                   ))}
                 </View>
-                <Pressable onPress={baixar} disabled={!!baixando} style={{ marginTop: 6, height: 50, borderWidth: 1.5, borderColor: AZUL, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                <Pressable onPress={baixar} disabled={!!baixando} style={{ marginTop: 6, height: 50, borderWidth: 1.5, borderColor: AZUL, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 14 }}>
                   <Download size={18} color={c.azul} />
                   <T f={F.negrito} s={12} cor={c.azul} style={{ letterSpacing: 1.1, textTransform: "uppercase" }}>{baixando ? `Baixando… ${baixando}` : `Baixar ${v?.sigla} para ler sem internet`}</T>
                 </Pressable>
@@ -406,7 +406,7 @@ function Grade({ total, atual, escolher }: { total: number; atual: number; escol
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
       {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
-        <Pressable key={n} onPress={() => escolher(n)} style={{ width: 54, height: 50, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: n === atual ? AZUL : c.borda, backgroundColor: n === atual ? AZUL : c.sup }}>
+        <Pressable key={n} onPress={() => escolher(n)} style={{ width: 54, height: 50, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: n === atual ? AZUL : c.borda, backgroundColor: n === atual ? AZUL : c.sup, borderRadius: 14 }}>
           <T f={F.negrito} cor={n === atual ? "#fff" : c.texto}>{n}</T>
         </Pressable>
       ))}

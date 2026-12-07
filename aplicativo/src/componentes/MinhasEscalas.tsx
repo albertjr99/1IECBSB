@@ -37,7 +37,7 @@ export function Selo({ r, pequeno }: { r: Resposta; pequeno?: boolean }) {
 
 export function CampoTexto(p: React.ComponentProps<typeof TextInput>) {
   const { c } = useTema();
-  return <TextInput placeholderTextColor={c.suave + "99"} {...p} style={[{ height: p.multiline ? 96 : 50, paddingHorizontal: 14, paddingTop: p.multiline ? 12 : 0, fontFamily: F.medio, fontSize: 16, color: c.texto, backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, textAlignVertical: p.multiline ? "top" : "center" }, p.style]} />;
+  return <TextInput placeholderTextColor={c.suave + "99"} {...p} style={[{ height: p.multiline ? 96 : 50, paddingHorizontal: 14, paddingTop: p.multiline ? 12 : 0, fontFamily: F.medio, fontSize: 16, color: c.texto, backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, borderRadius: 14, textAlignVertical: p.multiline ? "top" : "center" }, p.style]} />;
 }
 
 export function MinhasEscalas({ d, recarregar }: { d: InicioEscalas; recarregar: () => void }) {

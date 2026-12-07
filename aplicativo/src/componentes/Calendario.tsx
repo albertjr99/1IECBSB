@@ -34,7 +34,7 @@ function Gatilho({ icone, texto, vazio, aberto, onPress, rotulo }: { icone: Reac
     <View style={{ gap: 6 }}>
       <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.5, textTransform: "uppercase" }}>{rotulo}</T>
       <Pressable onPress={() => { toque(); onPress(); }} accessibilityRole="button" accessibilityLabel={`${rotulo}: ${texto}`}
-        style={({ pressed }) => ({ height: 54, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, backgroundColor: c.sup, borderWidth: aberto ? 2 : 1, borderColor: aberto ? AZUL : c.borda, opacity: pressed ? 0.85 : 1 })}>
+        style={({ pressed }) => ({ height: 54, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, backgroundColor: c.sup, borderWidth: aberto ? 2 : 1, borderColor: aberto ? AZUL : c.borda, opacity: pressed ? 0.85 : 1 })}>
         {icone}
         <Text style={{ flex: 1, fontFamily: vazio ? F.regular : F.semi, fontSize: 16, color: vazio ? c.suave : c.texto }}>{texto}</Text>
         <ChevronDown size={18} color={c.suave} style={{ transform: [{ rotate: aberto ? "180deg" : "0deg" }] }} />
@@ -75,13 +75,13 @@ export function Calendario({ valor, aoEscolher, minimo, maximo, atalhos, comecar
   const [inicioAnos, setInicioAnos] = useState(() => Number(base.slice(0, 4)) - 12);
 
   return (
-    <View style={{ backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, borderTopWidth: 3, borderTopColor: AZUL, padding: 12, gap: 10 }}>
+    <View style={{ backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, borderRadius: 18, overflow: "hidden", padding: 12, gap: 10 }}>
       {atalhos?.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {atalhos.map((x) => {
             const sel = x.valor === valor;
             return (
-              <Pressable key={x.rotulo} onPress={() => { toque(); aoEscolher(x.valor); }} style={{ paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: sel ? AZUL : c.borda, backgroundColor: sel ? AZUL : c.realce }}>
+              <Pressable key={x.rotulo} onPress={() => { toque(); aoEscolher(x.valor); }} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: sel ? AZUL : c.borda, backgroundColor: sel ? AZUL : c.realce }}>
                 <T s={13} f={F.negrito} cor={sel ? "#fff" : c.azul}>{x.rotulo}</T>
                 <T s={11} cor={sel ? "#ffffffcc" : c.suave}>{dataBR(x.valor).slice(0, 5)}</T>
               </Pressable>
@@ -111,7 +111,7 @@ export function Calendario({ valor, aoEscolher, minimo, maximo, atalhos, comecar
             <Pressable hitSlop={8} onPress={() => setInicioAnos(inicioAnos - 20)} style={{ width: 36, alignItems: "center" }} accessibilityLabel="Anos anteriores"><ChevronLeft size={20} color={c.azul} /></Pressable>
             <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {Array.from({ length: 20 }, (_, i) => inicioAnos + i).map((a) => (
-                <Pressable key={a} onPress={() => { toque(); setMes((x) => ({ ...x, a })); setModo("dias"); }} style={{ width: "18.2%", height: 38, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: a === mes.a ? AZUL : c.borda, backgroundColor: a === mes.a ? AZUL : "transparent" }}>
+                <Pressable key={a} onPress={() => { toque(); setMes((x) => ({ ...x, a })); setModo("dias"); }} style={{ width: "18.2%", height: 38, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: a === mes.a ? AZUL : c.borda, backgroundColor: a === mes.a ? AZUL : "transparent", borderRadius: 10 }}>
                   <T s={13.5} f={F.semi} cor={a === mes.a ? "#fff" : c.texto}>{a}</T>
                 </Pressable>
               ))}
@@ -168,7 +168,7 @@ export function CampoHora({ rotulo, valor, aoMudar }: { rotulo: string; valor: s
     <View style={{ gap: 8 }}>
       <Gatilho rotulo={rotulo} aberto={aberto} onPress={() => setAberto(!aberto)} vazio={!valor} texto={valor ? valor.replace(":", "h") : "Escolher o horário"} icone={<Clock size={20} color={c.azul} />} />
       {aberto ? (
-        <View style={{ backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, borderTopWidth: 3, borderTopColor: AZUL, padding: 12, gap: 12 }}>
+        <View style={{ backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, borderRadius: 18, overflow: "hidden", padding: 12, gap: 12 }}>
           <View style={{ gap: 6 }}>
             <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.4, textTransform: "uppercase" }}>Mais usados</T>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
