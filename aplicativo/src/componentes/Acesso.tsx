@@ -2,7 +2,6 @@
 import { CampoData } from "./Calendario";
 import { hojeBrasilia } from "@/lib/util";
 import { useEffect, useState } from "react";
-import { Alert } from "react-native";
 import { Fingerprint, ScanFace } from "lucide-react-native";
 import { biometriaDoAparelho, biometriaLigada, confirmarBiometria, desligarBiometria, entrarComBiometria, ligarBiometria, nomeGuardado, renovarCopia, type Biometria } from "@/lib/biometria";
 import { Linking, Pressable, View } from "react-native";
@@ -49,6 +48,9 @@ export function Entrar({ aoEntrar }: { aoEntrar: Entrou }) {
   const [erro, setErro] = useState("");
   const [indo, setIndo] = useState(false);
   const [bio, setBio] = useState<(Biometria & { quem: string }) | null>(null);
+  // depois da primeira entrada com senha: oferece o Face ID / digital numa tela própria
+  const [oferta, setOferta] = useState<{ b: Biometria; token: string; membro: Membro } | null>(null);
+  const [ativando, setAtivando] = useState(false);
 
   const entrarBio = async () => {
     setErro("");
@@ -91,21 +93,34 @@ export function Entrar({ aoEntrar }: { aoEntrar: Entrou }) {
       await renovarCopia(r.token);
       // primeira vez com senha neste aparelho: oferece a biometria
       const b = await biometriaDoAparelho();
-      if (b.ok && !(await biometriaLigada())) {
-        await new Promise<void>((pronto) => Alert.alert(
-          `Entrar com ${b.nome}?`,
-          `Da próxima vez, entre no app só com ${b.tipo === "rosto" ? "o seu rosto" : b.tipo === "digital" ? "a sua digital" : "a biometria"}, sem digitar a senha.`,
-          [
-            { text: "Agora não", style: "cancel", onPress: () => pronto() },
-            { text: "Ativar", onPress: () => { ligarBiometria(r.token, r.membro.nome).finally(pronto); } },
-          ],
-        ));
-      }
+      if (b.ok && !(await biometriaLigada())) { setOferta({ b, token: r.token, membro: r.membro }); return; }
       aoEntrar(r.membro);
     } catch (e) { setErro(e instanceof ErroApi ? e.message : "Não foi possível entrar."); }
     finally { setIndo(false); }
   };
 
+  if (oferta) {
+    const { b } = oferta;
+    const Icone = b.tipo === "rosto" ? ScanFace : Fingerprint;
+    return (
+      <Moldura>
+        <View style={{ alignItems: "center", gap: 14, paddingVertical: 16 }}>
+          <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><Icone size={50} color={AZUL} /></View>
+          <Titulo>Entrar com {b.nome}?</Titulo>
+          <T cor={c.suave} centro>Da próxima vez, o app abre só com {b.tipo === "rosto" ? "o seu rosto" : b.tipo === "digital" ? "a sua digital" : "a biometria"}, sem digitar a senha.</T>
+        </View>
+        <Botao carregando={ativando} icone={<Icone size={18} color="#fff" />} onPress={async () => {
+          setAtivando(true);
+          const ok = await ligarBiometria(oferta.token, oferta.membro.nome).catch(() => false);
+          setAtivando(false);
+          if (ok) aoEntrar(oferta.membro);
+          else setErro(`Não deu para ativar o ${b.nome} agora. Você pode tentar de novo em Mais → ${b.nome}.`);
+        }}>Ativar {b.nome}</Botao>
+        <Erro msg={erro} />
+        <Botao tipo="sec" onPress={() => aoEntrar(oferta.membro)}>{erro ? "Continuar" : "Agora não"}</Botao>
+      </Moldura>
+    );
+  }
 
   return (
     <Moldura>
