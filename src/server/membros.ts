@@ -2,6 +2,7 @@
  * Membros do app: cadastro, sessão (cookie próprio, separado do painel) e
  * dados que o app usa. Senha com o mesmo cuidado do painel (scrypt com sal).
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { timingSafeEqual } from "node:crypto";
 import { deleteCookie, getCookie, getRequestHeader, setCookie } from "@tanstack/react-start/server";
 import { gravar, ler } from "./armazem";
@@ -13,7 +14,16 @@ const DURACAO_MS = 1000 * 60 * 60 * 24 * 120; // 4 meses: no celular ninguém qu
 
 export const novoId = (p = "m") => `${p}-${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-3)}`;
 
+// limpeza única das pessoas fictícias (ver limpeza.ts): roda antes da primeira leitura
+const limpezaCtx = new AsyncLocalStorage<boolean>();
+let limpeza: Promise<void> | null = null;
+export const emLimpeza = (f: () => Promise<void>) => limpezaCtx.run(true, f);
+
 export async function lerMembros(): Promise<Membro[]> {
+  if (!limpezaCtx.getStore()) {
+    limpeza ??= import("./limpeza").then((m) => m.limparFicticiosUmaVez()).catch((e) => console.error("limpeza", e));
+    await limpeza;
+  }
   const l = (await ler<Membro[]>("membros")) ?? [];
   return l.map((m) => ({ ...m, prefs: { ...PREFS_PADRAO, ...m.prefs }, favoritos: m.favoritos ?? { versos: [], hinos: [] } }));
 }

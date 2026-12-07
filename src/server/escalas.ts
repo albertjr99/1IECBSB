@@ -24,6 +24,11 @@ let modelosConferidos = false;
 async function garantirModelos(l: MinisterioApp[]) {
   modelosConferidos = true;
   if (await ler<boolean>(MARCA_MODELOS)) return l;
+  return criarDepartamentosFaltantes(l);
+}
+
+/** Cria (sem pessoas) os departamentos do protótipo que faltarem. */
+export async function criarDepartamentosFaltantes(l: MinisterioApp[]) {
   const sem = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const agora = new Date().toISOString();
   const novos: MinisterioApp[] = [];
