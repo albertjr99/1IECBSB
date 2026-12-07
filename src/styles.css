@@ -510,3 +510,8 @@ html.com-barra-vivo .recepcao-ancora { bottom: calc(84px + 56px); }
 @media (max-width: 639px) { .recepcao-botao span { display: none; } .recepcao-botao { padding: 0 14px; } }
 @media (prefers-reduced-motion: reduce) { .recepcao-painel, .recepcao-msg, .recepcao-botao, .recepcao-digitando span { animation: none; } }
 @media print { .recepcao, .barra-vivo { display: none !important; } }
+/* Menu suspenso do topo */
+.menu-suspenso { animation: menu-abre .2s cubic-bezier(.2,.8,.2,1) both; }
+.menu-suspenso::before { content: ""; position: absolute; inset: -26px 0 100% 0; } /* ponte para o mouse não "cair" no vão */
+@keyframes menu-abre { from { opacity: 0; margin-top: -6px; } }
+@media (prefers-reduced-motion: reduce) { .menu-suspenso { animation: none; } }

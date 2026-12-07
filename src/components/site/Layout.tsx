@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { dataDoBoletimAtual } from "@/lib/api-boletim";
 import { diaBrasilia } from "@/lib/datas";
 import { emPrevia } from "@/lib/contexto";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ArrowRight, Clock, LockKeyhole, Mail, MapPin, Menu, Phone, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Clock, LockKeyhole, Mail, MapPin, Menu, Phone, X } from "lucide-react";
 import { useConteudo } from "@/lib/contexto";
+import type { ItemMenu } from "@/lib/conteudo";
 import { useAoVivo } from "@/lib/ao-vivo";
 import { AvisoCookies } from "./AvisoCookies";
 import { Efeitos } from "./Efeitos";
@@ -103,6 +104,91 @@ function SeloNovo() {
   return <span className="ml-1.5 inline-block bg-destaque px-[5px] py-[2px] align-[2px] text-[9px] font-extrabold leading-none tracking-[0.08em] text-white">NOVO</span>;
 }
 
+type PedacoMenu = { tipo: "link"; item: ItemMenu } | { tipo: "grupo"; nome: string; itens: ItemMenu[] };
+
+/** Itens seguidos com o mesmo grupo viram um menu suspenso, na mesma posição. */
+export function agruparMenu(itens: ItemMenu[]): PedacoMenu[] {
+  const saida: PedacoMenu[] = [];
+  for (const m of itens) {
+    const g = m.grupo?.trim();
+    const ultimo = saida.at(-1);
+    if (!g) saida.push({ tipo: "link", item: m });
+    else if (ultimo?.tipo === "grupo" && ultimo.nome === g) ultimo.itens.push(m);
+    else saida.push({ tipo: "grupo", nome: g, itens: [m] });
+  }
+  // grupo de um item só vira link comum
+  return saida.map((p) => (p.tipo === "grupo" && p.itens.length === 1 ? { tipo: "link", item: p.itens[0]! } : p));
+}
+
+/** Menu suspenso do topo: abre ao passar o mouse ou ao clicar; fecha com Esc ou ao sair. */
+function MenuSuspenso({ nome, itens, ativo, rolou, selo }: { nome: string; itens: ItemMenu[]; ativo: (p: string) => boolean; rolou: boolean; selo: (m: ItemMenu) => ReactNode }) {
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+  const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const algumAtivo = itens.some((m) => ativo(m.para));
+  const caminho = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => setAberto(false), [caminho]);
+  const temSelo = itens.some((m) => selo(m));
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: MouseEvent) => { if (!caixa.current?.contains(e.target as Node)) setAberto(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setAberto(false); };
+    document.addEventListener("mousedown", fora);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", fora); document.removeEventListener("keydown", esc); };
+  }, [aberto]);
+  const abertoEm = useRef(0);
+  const entrar = () => { clearTimeout(espera.current); if (!aberto) abertoEm.current = Date.now(); setAberto(true); };
+  const sair = () => { clearTimeout(espera.current); espera.current = setTimeout(() => setAberto(false), 160); };
+  return (
+    <div ref={caixa} className="relative" onMouseEnter={entrar} onMouseLeave={sair} onBlur={(e) => { if (!caixa.current?.contains(e.relatedTarget as Node)) setAberto(false); }}>
+      <button
+        type="button"
+        aria-expanded={aberto}
+        aria-haspopup="true"
+        // o mouse já abriu ao passar: o clique logo em seguida não fecha
+        onClick={() => setAberto((a) => (a && Date.now() - abertoEm.current < 600 ? true : !a))}
+        className={cn(
+          "relative inline-flex items-center gap-1 whitespace-nowrap px-3 py-2 text-[13.5px] font-medium text-tinta transition-colors hover:text-marca",
+          rolou ? "after:-bottom-[15px]" : "after:-bottom-[24px]",
+          "after:absolute after:inset-x-3 after:h-[3px] after:origin-center after:scale-x-0 after:bg-marca after:transition-transform",
+          (algumAtivo || aberto) && "text-marca",
+          algumAtivo && "font-semibold after:scale-x-100",
+        )}
+      >
+        {nome}
+        {temSelo && <span aria-hidden className="ml-0.5 size-1.5 rounded-full bg-destaque" />}
+        <ChevronDown size={14} className={cn("transition-transform duration-200", aberto && "rotate-180")} />
+      </button>
+      {aberto && (
+        <div className={cn("menu-suspenso absolute left-1/2 z-50 w-[340px] -translate-x-1/2", rolou ? "top-[calc(100%+15px)]" : "top-[calc(100%+24px)]")}>
+          <div className="border-t-[3px] border-marca bg-white shadow-[0_24px_60px_-20px_rgba(0,42,71,.45)] ring-1 ring-[#00436F]/10">
+            <p className="flex items-center gap-2 px-5 pb-1 pt-4 text-[10.5px] font-bold uppercase tracking-[0.2em] text-tinta-suave"><span className="text-destaque">†</span>{nome}</p>
+            <ul className="p-2 pt-1">
+              {itens.map((m) => (
+                <li key={m.id}>
+                  <LinkSite
+                    para={m.para}
+                    className={cn("group flex items-start gap-3 px-3 py-3 transition-colors hover:bg-marca-clara", ativo(m.para) && "bg-marca-clara")}
+                  >
+                    <span aria-hidden className={cn("mt-[7px] size-[6px] shrink-0 transition-colors", ativo(m.para) ? "bg-destaque" : "bg-marca/30 group-hover:bg-marca")} />
+                    <span className="min-w-0">
+                      <span className={cn("block text-[14.5px] font-semibold leading-tight", ativo(m.para) ? "text-marca" : "text-tinta group-hover:text-marca")}>
+                        {m.rotulo}{selo(m)}
+                      </span>
+                      {m.descricao && <span className="mt-1 block text-[12.5px] leading-snug text-tinta-suave">{m.descricao}</span>}
+                    </span>
+                  </LinkSite>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Cabecalho() {
   const c = useConteudo();
   const [aberto, setAberto] = useState(false);
@@ -155,21 +241,25 @@ function Cabecalho() {
 
           <div className="ml-auto flex items-center gap-2 xl:gap-0">
             <nav className="hidden items-center xl:flex" aria-label="Principal">
-              {principal.map((m) => (
+              {agruparMenu(principal).map((p) => {
+                if (p.tipo === "grupo") return <MenuSuspenso key={p.nome} nome={p.nome} itens={p.itens} ativo={ativo} rolou={rolou} selo={(m) => (boletimNovo && m.para === "/boletins" ? <SeloNovo /> : null)} />;
+                const m = p.item;
+                return (
                 <LinkSite
                   key={m.id}
                   para={m.para}
                   className={cn(
-                    "relative whitespace-nowrap px-2.5 py-2 text-[13.5px] font-medium text-tinta transition-colors hover:text-marca",
+                    "relative whitespace-nowrap px-3 py-2 text-[13.5px] font-medium text-tinta transition-colors hover:text-marca",
                     rolou ? "after:-bottom-[15px]" : "after:-bottom-[24px]",
-                    "after:absolute after:inset-x-2.5 after:h-[3px] after:origin-center after:scale-x-0 after:bg-marca after:transition-transform",
+                    "after:absolute after:inset-x-3 after:h-[3px] after:origin-center after:scale-x-0 after:bg-marca after:transition-transform",
                     ativo(m.para) && "font-semibold text-marca after:scale-x-100",
                   )}
                 >
                   {m.rotulo}
                   {boletimNovo && m.para === "/boletins" && <SeloNovo />}
                 </LinkSite>
-              ))}
+                );
+              })}
             </nav>
 
             <SeloAoVivo />
@@ -194,20 +284,30 @@ function Cabecalho() {
 
       {aberto && (
         <div className="menu-movel border-b border-white/60 bg-white/80 shadow-[0_24px_40px_-20px_rgba(0,42,71,0.45)] backdrop-blur-2xl backdrop-saturate-150 xl:hidden">
-          <nav className="container-site flex flex-col py-3">
-            {itens.map((m) => (
-              <LinkSite
-                key={m.id}
-                para={m.para}
-                className={cn(
-                  "rounded-md px-3 py-3 text-[16px] font-medium",
-                  ativo(m.para) ? "bg-marca-clara text-marca" : "text-tinta hover:bg-fundo",
-                )}
-              >
-                {m.rotulo}
-                {boletimNovo && m.para === "/boletins" && <SeloNovo />}
-              </LinkSite>
-            ))}
+          <nav className="container-site flex max-h-[calc(100svh-80px)] flex-col overflow-y-auto py-3">
+            {agruparMenu(itens).map((p) => {
+              const link = (m: ItemMenu, sub = false) => (
+                <LinkSite
+                  key={m.id}
+                  para={m.para}
+                  className={cn(
+                    "px-3 py-3 text-[16px] font-medium",
+                    sub && "py-2.5 pl-6",
+                    ativo(m.para) ? "bg-marca-clara text-marca" : "text-tinta hover:bg-fundo",
+                  )}
+                >
+                  {m.rotulo}
+                  {boletimNovo && m.para === "/boletins" && <SeloNovo />}
+                </LinkSite>
+              );
+              if (p.tipo === "link") return link(p.item);
+              return (
+                <div key={p.nome} className="my-1 flex flex-col border-y border-linha/50 py-1.5">
+                  <p className="flex items-center gap-2 px-3 pb-1 pt-1.5 text-[10.5px] font-bold uppercase tracking-[0.2em] text-tinta-suave"><span className="text-destaque">†</span>{p.nome}</p>
+                  {p.itens.map((m) => link(m, true))}
+                </div>
+              );
+            })}
             <div className="mt-2 border-t border-linha/50 pt-3"><Redes /></div>
           </nav>
         </div>

@@ -99,21 +99,35 @@ export function EditorAparencia(_: P) {
 }
 
 export function EditorMenu({ c, mudar }: P) {
+  const grupos = [...new Set(c.menu.map((m) => m.grupo?.trim()).filter(Boolean))] as string[];
   return (
-    <Secao titulo="Menu do site" descricao="Renomeie, reordene ou esconda itens do menu. As páginas continuam existindo mesmo escondidas.">
+    <Secao titulo="Menu do site" descricao="Renomeie, reordene ou esconda itens do menu. Itens seguidos com o mesmo grupo viram um menu suspenso no topo (ex.: “A Igreja” ▾ Quem somos, Liderança, Ministérios). As páginas continuam existindo mesmo escondidas.">
+      <datalist id="grupos-menu">{grupos.map((g) => <option key={g} value={g} />)}</datalist>
       <div className="grid gap-2">
-        {c.menu.map((m, i) => (
-          <div key={m.id} className={`flex items-center gap-2 border border-p-borda bg-p-superficie p-2 pl-3 ${m.visivel ? "" : "opacity-60"}`}>
-            <span className="ef-num w-6 shrink-0 text-[12px] font-bold text-p-acento">{String(i + 1).padStart(2, "0")}</span>
-            <input value={m.rotulo} onChange={(e) => mudar((d) => { d.menu[i]!.rotulo = e.target.value; })} aria-label="Nome no menu" className="ef-campo !h-10 min-w-0 flex-1 font-semibold" />
-            <span className="hidden w-[150px] truncate text-[12px] text-p-suave sm:block" title="Página que este item abre">abre: {PAGINAS_SITE.find((p) => p.valor === m.para)?.rotulo ?? "outra página"}</span>
-            <button type="button" title="Subir" disabled={i === 0} onClick={() => mudar((d) => { [d.menu[i - 1], d.menu[i]] = [d.menu[i]!, d.menu[i - 1]!]; })} className="rounded-lg px-2 py-1 text-p-suave hover:bg-p-hover disabled:opacity-30">↑</button>
-            <button type="button" title="Descer" disabled={i === c.menu.length - 1} onClick={() => mudar((d) => { [d.menu[i + 1], d.menu[i]] = [d.menu[i]!, d.menu[i + 1]!]; })} className="rounded-lg px-2 py-1 text-p-suave hover:bg-p-hover disabled:opacity-30">↓</button>
-            <button type="button" title={m.visivel ? "Esconder" : "Mostrar"} onClick={() => mudar((d) => { d.menu[i]!.visivel = !m.visivel; })} className={`rounded-lg p-2 ${m.visivel ? "text-p-acento" : "text-p-borda-forte"} hover:bg-p-hover`}>
-              {m.visivel ? <Eye size={16} /> : <EyeOff size={16} />}
-            </button>
+        {c.menu.map((m, i) => {
+          const g = m.grupo?.trim();
+          const mesmoGrupoAntes = !!g && c.menu[i - 1]?.grupo?.trim() === g;
+          return (
+          <div key={m.id} className={`border border-p-borda bg-p-superficie p-2 pl-3 ${m.visivel ? "" : "opacity-60"} ${mesmoGrupoAntes ? "-mt-1 ml-6 border-l-[3px] border-l-p-acento/40" : g ? "border-l-[3px] border-l-p-acento/40" : ""}`}>
+            <div className="flex items-center gap-2">
+              <span className="ef-num w-6 shrink-0 text-[12px] font-bold text-p-acento">{String(i + 1).padStart(2, "0")}</span>
+              <input value={m.rotulo} onChange={(e) => mudar((d) => { d.menu[i]!.rotulo = e.target.value; })} aria-label="Nome no menu" className="ef-campo !h-10 min-w-0 flex-1 font-semibold" />
+              <span className="hidden w-[150px] truncate text-[12px] text-p-suave sm:block" title="Página que este item abre">abre: {PAGINAS_SITE.find((p) => p.valor === m.para)?.rotulo ?? "outra página"}</span>
+              <button type="button" title="Subir" disabled={i === 0} onClick={() => mudar((d) => { [d.menu[i - 1], d.menu[i]] = [d.menu[i]!, d.menu[i - 1]!]; })} className="rounded-lg px-2 py-1 text-p-suave hover:bg-p-hover disabled:opacity-30">↑</button>
+              <button type="button" title="Descer" disabled={i === c.menu.length - 1} onClick={() => mudar((d) => { [d.menu[i + 1], d.menu[i]] = [d.menu[i]!, d.menu[i + 1]!]; })} className="rounded-lg px-2 py-1 text-p-suave hover:bg-p-hover disabled:opacity-30">↓</button>
+              <button type="button" title={m.visivel ? "Esconder" : "Mostrar"} onClick={() => mudar((d) => { d.menu[i]!.visivel = !m.visivel; })} className={`rounded-lg p-2 ${m.visivel ? "text-p-acento" : "text-p-borda-forte"} hover:bg-p-hover`}>
+                {m.visivel ? <Eye size={16} /> : <EyeOff size={16} />}
+              </button>
+            </div>
+            {m.id !== "contribua" && (
+              <div className="mt-2 grid gap-2 pl-8 sm:grid-cols-[180px_1fr]">
+                <input list="grupos-menu" value={m.grupo ?? ""} onChange={(e) => mudar((d) => { d.menu[i]!.grupo = e.target.value || undefined; })} placeholder="Grupo (opcional)" aria-label="Grupo do menu suspenso" title="Itens seguidos com o mesmo grupo viram um menu suspenso" className="ef-campo !h-9 !text-[13px]" />
+                {g && <input value={m.descricao ?? ""} onChange={(e) => mudar((d) => { d.menu[i]!.descricao = e.target.value || undefined; })} placeholder="Descrição curta no menu suspenso" aria-label="Descrição no menu suspenso" className="ef-campo !h-9 !text-[13px]" />}
+              </div>
+            )}
           </div>
-        ))}
+          );
+        })}
       </div>
     </Secao>
   );

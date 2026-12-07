@@ -10,7 +10,11 @@ import { GALERIA_PADRAO } from "./galeria-padrao";
 
 export type Botao = { rotulo: string; link: string };
 
-export type ItemMenu = { id: string; rotulo: string; para: string; visivel: boolean };
+/**
+ * Item do menu. Itens seguidos com o mesmo `grupo` viram um menu suspenso
+ * com esse nome (ex.: "A Igreja" → Quem somos, Liderança, Ministérios).
+ */
+export type ItemMenu = { id: string; rotulo: string; para: string; visivel: boolean; grupo?: string; descricao?: string };
 
 export type ItemAgenda = { id: string; titulo: string; detalhe: string; horario: string };
 
@@ -482,6 +486,26 @@ export function completarConteudo(salvo: unknown): Conteudo {
       c.menu.splice(i >= 0 ? i + 1 : c.menu.length, 0, { id: "galeria", rotulo: "Galeria", para: "/galeria", visivel: true });
     }
     c.ajustes = [...c.ajustes, "menu-galeria-2026-12"];
+  }
+  // Menu mais limpo (dez/2026), uma vez só: agrupa em menus suspensos SEM mudar a ordem
+  if (!c.ajustes.includes("menu-grupos-2026-12")) {
+    const grupos: Record<string, [string, string]> = {
+      "/sobre": ["A Igreja", "Nossa história, missão e o que cremos"],
+      "/lideranca": ["A Igreja", "Pastores e diretoria da igreja"],
+      "/ministerios": ["A Igreja", "Onde servir, participar e crescer"],
+      "/mensagens": ["Mídia", "Pregações e cultos gravados"],
+      "/boletins": ["Mídia", "O informativo da semana"],
+      "/galeria": ["Mídia", "Fotos dos nossos encontros"],
+      "/hinario": ["Mídia", "Letras dos hinos para o culto"],
+    };
+    for (const m of c.menu) {
+      const g = grupos[m.para];
+      if (!g || m.grupo) continue;
+      m.grupo = g[0];
+      m.descricao ??= g[1];
+      if (m.para === "/sobre" && m.rotulo === "A Igreja") m.rotulo = "Quem somos";
+    }
+    c.ajustes = [...c.ajustes, "menu-grupos-2026-12"];
   }
   // "Planeje sua visita" agora tem seção própria na página inicial (dez/2026)
   for (const b of c.inicio.hero.botoes) if (/planeje/i.test(b.rotulo) && b.link === "/contato") b.link = "/#visita";
