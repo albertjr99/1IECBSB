@@ -449,8 +449,13 @@ export function completarConteudo(salvo: unknown): Conteudo {
   }
   // Fotos da galeria nos lugares que estavam sem imagem (dez/2026), uma vez só
   if (!c.ajustes.includes("fotos-galeria-2026-12")) {
-    if (!c.inicio.boasVindas.imagem) c.inicio.boasVindas.imagem = "/galeria/retiro-2026/9864.webp";
+    if (!c.inicio.boasVindas.imagem) c.inicio.boasVindas.imagem = "/galeria/congresso-jovens-2026/5711.webp";
     c.ajustes = [...c.ajustes, "fotos-galeria-2026-12"];
+  }
+  // "Quem somos": troca a foto do retiro (almoço) por uma da igreja em adoração (dez/2026), uma vez só
+  if (!c.ajustes.includes("foto-quem-somos-2026-12")) {
+    if (!c.inicio.boasVindas.imagem || c.inicio.boasVindas.imagem === "/galeria/retiro-2026/9864.webp") c.inicio.boasVindas.imagem = "/galeria/congresso-jovens-2026/5711.webp";
+    c.ajustes = [...c.ajustes, "foto-quem-somos-2026-12"];
   }
   // Ministérios sem foto ganham uma da galeria (dez/2026), uma vez só
   if (!c.ajustes.includes("fotos-ministerios-2026-12")) {
