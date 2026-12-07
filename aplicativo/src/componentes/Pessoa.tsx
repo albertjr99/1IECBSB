@@ -1,15 +1,15 @@
 /** Foto da pessoa (a que ela escolheu no app) ou as iniciais, em círculo. */
 import { Image, Text, View } from "react-native";
-import { API, tokenAtual } from "@/lib/api";
+import { useFoto } from "@/lib/foto";
 import { AZUL, F, useTema } from "@/lib/tema";
 import { iniciais } from "@/lib/util";
 
 export function FotoPessoa({ id, nome, foto, tam = 40, borda }: { id?: string; nome: string; foto?: string; tam?: number; borda?: string }) {
   const { c } = useTema();
   const anel = borda ? { borderWidth: 2, borderColor: borda } : null;
-  if (id && foto) {
-    const t = tokenAtual();
-    return <Image source={{ uri: `${API}/api/foto/${id}?v=${foto}`, headers: t ? { Authorization: `Bearer ${t}` } : undefined }} style={[{ width: tam, height: tam, borderRadius: tam / 2, backgroundColor: c.realce }, anel]} accessibilityLabel={nome} />;
+  const fonte = useFoto(id, foto);
+  if (fonte) {
+    return <Image source={fonte} style={[{ width: tam, height: tam, borderRadius: tam / 2, backgroundColor: c.realce }, anel]} accessibilityLabel={nome} />;
   }
   return (
     <View style={[{ width: tam, height: tam, borderRadius: tam / 2, backgroundColor: AZUL, alignItems: "center", justifyContent: "center" }, anel]}>

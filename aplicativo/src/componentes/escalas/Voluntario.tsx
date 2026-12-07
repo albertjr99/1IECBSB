@@ -49,7 +49,7 @@ export function EscalasVoluntario({ d, recarregar }: { d: InicioEscalas; recarre
             <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.8, textTransform: "uppercase", color: M.ceu }}>{titulos[aba][0]}</Text>
             <Text style={{ fontFamily: F.negrito, fontSize: 25, letterSpacing: -0.5, color: "#fff", marginTop: 4 }}>{titulos[aba][1]}</Text>
           </View>
-          <Av nome={membro.nome} foto={membro.foto} tam={44} borda="rgba(255,255,255,0.25)" fundo={["rgba(255,255,255,0.16)", "#FFFFFF"]} />
+          <Av id={membro.id} nome={membro.nome} foto={membro.foto} tam={44} borda="rgba(255,255,255,0.25)" fundo={["rgba(255,255,255,0.16)", "#FFFFFF"]} />
         </View>
       </View>
 
@@ -244,7 +244,7 @@ function Prox({ e, minhas, acoes, preparo }: { e: EscalaVista; minhas: VagaVista
       </View>
       {outros.length ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 }}>
-          <Pilha pessoas={outros.map((v) => ({ nome: v.nome ?? "", foto: v.foto }))} />
+          <Pilha pessoas={outros.map((v) => ({ id: v.membroId, nome: v.nome ?? "", foto: v.foto }))} />
           <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.regular, fontSize: 12, color: M.ceu }}>com {outros.map((v) => primeiroNome(v.nome ?? "")).join(", ")}</Text>
         </View>
       ) : null}
@@ -375,7 +375,7 @@ function Troca({ alvo, fechar, recarregar }: { alvo: { e: EscalaVista; v: VagaVi
     <FolhaM titulo="Pedir troca" sub={`${SEM[b.getUTCDay()]} ${b.getUTCDate()}/${b.getUTCMonth() + 1} · ${alvo.v.funcao}. ${dias > 3 ? "Faltam mais de 3 dias: a troca vale assim que o colega aceitar." : "Falta pouco: a troca vale quando o colega aceitar; avise também o líder."}`} aoFechar={fechar}>
       {erro ? <Text style={{ fontFamily: F.semi, color: M.nao }}>{erro}</Text> : !lista ? <ActivityIndicator color={M.azul} /> : !lista.length ? <Text style={{ fontFamily: F.regular, color: M.medio }}>Ninguém mais faz esta função no ministério. Fale com o líder.</Text> : (
         <View style={{ gap: 8 }}>
-          {lista.map((p) => <Cand key={p.membroId} nome={nomeCurto(p.nome)} foto={p.foto} motivo={p.motivo} ok={p.ok} sel={escolhido?.membroId === p.membroId} onPress={() => (p.ok ? setEscolhido(p) : Alert.alert(nomeCurto(p.nome), p.motivo))} />)}
+          {lista.map((p) => <Cand key={p.membroId} id={p.membroId} nome={nomeCurto(p.nome)} foto={p.foto} motivo={p.motivo} ok={p.ok} sel={escolhido?.membroId === p.membroId} onPress={() => (p.ok ? setEscolhido(p) : Alert.alert(nomeCurto(p.nome), p.motivo))} />)}
         </View>
       )}
       <View style={{ flexDirection: "row", gap: 8 }}>

@@ -181,7 +181,7 @@ function CelulaVaga({ v, onPress }: { v: VagaVista; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ height: 44, borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 6, paddingRight: 10, backgroundColor: e === "sug" ? M.sugBg : e === "nao" ? M.naoBg : M.nevoa, opacity: pressed ? 0.75 : 1 })}>
       <View>
-        <Av nome={v.nome ?? ""} foto={v.foto} tam={32} />
+        <Av id={v.membroId} nome={v.nome ?? ""} foto={v.foto} tam={32} />
         <View style={{ position: "absolute", right: -1, bottom: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: ponto, borderWidth: 2, borderColor: "#fff" }} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -225,7 +225,7 @@ function Vaga({ alvo, fechar, recarregar }: { alvo: { e: EscalaVista; v: VagaVis
     <FolhaM titulo={v.funcao} sub={`${SEM[b.getUTCDay()]}, ${b.getUTCDate()} de ${MESES[b.getUTCMonth()]} · ${horaBR(e.inicio)} · ${e.titulo}. Ordenado por quem serviu há mais tempo.`} aoFechar={fechar}>
       {v.membroId ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: M.r, backgroundColor: M.nevoa }}>
-          <Av nome={v.nome ?? ""} foto={v.foto} tam={34} />
+          <Av id={v.membroId} nome={v.nome ?? ""} foto={v.foto} tam={34} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: F.negrito, fontSize: 13.5, color: M.grafite }}>{nomeCurto(v.nome ?? "")}</Text>
             <Text style={{ fontFamily: F.regular, fontSize: 12, color: M.medio }}>{SUB[estadoVaga(v)]}{v.motivo ? ` · “${v.motivo}”` : ""}{v.troca ? ` · troca pedida a ${primeiroNome(v.troca.paraNome)}` : ""}</Text>
@@ -239,7 +239,7 @@ function Vaga({ alvo, fechar, recarregar }: { alvo: { e: EscalaVista; v: VagaVis
       {erro ? <Text style={{ fontFamily: F.semi, color: M.nao }}>{erro}</Text> : !lista ? <ActivityIndicator color={M.azul} /> : !lista.length ? <Text style={{ fontFamily: F.regular, color: M.medio }}>Ninguém tem esta função. Ajuste em Equipe.</Text> : (
         <View style={{ gap: 8 }}>
           {lista.filter((p) => p.membroId !== v.membroId).map((p) => (
-            <Cand key={p.membroId} nome={nomeCurto(p.nome)} foto={p.foto} motivo={p.motivo} ok={p.ok} melhor={p.melhor} carregando={ocupado === p.membroId} onPress={() => (p.ok ? escolher(p.membroId) : Alert.alert(nomeCurto(p.nome), p.motivo))} />
+            <Cand key={p.membroId} id={p.membroId} nome={nomeCurto(p.nome)} foto={p.foto} motivo={p.motivo} ok={p.ok} melhor={p.melhor} carregando={ocupado === p.membroId} onPress={() => (p.ok ? escolher(p.membroId) : Alert.alert(nomeCurto(p.nome), p.motivo))} />
           ))}
         </View>
       )}

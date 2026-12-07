@@ -14,6 +14,7 @@ import { linkOuvir, type Musica, type TemaEscala } from "@/lib/escalas";
 import { F } from "@/lib/tema";
 import { useAlturaTeclado } from "@/lib/teclado";
 import { IconeMinisterio } from "../IconeMinisterio";
+import { useFoto } from "@/lib/foto";
 
 /** Tokens do protótipo. */
 export const M = {
@@ -117,18 +118,19 @@ const CORES_AV = [["#DCE8F3", "#0A5A8F"], ["#E5EFE3", "#2E6B3A"], ["#F3E6DA", "#
 const iniciais = (n: string) => n.replace(/^(Pr|Pb|Dc|Dca|Sem)\.\s*/, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
 /** Avatar redondo com iniciais coloridas (ou a foto, quando há). */
-export function Av({ nome, foto, tam = 34, borda, fundo }: { nome: string; foto?: string; tam?: number; borda?: string; fundo?: [string, string] }) {
+export function Av({ id, nome, foto, tam = 34, borda, fundo }: { id?: string; nome: string; foto?: string; tam?: number; borda?: string; fundo?: [string, string] }) {
+  const fonte = useFoto(id, foto);
   const [bg, cor] = fundo ?? CORES_AV[[...nome].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 5]!;
   const base = { width: tam, height: tam, borderRadius: tam / 2, ...(borda ? { borderWidth: 2, borderColor: borda } : {}) };
-  if (foto) return <Image source={{ uri: foto }} style={[base, { backgroundColor: bg }]} accessibilityIgnoresInvertColors />;
+  if (fonte) return <Image source={fonte} style={[base, { backgroundColor: bg }]} accessibilityIgnoresInvertColors />;
   return <View style={[base, { backgroundColor: bg, alignItems: "center", justifyContent: "center" }]}><Text style={{ fontFamily: F.extra, fontSize: tam * 0.35, color: cor }}>{iniciais(nome)}</Text></View>;
 }
 
 /** Avatares empilhados (.pilha). */
-export function Pilha({ pessoas, borda = M.noite, max = 5 }: { pessoas: { nome: string; foto?: string }[]; borda?: string; max?: number }) {
+export function Pilha({ pessoas, borda = M.noite, max = 5 }: { pessoas: { id?: string; nome: string; foto?: string }[]; borda?: string; max?: number }) {
   return (
     <View style={{ flexDirection: "row" }}>
-      {pessoas.slice(0, max).map((p, i) => <View key={i} style={{ marginLeft: i ? -8 : 0 }}><Av nome={p.nome} foto={p.foto} tam={28} borda={borda} /></View>)}
+      {pessoas.slice(0, max).map((p, i) => <View key={i} style={{ marginLeft: i ? -8 : 0 }}><Av id={p.id} nome={p.nome} foto={p.foto} tam={28} borda={borda} /></View>)}
     </View>
   );
 }
@@ -190,10 +192,10 @@ export function Chips({ opcoes, valor, aoMudar }: { opcoes: string[]; valor: str
 }
 
 /** Cartão de candidato (.cand): avatar, nome, motivo e etiqueta Livre/Bloqueado/Melhor. */
-export function Cand({ nome, foto, motivo, ok, melhor, sel, carregando, onPress }: { nome: string; foto?: string; motivo: string; ok: boolean; melhor?: boolean; sel?: boolean; carregando?: boolean; onPress: () => void }) {
+export function Cand({ id, nome, foto, motivo, ok, melhor, sel, carregando, onPress }: { id?: string; nome: string; foto?: string; motivo: string; ok: boolean; melhor?: boolean; sel?: boolean; carregando?: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderRadius: M.r, borderWidth: 1.5, borderColor: sel ? M.azul : M.linha, backgroundColor: sel ? "#F2F7FB" : M.branco, opacity: ok ? 1 : 0.5 }}>
-      <Av nome={nome} foto={foto} tam={34} />
+      <Av id={id} nome={nome} foto={foto} tam={34} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 13.5, color: M.grafite }}>{nome}</Text>
         <Text numberOfLines={2} style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>{motivo}</Text>
@@ -291,7 +293,7 @@ export function Membros({ pessoas, euId, titulo, cor = M.azul }: { pessoas: { id
       <View style={{ gap: 2 }}>
         {pessoas.map((p, i) => (
           <View key={`${p.id}${i}`} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 }}>
-            <Av nome={p.nome} foto={p.foto} tam={30} />
+            <Av id={p.id} nome={p.nome} foto={p.foto} tam={30} />
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 13, color: M.noite }}>{p.nome}</Text>
               {p.sub ? <Text numberOfLines={1} style={{ fontFamily: F.medio, fontSize: 11, color: M.medio }}>{p.sub}</Text> : null}

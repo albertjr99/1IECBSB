@@ -3,7 +3,7 @@
     "name": "1ª IEC Brasília",
     "slug": "iecb-membros",
     "scheme": "iecb",
-    "version": "1.9.0",
+    "version": "1.10.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,19 +12,20 @@
     "description": "Aplicativo dos membros da Primeira Igreja Evangélica Congregacional de Brasília.",
     "ios": {
       "bundleIdentifier": "br.org.iecbrasilia.membros",
-      "buildNumber": "12",
+      "buildNumber": "14",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Para escolher a sua foto de perfil no aplicativo da igreja.",
-        "NSCameraUsageDescription": "Para tirar a sua foto de perfil no aplicativo da igreja."
+        "NSCameraUsageDescription": "Para tirar a sua foto de perfil no aplicativo da igreja.",
+        "NSFaceIDUsageDescription": "Para abrir o aplicativo da igreja com o seu rosto, sem digitar a senha."
       }
     },
     "android": {
       "package": "br.org.iecbrasilia.membros",
-      "versionCode": 13,
+      "versionCode": 14,
       "adaptiveIcon": {
         "backgroundColor": "#00436F",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -51,10 +52,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
-          "imageWidth": 160,
+          "image": "./assets/splash-vazio.png",
+          "imageWidth": 64,
           "resizeMode": "contain",
-          "backgroundColor": "#00436F"
+          "backgroundColor": "#002A47"
         }
       ],
       [

@@ -22,6 +22,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Aguardando, Bloqueio, CriarSenha, Entrar } from "@/componentes/Acesso";
 import { biometriaLigada } from "@/lib/biometria";
 import { Aviso } from "@/componentes/ui";
+import { Vinheta } from "@/componentes/Vinheta";
+import { InstalarIphone, precisaInstalar } from "@/componentes/AppWeb";
 import { carregarToken, chamar, definirToken, ErroApi, quandoExpirar, temToken } from "@/lib/api";
 import { gravarCache, lerCache, limparCache } from "@/lib/cache";
 import { aparelhoAtual, registrarAparelho } from "@/lib/push";
@@ -40,6 +42,10 @@ export default function Raiz() {
   const [estado, setEstado] = useState<"carregando" | "fora" | "dentro" | "sem-rede" | "bloqueado">("carregando");
   const desbloqueado = useRef(false);
   const [membro, setMembro] = useState<Membro | null>(null);
+  // vinheta de abertura: o app monta por baixo quando ela começa a sair
+  const [vinheta, setVinheta] = useState<"tocando" | "saindo" | "fim">("tocando");
+  // iPhone no Safari: primeiro ensina a pôr o app na tela de início
+  const [instalar, setInstalar] = useState(precisaInstalar);
 
   const escuro = membro?.prefs.tema === "escuro" || (membro?.prefs.tema !== "claro" && sistema === "dark");
   const c = escuro ? ESCURO : CLARO;
@@ -62,7 +68,8 @@ export default function Raiz() {
   }, []);
 
   useEffect(() => { carregar(); quandoExpirar(() => { setMembro(null); setEstado("fora"); }); }, [carregar]);
-  useEffect(() => { if (fontes && estado !== "carregando") SplashScreen.hideAsync().catch(() => {}); }, [fontes, estado]);
+  // a vinheta assume logo que monta (o splash nativo é só o fundo azul-noite)
+  useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
   useEffect(() => { SystemUI.setBackgroundColorAsync(c.fundo).catch(() => {}); }, [c.fundo]);
 
   const ativo = estado === "dentro" && membro?.situacao === "ativo" && !membro.trocarSenha;
@@ -101,10 +108,14 @@ export default function Raiz() {
     },
   }, [membro]);
 
-  if (!fontes || estado === "carregando") return <View style={{ flex: 1, backgroundColor: "#00436F" }} />;
+  const pronto = !!fontes && estado !== "carregando";
+  const abertura = vinheta !== "fim" ? <Vinheta pronto={pronto} aoSair={() => setVinheta("saindo")} aoFim={() => setVinheta("fim")} /> : null;
+  // a vinheta fica sempre na mesma posição da árvore, para não recomeçar quando o app monta por baixo
+  if (!pronto || vinheta === "tocando") return <View style={{ flex: 1, backgroundColor: "#002A47" }}><StatusBar style="light" />{abertura}</View>;
 
   let conteudo: React.ReactNode;
-  if (estado === "bloqueado") conteudo = <Bloqueio aoAbrir={() => { desbloqueado.current = true; setEstado("carregando"); carregar(); }} aoSenha={async () => { await definirToken(null); setEstado("fora"); }} />;
+  if (instalar) conteudo = <InstalarIphone aoContinuar={() => setInstalar(false)} />;
+  else if (estado === "bloqueado") conteudo = <Bloqueio aoAbrir={() => { desbloqueado.current = true; setEstado("carregando"); carregar(); }} aoSenha={async () => { await definirToken(null); setEstado("fora"); }} />;
   else if (estado === "sem-rede") conteudo = <View style={{ flex: 1, justifyContent: "center", backgroundColor: c.fundo }}><Aviso texto="Sem conexão com a internet. Conecte-se para entrar no aplicativo." acao={() => { setEstado("carregando"); carregar(); }} /></View>;
   else if (estado === "fora" || !membro) conteudo = <Entrar aoEntrar={(m) => { setMembro(m); gravarCache("membro", m); setEstado("dentro"); }} />;
   else if (membro.situacao !== "ativo") conteudo = <Aguardando membro={membro} sair={() => sessao?.sair()} recarregar={carregar} />;
@@ -116,6 +127,7 @@ export default function Raiz() {
   );
 
   return (
+    <View style={{ flex: 1, backgroundColor: "#002A47" }}>
     <KeyboardProvider>
     <SafeAreaProvider>
       <TemaCtx.Provider value={{ c, letra }}>
@@ -124,5 +136,7 @@ export default function Raiz() {
       </TemaCtx.Provider>
     </SafeAreaProvider>
     </KeyboardProvider>
+    {abertura}
+    </View>
   );
 }

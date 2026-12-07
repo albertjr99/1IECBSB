@@ -109,7 +109,7 @@ export default function TelaPlantao() {
             </Pressable>
             {g.pessoas.map((p) => (
               <View key={p.vagaId} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1, borderTopColor: M.linha }}>
-                {p.membroId ? <Av nome={p.nome ?? ""} foto={p.foto} tam={32} /> : <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#C9D6E0" }} />}
+                {p.membroId ? <Av id={p.membroId} nome={p.nome ?? ""} foto={p.foto} tam={32} /> : <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#C9D6E0" }} />}
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 13.5, color: p.membroId ? M.grafite : M.medio }}>{p.membroId ? nomeCurto(p.nome ?? "") : "Vaga vazia"}</Text>
                   <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>{p.funcao}</Text>

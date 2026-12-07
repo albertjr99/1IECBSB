@@ -1,24 +1,29 @@
-/** Funções de servidor do app dos membros. */
-import { createServerFn } from "@tanstack/react-start";
+/**
+ * Funções de servidor do app dos membros (Android e iPhone), chamadas só pela
+ * API do app (/api/m). Funções comuns: não precisam de registro no cliente.
+ */
 import type { Preferencias, TipoContribuicao } from "./membros";
+
+/** Valida os dados e chama a função, no mesmo formato ({ data }) das antigas funções de servidor. */
+const comValidacao = <T, R>(validar: (d: T) => T, h: (a: { data: T }) => Promise<R>) => ({ data }: { data: T }) => h({ data: validar(data) });
+const sem = <R>(h: () => Promise<R>) => h;
 
 const SENHA_MIN = 8;
 
-export const appSessao = createServerFn({ method: "GET" }).handler(async () => {
+export const appSessao = sem(async () => {
   const { membroAtual, publico } = await import("../server/membros");
   const m = await membroAtual();
   return { membro: m ? publico(m) : null };
 });
 
-export const appCadastrar = createServerFn({ method: "POST" })
-  .validator((d: { nome: string; celular: string; email?: string; nascimento?: string; senha: string }) => {
+export const appCadastrar = comValidacao((d: { nome: string; celular: string; email?: string; nascimento?: string; senha: string }) => {
     if ((d.nome ?? "").trim().split(/\s+/).length < 2) throw new Error("Escreva o nome completo.");
     if ((d.celular ?? "").replace(/\D/g, "").length < 10) throw new Error("Informe o celular com DDD.");
     if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) throw new Error("E-mail inválido.");
     if ((d.senha ?? "").length < SENHA_MIN) throw new Error(`A senha precisa ter ao menos ${SENHA_MIN} caracteres.`);
     return d;
-  })
-  .handler(async ({ data }) => {
+  },
+  async ({ data }) => {
     const { lerMembros, gravarMembros, acharPorLogin, abrirSessaoMembro, novoId, publico } = await import("../server/membros");
     const { gerarHash } = await import("../server/auth");
     const { registrar } = await import("../server/armazem");
@@ -37,12 +42,11 @@ export const appCadastrar = createServerFn({ method: "POST" })
     return { membro: publico(m) };
   });
 
-export const appEntrar = createServerFn({ method: "POST" })
-  .validator((d: { login: string; senha: string }) => {
+export const appEntrar = comValidacao((d: { login: string; senha: string }) => {
     if (!d?.login || !d?.senha) throw new Error("Informe o celular (ou e-mail) e a senha.");
     return d;
-  })
-  .handler(async ({ data }) => {
+  },
+  async ({ data }) => {
     const { lerMembros, acharPorLogin, autenticarMembro, abrirSessaoMembro, publico } = await import("../server/membros");
     const m = acharPorLogin(await lerMembros(), data.login);
     if (m && !m.hash) throw new Error("Seu acesso ainda não tem senha. Peça à secretaria a senha provisória.");
@@ -51,19 +55,18 @@ export const appEntrar = createServerFn({ method: "POST" })
     return { membro: publico(m!) };
   });
 
-export const appSair = createServerFn({ method: "POST" }).handler(async () => {
+export const appSair = sem(async () => {
   const { encerrarSessaoMembro } = await import("../server/membros");
   encerrarSessaoMembro();
   return { ok: true };
 });
 
 /** Primeiro acesso com senha provisória, ou troca normal (com a atual). */
-export const appDefinirSenha = createServerFn({ method: "POST" })
-  .validator((d: { nova: string; atual?: string }) => {
+export const appDefinirSenha = comValidacao((d: { nova: string; atual?: string }) => {
     if ((d?.nova ?? "").length < SENHA_MIN) throw new Error(`A senha precisa ter ao menos ${SENHA_MIN} caracteres.`);
     return d;
-  })
-  .handler(async ({ data }) => {
+  },
+  async ({ data }) => {
     const { membroAtual, alterarMembro } = await import("../server/membros");
     const { gerarHash, conferirSenha } = await import("../server/auth");
     const m = await membroAtual();
@@ -73,12 +76,11 @@ export const appDefinirSenha = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const appAtualizarPerfil = createServerFn({ method: "POST" })
-  .validator((d: { foto?: string | null; celular?: string; email?: string; nascimento?: string; prefs?: Partial<Preferencias>; favoritos?: { versos?: string[]; hinos?: number[] }; ultimaLeitura?: { versao: string; livro: string; capitulo: number } }) => {
+export const appAtualizarPerfil = comValidacao((d: { foto?: string | null; celular?: string; email?: string; nascimento?: string; prefs?: Partial<Preferencias>; favoritos?: { versos?: string[]; hinos?: number[] }; ultimaLeitura?: { versao: string; livro: string; capitulo: number } }) => {
     if (d.foto && (!/^data:image\/(jpeg|png|webp);base64,/.test(d.foto) || d.foto.length > 400_000)) throw new Error("Foto inválida ou grande demais.");
     return d;
-  })
-  .handler(async ({ data }) => {
+  },
+  async ({ data }) => {
     const { exigirMembro, alterarMembro, publico } = await import("../server/membros");
     const { formatarCelular } = await import("./membros");
     const eu = await exigirMembro();
@@ -96,7 +98,7 @@ export const appAtualizarPerfil = createServerFn({ method: "POST" })
   });
 
 /** Tudo que a tela inicial do membro precisa, de uma vez. */
-export const appInicio = createServerFn({ method: "GET" }).handler(async () => {
+export const appInicio = sem(async () => {
   const { exigirMembro, lerReunioes } = await import("../server/membros");
   const { listarVotacoes, votosDa } = await import("../server/votacao");
   const { indice, obter } = await import("../server/boletins");
@@ -127,7 +129,7 @@ export const appInicio = createServerFn({ method: "GET" }).handler(async () => {
   };
 });
 
-export const appHinos = createServerFn({ method: "GET" }).handler(async () => {
+export const appHinos = sem(async () => {
   const { exigirMembro } = await import("../server/membros");
   const { HINARIO, letraDe } = await import("./hinario");
   await exigirMembro();
@@ -136,7 +138,7 @@ export const appHinos = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 /** Dados do Pix da igreja e as contribuições do próprio membro. */
-export const appContribuir = createServerFn({ method: "GET" }).handler(async () => {
+export const appContribuir = sem(async () => {
   const { exigirMembro, lerContribuicoes } = await import("../server/membros");
   const { obterConteudoPublico } = await import("./api");
   const eu = await exigirMembro();
@@ -145,13 +147,12 @@ export const appContribuir = createServerFn({ method: "GET" }).handler(async () 
   return { pix: { chave: c.contribua.pixChave, tipo: c.contribua.pixTipo, favorecido: c.contribua.pixFavorecido }, minhas };
 });
 
-export const appInformarContribuicao = createServerFn({ method: "POST" })
-  .validator((d: { tipo: TipoContribuicao; valor: number; txid: string }) => {
+export const appInformarContribuicao = comValidacao((d: { tipo: TipoContribuicao; valor: number; txid: string }) => {
     if (!d?.tipo) throw new Error("Escolha o tipo.");
     if (!Number.isInteger(d.valor) || d.valor < 100 || d.valor > 100_000_000) throw new Error("Informe um valor válido.");
     return d;
-  })
-  .handler(async ({ data }) => {
+  },
+  async ({ data }) => {
     const { exigirMembro, lerContribuicoes, gravarContribuicoes, novoId } = await import("../server/membros");
     const eu = await exigirMembro();
     const l = await lerContribuicoes();
@@ -162,9 +163,8 @@ export const appInformarContribuicao = createServerFn({ method: "POST" })
   });
 
 /** Entrar numa reunião: registra a presença e devolve o endereço da sala. */
-export const appEntrarReuniao = createServerFn({ method: "POST" })
-  .validator((d: { id: string }) => d)
-  .handler(async ({ data }) => {
+export const appEntrarReuniao = comValidacao((d: { id: string }) => d,
+  async ({ data }) => {
     const { exigirMembro, lerReunioes, gravarReunioes } = await import("../server/membros");
     const { linkDaSala, salaAberta } = await import("./membros");
     const eu = await exigirMembro();
@@ -179,7 +179,7 @@ export const appEntrarReuniao = createServerFn({ method: "POST" })
     return { url: linkDaSala(r.sala, eu.nome) };
   });
 
-export const appBoletins = createServerFn({ method: "GET" }).handler(async () => {
+export const appBoletins = sem(async () => {
   const { exigirMembro } = await import("../server/membros");
   const { indice } = await import("../server/boletins");
   await exigirMembro();
@@ -187,7 +187,7 @@ export const appBoletins = createServerFn({ method: "GET" }).handler(async () =>
 });
 
 /** Votações e reuniões online do membro: abertas, próximas e o histórico recente. */
-export const appParticipar = createServerFn({ method: "GET" }).handler(async () => {
+export const appParticipar = sem(async () => {
   const { exigirMembro, lerReunioes } = await import("../server/membros");
   const { listarVotacoes, votosDa } = await import("../server/votacao");
   const { situacaoDa } = await import("./votacao");

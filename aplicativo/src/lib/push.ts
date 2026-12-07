@@ -32,3 +32,9 @@ export async function registrarAparelho() {
     // sem configuração de push (Firebase/APNs) o app segue normalmente
   }
 }
+
+// no app nativo as permissões são pedidas pelo sistema ao entrar
+export const estadoNotificacoes = (): "pedir" | "ativas" | "bloqueadas" | "instalar" | "sem" => "sem";
+export const pedirNotificacoes = async () => false;
+export const instalado = () => true;
+export const iPhone = () => false;

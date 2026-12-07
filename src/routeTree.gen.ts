@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SiteRouteImport } from './routes/_site'
-import { Route as AppRouteImport } from './routes/app'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteAoVivoRouteImport } from './routes/_site/ao-vivo'
 import { Route as SiteBoletinsRouteImport } from './routes/_site/boletins'
@@ -26,13 +25,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminEntrarRouteImport } from './routes/admin/entrar'
 import { Route as ApiMRouteImport } from './routes/api/m'
 import { Route as ApiRecepcaoRouteImport } from './routes/api/recepcao'
-import { Route as AppIndexRouteImport } from './routes/app/index'
-import { Route as AppBibliaRouteImport } from './routes/app/biblia'
-import { Route as AppCalendarioRouteImport } from './routes/app/calendario'
-import { Route as AppHinarioRouteImport } from './routes/app/hinario'
-import { Route as AppMaisRouteImport } from './routes/app/mais'
-import { Route as AppOfertarRouteImport } from './routes/app/ofertar'
-import { Route as AppParticiparRouteImport } from './routes/app/participar'
+import { Route as AppSplatRouteImport } from './routes/app.$'
 import { Route as FichaTokenRouteImport } from './routes/ficha.$token'
 import { Route as VotarTokenRouteImport } from './routes/votar.$token'
 import { Route as SiteBoletimIndexRouteImport } from './routes/_site/boletim.index'
@@ -48,23 +41,14 @@ import { Route as ApiFotoIdRouteImport } from './routes/api/foto.$id'
 import { Route as ApiHubRetornoRouteImport } from './routes/api/hub.retorno'
 import { Route as ApiHubSincronizarRouteImport } from './routes/api/hub.sincronizar'
 import { Route as ApiSecretariaRelatorioRouteImport } from './routes/api/secretaria.relatorio'
-import { Route as AppBoletimDataRouteImport } from './routes/app/boletim.$data'
-import { Route as AppEscalaIdRouteImport } from './routes/app/escala.$id'
-import { Route as AppMinisterioIdRouteImport } from './routes/app/ministerio.$id'
 import { Route as ImpressaoBoletimOgDataRouteImport } from './routes/impressao.boletim-og.$data'
 import { Route as ImpressaoBoletimIdRouteImport } from './routes/impressao.boletim.$id'
 import { Route as ImpressaoSecretariaTipoRouteImport } from './routes/impressao.secretaria.$tipo'
 import { Route as ApiBoletimIdOgRouteImport } from './routes/api/boletim.$id.og'
 import { Route as ApiBoletimIdPdfRouteImport } from './routes/api/boletim.$id.pdf'
-import { Route as AppEscalaEditarIdRouteImport } from './routes/app/escala.editar.$id'
 
 const SiteRoute = SiteRouteImport.update({
   id: '/_site',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AppRoute = AppRouteImport.update({
-  id: '/app',
-  path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SiteIndexRoute = SiteIndexRouteImport.update({
@@ -142,40 +126,10 @@ const ApiRecepcaoRoute = ApiRecepcaoRouteImport.update({
   path: '/api/recepcao',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppBibliaRoute = AppBibliaRouteImport.update({
-  id: '/biblia',
-  path: '/biblia',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppCalendarioRoute = AppCalendarioRouteImport.update({
-  id: '/calendario',
-  path: '/calendario',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppHinarioRoute = AppHinarioRouteImport.update({
-  id: '/hinario',
-  path: '/hinario',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppMaisRoute = AppMaisRouteImport.update({
-  id: '/mais',
-  path: '/mais',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppOfertarRoute = AppOfertarRouteImport.update({
-  id: '/ofertar',
-  path: '/ofertar',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppParticiparRoute = AppParticiparRouteImport.update({
-  id: '/participar',
-  path: '/participar',
-  getParentRoute: () => AppRoute,
+const AppSplatRoute = AppSplatRouteImport.update({
+  id: '/app/$',
+  path: '/app/$',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const FichaTokenRoute = FichaTokenRouteImport.update({
   id: '/ficha/$token',
@@ -252,21 +206,6 @@ const ApiSecretariaRelatorioRoute = ApiSecretariaRelatorioRouteImport.update({
   path: '/api/secretaria/relatorio',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppBoletimDataRoute = AppBoletimDataRouteImport.update({
-  id: '/boletim/$data',
-  path: '/boletim/$data',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppEscalaIdRoute = AppEscalaIdRouteImport.update({
-  id: '/escala/$id',
-  path: '/escala/$id',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppMinisterioIdRoute = AppMinisterioIdRouteImport.update({
-  id: '/ministerio/$id',
-  path: '/ministerio/$id',
-  getParentRoute: () => AppRoute,
-} as any)
 const ImpressaoBoletimOgDataRoute = ImpressaoBoletimOgDataRouteImport.update({
   id: '/impressao/boletim-og/$data',
   path: '/impressao/boletim-og/$data',
@@ -292,15 +231,9 @@ const ApiBoletimIdPdfRoute = ApiBoletimIdPdfRouteImport.update({
   path: '/api/boletim/$id/pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppEscalaEditarIdRoute = AppEscalaEditarIdRouteImport.update({
-  id: '/escala/editar/$id',
-  path: '/escala/editar/$id',
-  getParentRoute: () => AppRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
-  '/app': typeof AppRouteWithChildren
   '/ao-vivo': typeof SiteAoVivoRoute
   '/boletins': typeof SiteBoletinsRoute
   '/contato': typeof SiteContatoRoute
@@ -314,16 +247,10 @@ export interface FileRoutesByFullPath {
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
   '/api/recepcao': typeof ApiRecepcaoRoute
-  '/app/biblia': typeof AppBibliaRoute
-  '/app/calendario': typeof AppCalendarioRoute
-  '/app/hinario': typeof AppHinarioRoute
-  '/app/mais': typeof AppMaisRoute
-  '/app/ofertar': typeof AppOfertarRoute
-  '/app/participar': typeof AppParticiparRoute
+  '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
   '/votar/$token': typeof VotarTokenRoute
   '/admin/': typeof AdminIndexRoute
-  '/app/': typeof AppIndexRoute
   '/boletim/$data': typeof SiteBoletimDataRoute
   '/galeria/$album': typeof SiteGaleriaAlbumRoute
   '/hinario/$numero': typeof SiteHinarioNumeroRoute
@@ -334,9 +261,6 @@ export interface FileRoutesByFullPath {
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
-  '/app/boletim/$data': typeof AppBoletimDataRoute
-  '/app/escala/$id': typeof AppEscalaIdRoute
-  '/app/ministerio/$id': typeof AppMinisterioIdRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
@@ -345,7 +269,6 @@ export interface FileRoutesByFullPath {
   '/hinario/': typeof SiteHinarioIndexRoute
   '/api/boletim/$id/og': typeof ApiBoletimIdOgRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
-  '/app/escala/editar/$id': typeof AppEscalaEditarIdRoute
 }
 export interface FileRoutesByTo {
   '/ao-vivo': typeof SiteAoVivoRoute
@@ -361,17 +284,11 @@ export interface FileRoutesByTo {
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
   '/api/recepcao': typeof ApiRecepcaoRoute
-  '/app/biblia': typeof AppBibliaRoute
-  '/app/calendario': typeof AppCalendarioRoute
-  '/app/hinario': typeof AppHinarioRoute
-  '/app/mais': typeof AppMaisRoute
-  '/app/ofertar': typeof AppOfertarRoute
-  '/app/participar': typeof AppParticiparRoute
+  '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
   '/votar/$token': typeof VotarTokenRoute
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminIndexRoute
-  '/app': typeof AppIndexRoute
   '/boletim/$data': typeof SiteBoletimDataRoute
   '/galeria/$album': typeof SiteGaleriaAlbumRoute
   '/hinario/$numero': typeof SiteHinarioNumeroRoute
@@ -382,9 +299,6 @@ export interface FileRoutesByTo {
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
-  '/app/boletim/$data': typeof AppBoletimDataRoute
-  '/app/escala/$id': typeof AppEscalaIdRoute
-  '/app/ministerio/$id': typeof AppMinisterioIdRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
@@ -393,12 +307,10 @@ export interface FileRoutesByTo {
   '/hinario': typeof SiteHinarioIndexRoute
   '/api/boletim/$id/og': typeof ApiBoletimIdOgRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
-  '/app/escala/editar/$id': typeof AppEscalaEditarIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_site': typeof SiteRouteWithChildren
-  '/app': typeof AppRouteWithChildren
   '/_site/ao-vivo': typeof SiteAoVivoRoute
   '/_site/boletins': typeof SiteBoletinsRoute
   '/_site/contato': typeof SiteContatoRoute
@@ -412,17 +324,11 @@ export interface FileRoutesById {
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
   '/api/recepcao': typeof ApiRecepcaoRoute
-  '/app/biblia': typeof AppBibliaRoute
-  '/app/calendario': typeof AppCalendarioRoute
-  '/app/hinario': typeof AppHinarioRoute
-  '/app/mais': typeof AppMaisRoute
-  '/app/ofertar': typeof AppOfertarRoute
-  '/app/participar': typeof AppParticiparRoute
+  '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
   '/votar/$token': typeof VotarTokenRoute
   '/_site/': typeof SiteIndexRoute
   '/admin/': typeof AdminIndexRoute
-  '/app/': typeof AppIndexRoute
   '/_site/boletim/$data': typeof SiteBoletimDataRoute
   '/_site/galeria/$album': typeof SiteGaleriaAlbumRoute
   '/_site/hinario/$numero': typeof SiteHinarioNumeroRoute
@@ -433,9 +339,6 @@ export interface FileRoutesById {
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
-  '/app/boletim/$data': typeof AppBoletimDataRoute
-  '/app/escala/$id': typeof AppEscalaIdRoute
-  '/app/ministerio/$id': typeof AppMinisterioIdRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
@@ -444,13 +347,11 @@ export interface FileRoutesById {
   '/_site/hinario/': typeof SiteHinarioIndexRoute
   '/api/boletim/$id/og': typeof ApiBoletimIdOgRoute
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
-  '/app/escala/editar/$id': typeof AppEscalaEditarIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/app'
     | '/ao-vivo'
     | '/boletins'
     | '/contato'
@@ -464,16 +365,10 @@ export interface FileRouteTypes {
     | '/admin/entrar'
     | '/api/m'
     | '/api/recepcao'
-    | '/app/biblia'
-    | '/app/calendario'
-    | '/app/hinario'
-    | '/app/mais'
-    | '/app/ofertar'
-    | '/app/participar'
+    | '/app/$'
     | '/ficha/$token'
     | '/votar/$token'
     | '/admin/'
-    | '/app/'
     | '/boletim/$data'
     | '/galeria/$album'
     | '/hinario/$numero'
@@ -484,9 +379,6 @@ export interface FileRouteTypes {
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
     | '/api/secretaria/relatorio'
-    | '/app/boletim/$data'
-    | '/app/escala/$id'
-    | '/app/ministerio/$id'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
     | '/impressao/secretaria/$tipo'
@@ -495,7 +387,6 @@ export interface FileRouteTypes {
     | '/hinario/'
     | '/api/boletim/$id/og'
     | '/api/boletim/$id/pdf'
-    | '/app/escala/editar/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/ao-vivo'
@@ -511,17 +402,11 @@ export interface FileRouteTypes {
     | '/admin/entrar'
     | '/api/m'
     | '/api/recepcao'
-    | '/app/biblia'
-    | '/app/calendario'
-    | '/app/hinario'
-    | '/app/mais'
-    | '/app/ofertar'
-    | '/app/participar'
+    | '/app/$'
     | '/ficha/$token'
     | '/votar/$token'
     | '/'
     | '/admin'
-    | '/app'
     | '/boletim/$data'
     | '/galeria/$album'
     | '/hinario/$numero'
@@ -532,9 +417,6 @@ export interface FileRouteTypes {
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
     | '/api/secretaria/relatorio'
-    | '/app/boletim/$data'
-    | '/app/escala/$id'
-    | '/app/ministerio/$id'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
     | '/impressao/secretaria/$tipo'
@@ -543,11 +425,9 @@ export interface FileRouteTypes {
     | '/hinario'
     | '/api/boletim/$id/og'
     | '/api/boletim/$id/pdf'
-    | '/app/escala/editar/$id'
   id:
     | '__root__'
     | '/_site'
-    | '/app'
     | '/_site/ao-vivo'
     | '/_site/boletins'
     | '/_site/contato'
@@ -561,17 +441,11 @@ export interface FileRouteTypes {
     | '/admin/entrar'
     | '/api/m'
     | '/api/recepcao'
-    | '/app/biblia'
-    | '/app/calendario'
-    | '/app/hinario'
-    | '/app/mais'
-    | '/app/ofertar'
-    | '/app/participar'
+    | '/app/$'
     | '/ficha/$token'
     | '/votar/$token'
     | '/_site/'
     | '/admin/'
-    | '/app/'
     | '/_site/boletim/$data'
     | '/_site/galeria/$album'
     | '/_site/hinario/$numero'
@@ -582,9 +456,6 @@ export interface FileRouteTypes {
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
     | '/api/secretaria/relatorio'
-    | '/app/boletim/$data'
-    | '/app/escala/$id'
-    | '/app/ministerio/$id'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
     | '/impressao/secretaria/$tipo'
@@ -593,15 +464,14 @@ export interface FileRouteTypes {
     | '/_site/hinario/'
     | '/api/boletim/$id/og'
     | '/api/boletim/$id/pdf'
-    | '/app/escala/editar/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
-  AppRoute: typeof AppRouteWithChildren
   AdminEntrarRoute: typeof AdminEntrarRoute
   ApiMRoute: typeof ApiMRoute
   ApiRecepcaoRoute: typeof ApiRecepcaoRoute
+  AppSplatRoute: typeof AppSplatRoute
   FichaTokenRoute: typeof FichaTokenRoute
   VotarTokenRoute: typeof VotarTokenRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -625,13 +495,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof SiteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/app': {
-      id: '/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_site/': {
@@ -739,54 +602,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRecepcaoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/': {
-      id: '/app/'
-      path: '/'
-      fullPath: '/app/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/biblia': {
-      id: '/app/biblia'
-      path: '/biblia'
-      fullPath: '/app/biblia'
-      preLoaderRoute: typeof AppBibliaRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/calendario': {
-      id: '/app/calendario'
-      path: '/calendario'
-      fullPath: '/app/calendario'
-      preLoaderRoute: typeof AppCalendarioRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/hinario': {
-      id: '/app/hinario'
-      path: '/hinario'
-      fullPath: '/app/hinario'
-      preLoaderRoute: typeof AppHinarioRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/mais': {
-      id: '/app/mais'
-      path: '/mais'
-      fullPath: '/app/mais'
-      preLoaderRoute: typeof AppMaisRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/ofertar': {
-      id: '/app/ofertar'
-      path: '/ofertar'
-      fullPath: '/app/ofertar'
-      preLoaderRoute: typeof AppOfertarRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/participar': {
-      id: '/app/participar'
-      path: '/participar'
-      fullPath: '/app/participar'
-      preLoaderRoute: typeof AppParticiparRouteImport
-      parentRoute: typeof AppRoute
+    '/app/$': {
+      id: '/app/$'
+      path: '/app/$'
+      fullPath: '/app/$'
+      preLoaderRoute: typeof AppSplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/ficha/$token': {
       id: '/ficha/$token'
@@ -893,27 +714,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSecretariaRelatorioRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/app/boletim/$data': {
-      id: '/app/boletim/$data'
-      path: '/boletim/$data'
-      fullPath: '/app/boletim/$data'
-      preLoaderRoute: typeof AppBoletimDataRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/escala/$id': {
-      id: '/app/escala/$id'
-      path: '/escala/$id'
-      fullPath: '/app/escala/$id'
-      preLoaderRoute: typeof AppEscalaIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/app/ministerio/$id': {
-      id: '/app/ministerio/$id'
-      path: '/ministerio/$id'
-      fullPath: '/app/ministerio/$id'
-      preLoaderRoute: typeof AppMinisterioIdRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/impressao/boletim-og/$data': {
       id: '/impressao/boletim-og/$data'
       path: '/impressao/boletim-og/$data'
@@ -948,13 +748,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/boletim/$id/pdf'
       preLoaderRoute: typeof ApiBoletimIdPdfRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/app/escala/editar/$id': {
-      id: '/app/escala/editar/$id'
-      path: '/escala/editar/$id'
-      fullPath: '/app/escala/editar/$id'
-      preLoaderRoute: typeof AppEscalaEditarIdRouteImport
-      parentRoute: typeof AppRoute
     }
   }
 }
@@ -1003,42 +796,12 @@ const SiteRouteChildren: SiteRouteChildren = {
 
 const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 
-interface AppRouteChildren {
-  AppBibliaRoute: typeof AppBibliaRoute
-  AppCalendarioRoute: typeof AppCalendarioRoute
-  AppHinarioRoute: typeof AppHinarioRoute
-  AppMaisRoute: typeof AppMaisRoute
-  AppOfertarRoute: typeof AppOfertarRoute
-  AppParticiparRoute: typeof AppParticiparRoute
-  AppIndexRoute: typeof AppIndexRoute
-  AppBoletimDataRoute: typeof AppBoletimDataRoute
-  AppEscalaIdRoute: typeof AppEscalaIdRoute
-  AppMinisterioIdRoute: typeof AppMinisterioIdRoute
-  AppEscalaEditarIdRoute: typeof AppEscalaEditarIdRoute
-}
-
-const AppRouteChildren: AppRouteChildren = {
-  AppBibliaRoute: AppBibliaRoute,
-  AppCalendarioRoute: AppCalendarioRoute,
-  AppHinarioRoute: AppHinarioRoute,
-  AppMaisRoute: AppMaisRoute,
-  AppOfertarRoute: AppOfertarRoute,
-  AppParticiparRoute: AppParticiparRoute,
-  AppIndexRoute: AppIndexRoute,
-  AppBoletimDataRoute: AppBoletimDataRoute,
-  AppEscalaIdRoute: AppEscalaIdRoute,
-  AppMinisterioIdRoute: AppMinisterioIdRoute,
-  AppEscalaEditarIdRoute: AppEscalaEditarIdRoute,
-}
-
-const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
-  AppRoute: AppRouteWithChildren,
   AdminEntrarRoute: AdminEntrarRoute,
   ApiMRoute: ApiMRoute,
   ApiRecepcaoRoute: ApiRecepcaoRoute,
+  AppSplatRoute: AppSplatRoute,
   FichaTokenRoute: FichaTokenRoute,
   VotarTokenRoute: VotarTokenRoute,
   AdminIndexRoute: AdminIndexRoute,

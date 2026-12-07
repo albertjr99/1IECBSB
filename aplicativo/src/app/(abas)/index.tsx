@@ -3,6 +3,7 @@ import { router, useFocusEffect } from "expo-router";
 import { BookOpen, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Vote } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
+import { CartaoNotificacoes } from "@/componentes/AppWeb";
 import { Avatar, Cartao, Marcado, Sobre, T, Tela, Titulo } from "@/componentes/ui";
 import { chamar } from "@/lib/api";
 import { gravarCache, lerCache } from "@/lib/cache";
@@ -44,6 +45,8 @@ export default function TelaInicio() {
         </View>
         <Pressable onPress={() => router.push("/perfil")}><Avatar nome={membro.nome} foto={membro.foto} tam={48} /></Pressable>
       </View>
+
+      <CartaoNotificacoes />
 
       {aniversario ? (
         <Cartao filete style={{ padding: 18, flexDirection: "row", gap: 14, alignItems: "center" }}>
