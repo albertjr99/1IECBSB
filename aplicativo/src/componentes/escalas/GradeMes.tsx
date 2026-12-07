@@ -1,42 +1,47 @@
 /**
- * Grade do mês do líder (protótipo "Escalas IECB"): funções nas linhas, cultos
- * nas colunas. Toque numa vaga para escalar (ordenado por quem serviu há mais
- * tempo, com os bloqueados e o motivo), "Sugerir para vagas vazias" e "Publicar
- * mês". A linha de preparo leva repertório, dress code ou lição junto no convite.
+ * Grade do mês do líder, copiando o protótipo "Escalas IECB": funções nas
+ * linhas, cultos nas colunas, pílulas com a bolinha de estado. Toque numa vaga
+ * para escalar (ordenado por quem serviu há mais tempo, com os bloqueados e o
+ * motivo), "Sugerir para vagas vazias" e "Publicar mês". A linha de preparo leva
+ * repertório, dress code ou lição junto no convite.
  */
 import { ChevronLeft, ChevronRight, Plus, Send, Sparkles, Trash2, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
 import * as Haptics from "expo-haptics";
-import { Botao, Cartao, T } from "../ui";
-import { Folha, Rotulo } from "../Folha";
-import { FotoPessoa } from "../Pessoa";
-import { CampoTexto, horaBR } from "../MinhasEscalas";
-import { Pilula, type Estado } from "./Pecas";
+import { horaBR } from "../MinhasEscalas";
+import { Av, Btn, Cand, FolhaM, M, St, gc, sombra2, type Estado } from "./Pecas";
 import {
   candidatosVaga, ehEspecial, gradeVaga, mesDe, publicarMes, salvarPreparo, sugerirMes,
   type Candidato, type DadosMinisterio, type EscalaVista, type Musica, type TemaEscala, type VagaVista,
 } from "@/lib/escalas";
-import { AZUL, F, NOITE, VERMELHO, useTema } from "@/lib/tema";
+import { F } from "@/lib/tema";
 import { hojeBrasilia, nomeCurto, primeiroNome } from "@/lib/util";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const SEM = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-const COL = 138;
-const ROT = 108;
-const H_CAB = 74;
+const COL = 150;
+const ROT = 104;
+const H_CAB = 62;
 const H_PREP = 58;
-const H_LIN = 54;
+const H_LIN = 52;
+const ESP = 6;
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const pl = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
 const mesMais = (mes: string, n: number) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a!, m! - 1 + n, 1)).toISOString().slice(0, 7); };
 const estadoVaga = (v: VagaVista): Estado => (v.sugerida ? "sug" : v.troca ? "troca" : v.resposta === "confirmado" ? "ok" : v.resposta === "recusado" ? "nao" : "pend");
 const SUB: Record<Estado, string> = { ok: "confirmado", pend: "aguardando", sug: "sugerido", nao: "recusou", troca: "troca pedida", neutro: "" };
+const COR_SUB: Record<Estado, string> = { ok: M.ok, pend: M.pend, sug: M.sug, nao: M.nao, troca: M.sug, neutro: M.medio };
+
+function Campo(p: TextInputProps) {
+  return <TextInput placeholderTextColor={M.medio + "99"} {...p} style={[{ minHeight: p.multiline ? 88 : 44, paddingHorizontal: 12, paddingVertical: p.multiline ? 10 : 0, borderRadius: 12, borderWidth: 1.5, borderColor: M.linha, backgroundColor: M.branco, fontFamily: F.medio, fontSize: 14, color: M.grafite, textAlignVertical: p.multiline ? "top" : "center" }, p.style]} />;
+}
+const Rot = ({ children }: { children: string }) => <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.4, textTransform: "uppercase", color: M.medio }}>{children}</Text>;
 
 export function GradeMes({ d, recarregar }: { d: DadosMinisterio; recarregar: () => Promise<unknown> }) {
-  const { c } = useTema();
   const m = d.ministerio;
+  const cor = gc(m.nome);
   const [agora] = useState(() => Date.now() - 3 * 3600e3);
   const futuras = d.escalas.filter((e) => new Date(e.inicio).getTime() > agora);
   const [mes, setMes] = useState(() => (futuras[0] ? mesDe(futuras[0].inicio) : hojeBrasilia().slice(0, 7)));
@@ -54,7 +59,6 @@ export function GradeMes({ d, recarregar }: { d: DadosMinisterio; recarregar: ()
   const vazias = todas.filter((v) => !v.membroId).length;
   const sugeridas = k("sug");
   const rascunhos = cols.filter((e) => e.situacao === "rascunho" && e.vagas.some((v) => v.membroId)).length;
-  const temPreparo = true;
 
   const sugerir = async () => {
     setOcupado("sugerir");
@@ -80,124 +84,130 @@ export function GradeMes({ d, recarregar }: { d: DadosMinisterio; recarregar: ()
   ]);
 
   return (
-    <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda }}>
-        <Pressable hitSlop={6} onPress={() => setMes(mesMais(mes, -1))} style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={20} color={c.azul} /></Pressable>
-        <View style={{ flex: 1, alignItems: "center" }}>
-          <Text style={{ fontFamily: F.negrito, fontSize: 16, color: c.escuro ? c.texto : NOITE }}>{cap(MESES[Number(mes.slice(5)) - 1]!)} de {mes.slice(0, 4)}</Text>
-          <T s={11.5} cor={c.suave}>toque numa vaga para escalar ou trocar</T>
+    <View style={{ backgroundColor: M.branco, borderRadius: M.rXl, padding: 16, gap: 14, ...sombra2 }}>
+      {/* departamento (com a faixa na cor do ministério) e mês */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: M.nevoa, borderRadius: M.r, paddingVertical: 10, paddingRight: 12, paddingLeft: 14, overflow: "hidden" }}>
+        <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: cor.g }} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: F.negrito, fontSize: 10, letterSpacing: 1.3, textTransform: "uppercase", color: M.medio }}>Departamento</Text>
+          <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 15, color: M.noite }}>{m.nome}</Text>
         </View>
-        <Pressable hitSlop={6} onPress={() => setMes(mesMais(mes, 1))} style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}><ChevronRight size={20} color={c.azul} /></Pressable>
       </View>
-
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        <Pilula e="ok" texto={pl(k("ok"), "confirmado", "confirmados")} />
-        <Pilula e="pend" texto={`${k("pend") + k("troca")} aguardando`} />
-        {sugeridas ? <Pilula e="sug" texto={pl(sugeridas, "sugerido", "sugeridos")} /> : null}
-        {k("nao") ? <Pilula e="nao" texto={pl(k("nao"), "recusa", "recusas")} /> : null}
-        <Pilula e="neutro" texto={pl(vazias, "vaga vazia", "vagas vazias")} />
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <Pressable hitSlop={8} onPress={() => setMes(mesMais(mes, -1))} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: M.nevoa, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={18} color={M.azul} /></Pressable>
+        <View style={{ alignItems: "center" }}>
+          <Text style={{ fontFamily: F.negrito, fontSize: 17, letterSpacing: -0.2, color: M.noite }}>{cap(MESES[Number(mes.slice(5)) - 1]!)} {mes.slice(0, 4)}</Text>
+          <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>toque numa vaga para escalar ou trocar</Text>
+        </View>
+        <Pressable hitSlop={8} onPress={() => setMes(mesMais(mes, 1))} style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: M.nevoa, alignItems: "center", justifyContent: "center" }}><ChevronRight size={18} color={M.azul} /></Pressable>
       </View>
 
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Botao tipo="sec" style={{ flex: 1, paddingHorizontal: 8, height: 46 }} carregando={ocupado === "sugerir"} desativado={!!ocupado || !cols.length} icone={<Sparkles size={16} color={c.escuro ? c.texto : AZUL} />} onPress={sugerir}>Sugerir vagas</Botao>
-        <Botao style={{ flex: 1, paddingHorizontal: 8, height: 46 }} carregando={ocupado === "publicar"} desativado={!!ocupado || !cols.length} icone={<Send size={16} color="#fff" />} onPress={publicar}>Publicar mês</Botao>
+        <Btn style={{ flex: 1, paddingHorizontal: 10 }} carregando={ocupado === "sugerir"} desativado={!!ocupado || !cols.length} icone={<Sparkles size={15} color={M.azul} />} onPress={sugerir}>Sugerir vagas</Btn>
+        <Btn tipo="pri" style={{ flex: 1, paddingHorizontal: 10 }} carregando={ocupado === "publicar"} desativado={!!ocupado || !cols.length} icone={<Send size={15} color="#fff" />} onPress={publicar}>Publicar mês</Btn>
+      </View>
+
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        <St e="ok" texto={pl(k("ok"), "confirmado", "confirmados")} />
+        <St e="pend" texto={`${k("pend") + k("troca")} aguardando`} />
+        {sugeridas ? <St e="sug" texto={pl(sugeridas, "sugerido", "sugeridos")} /> : null}
+        {k("nao") ? <St e="nao" texto={pl(k("nao"), "recusa", "recusas")} /> : null}
+        <St e="neutro" texto={pl(vazias, "vaga vazia", "vagas vazias")} />
       </View>
 
       {!cols.length ? (
-        <Cartao style={{ padding: 18 }}><T s={14} cor={c.suave}>Nenhuma escala neste mês. Crie uma repetição (ex.: todo domingo às 19h) e as datas aparecem aqui como rascunho, prontas para preencher.</T></Cartao>
+        <View style={{ backgroundColor: M.nevoa, borderRadius: M.r, padding: 16 }}><Text style={{ fontFamily: F.regular, fontSize: 13.5, lineHeight: 19, color: M.medio }}>Nenhuma escala neste mês. Crie uma repetição (ex.: todo domingo às 19h) e as datas aparecem aqui como rascunho, prontas para preencher.</Text></View>
       ) : (
-        <Cartao style={{ padding: 0, flexDirection: "row", overflow: "hidden" }}>
+        <View style={{ flexDirection: "row", marginHorizontal: -4 }}>
           {/* coluna fixa com as funções */}
-          <View style={{ width: ROT, borderRightWidth: 1, borderRightColor: c.borda, backgroundColor: c.sup, zIndex: 1 }}>
-            <View style={{ height: H_CAB }} />
-            {temPreparo ? <View style={{ height: H_PREP, justifyContent: "center", paddingHorizontal: 10 }}><Text style={{ fontFamily: F.negrito, fontSize: 10, letterSpacing: 1.2, textTransform: "uppercase", color: c.suave }}>Preparo</Text></View> : null}
-            {linhas.map((l) => <View key={`${l.f.id}${l.k}`} style={{ height: H_LIN, justifyContent: "center", paddingHorizontal: 10, borderTopWidth: 1, borderTopColor: c.fundo }}><T s={12.5} f={F.negrito} linhas={2} cor={c.escuro ? c.texto : NOITE}>{l.rotulo}</T></View>)}
+          <View style={{ width: ROT, backgroundColor: M.branco, zIndex: 1 }}>
+            <View style={{ height: H_CAB + ESP }} />
+            <View style={{ height: H_PREP + ESP, justifyContent: "center", paddingHorizontal: 6 }}><Rot>Preparo</Rot></View>
+            {linhas.map((l) => <View key={`${l.f.id}${l.k}`} style={{ height: H_LIN + ESP, justifyContent: "center", paddingHorizontal: 6 }}><Text numberOfLines={2} style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.grafite }}>{l.rotulo}</Text></View>)}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ paddingRight: 6 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingRight: 4 }}>
             {cols.map((e) => {
               const b = new Date(new Date(e.inicio).getTime() - 3 * 3600e3);
               const esp = ehEspecial(e);
               return (
-                <View key={e.id} style={{ width: COL, paddingHorizontal: 4 }}>
-                  <View style={{ height: H_CAB, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 2 }}>
-                    <View style={{ width: 40, height: 46, backgroundColor: esp ? AZUL : c.realce, alignItems: "center", justifyContent: "center" }}>
-                      <Text style={{ fontFamily: F.extra, fontSize: 16, lineHeight: 18, color: esp ? "#fff" : c.azul }}>{b.getUTCDate()}</Text>
-                      <Text style={{ fontFamily: F.negrito, fontSize: 9, letterSpacing: 0.6, textTransform: "uppercase", color: esp ? "#D9E6EF" : c.suave }}>{SEM[b.getUTCDay()]}</Text>
+                <View key={e.id} style={{ width: COL, paddingHorizontal: ESP / 2 }}>
+                  <View style={{ height: H_CAB, marginBottom: ESP, flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <View style={{ width: 42, height: 46, borderRadius: 12, backgroundColor: esp ? M.azul : M.nevoa, alignItems: "center", justifyContent: "center" }}>
+                      <Text style={{ fontFamily: F.extra, fontSize: 17, lineHeight: 19, color: esp ? "#fff" : M.noite }}>{b.getUTCDate()}</Text>
+                      <Text style={{ fontFamily: F.negrito, fontSize: 9, letterSpacing: 0.6, textTransform: "uppercase", color: esp ? M.ceu : M.medio }}>{SEM[b.getUTCDay()]}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <T s={12} f={F.negrito} linhas={1}>{horaBR(e.inicio)}</T>
-                      <T s={11} cor={c.suave} linhas={2} style={{ lineHeight: 14 }}>{e.titulo}</T>
-                      {e.situacao === "rascunho" ? <T s={9.5} f={F.negrito} cor={c.azul} style={{ letterSpacing: 0.8, textTransform: "uppercase" }}>rascunho</T> : null}
+                      <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 12, color: M.grafite }}>{horaBR(e.inicio)}</Text>
+                      <Text numberOfLines={2} style={{ fontFamily: F.regular, fontSize: 11, lineHeight: 14, color: M.medio }}>{e.titulo}</Text>
+                      {e.situacao === "rascunho" ? <Text style={{ fontFamily: F.negrito, fontSize: 9.5, letterSpacing: 0.8, textTransform: "uppercase", color: M.sug }}>rascunho</Text> : null}
                     </View>
                   </View>
-                  {temPreparo ? (
-                    <View style={{ height: H_PREP, justifyContent: "center", paddingVertical: 4 }}>
-                      <CelulaPreparo e={e} repertorio={m.repertorio} onPress={() => setPrep(e)} />
-                    </View>
-                  ) : null}
+                  <View style={{ height: H_PREP, marginBottom: ESP, justifyContent: "center" }}>
+                    <CelulaPreparo e={e} repertorio={m.repertorio} onPress={() => setPrep(e)} />
+                  </View>
                   {linhas.map((l) => {
                     const v = e.vagas.filter((x) => x.funcaoId === l.f.id)[l.k];
-                    return <View key={`${l.f.id}${l.k}`} style={{ height: H_LIN, justifyContent: "center", borderTopWidth: 1, borderTopColor: c.fundo }}>{v ? <CelulaVaga v={v} onPress={() => setVaga({ e, v })} /> : <T s={12} cor={c.borda} centro>—</T>}</View>;
+                    return <View key={`${l.f.id}${l.k}`} style={{ height: H_LIN, marginBottom: ESP, justifyContent: "center" }}>{v ? <CelulaVaga v={v} onPress={() => setVaga({ e, v })} /> : <Text style={{ textAlign: "center", fontFamily: F.regular, fontSize: 12, color: M.linha }}>—</Text>}</View>;
                   })}
                 </View>
               );
             })}
           </ScrollView>
-        </Cartao>
+        </View>
       )}
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-        {([["ok", "Confirmado"], ["pend", "Aguardando resposta"], ["sug", "Sugerido, ainda não publicado"], ["nao", "Recusou"]] as const).map(([e, r]) => <Pilula key={e} e={e} texto={r} />)}
-        <T s={11.5} cor={c.suave}>Tracejado = vaga vazia · data em azul = culto especial</T>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, columnGap: 14 }}>
+        {([["ok", "Confirmado"], ["pend", "Aguardando"], ["sug", "Sugerido, não publicado"], ["nao", "Recusou"]] as const).map(([e, r]) => (
+          <View key={e} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: COR_SUB[e] }} /><Text style={{ fontFamily: F.semi, fontSize: 11.5, color: M.medio }}>{r}</Text></View>
+        ))}
+        <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>Tracejado = vaga vazia · data em azul = culto especial</Text>
       </View>
 
-      <FolhaVaga alvo={vaga} fechar={() => setVaga(null)} recarregar={recarregar} />
-      <FolhaPreparo e={prep} repertorio={m.repertorio} fechar={() => setPrep(null)} recarregar={recarregar} />
+      {vaga ? <Vaga key={`${vaga.e.id}${vaga.v.id}`} alvo={vaga} fechar={() => setVaga(null)} recarregar={recarregar} /> : null}
+      {prep ? <EditarPreparo key={prep.id} e={prep} repertorio={m.repertorio} fechar={() => setPrep(null)} recarregar={recarregar} /> : null}
     </View>
   );
 }
 
+/** Pílula da vaga (.pil): avatar com a bolinha de estado, nome e o estado colorido. */
 function CelulaVaga({ v, onPress }: { v: VagaVista; onPress: () => void }) {
-  const { c } = useTema();
   if (!v.membroId) return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 42, borderWidth: 1.5, borderStyle: "dashed", borderColor: pressed ? AZUL : c.borda, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 })}>
-      <Plus size={13} color={c.suave} /><T s={12} f={F.negrito} cor={c.suave}>Escalar</T>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 44, borderRadius: 999, borderWidth: 1.5, borderStyle: "dashed", borderColor: pressed ? M.azul : "#C9D6E0", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 })}>
+      <Plus size={13} color={M.medio} /><Text style={{ fontFamily: F.negrito, fontSize: 12, color: M.medio }}>Escalar</Text>
     </Pressable>
   );
   const e = estadoVaga(v);
-  const cor = e === "nao" ? VERMELHO : e === "ok" || e === "sug" || e === "troca" ? (c.escuro ? c.azul : AZUL) : c.suave;
+  const ponto = e === "ok" ? M.ok : e === "sug" || e === "troca" ? M.sug : e === "nao" ? M.nao : M.pend;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 42, flexDirection: "row", alignItems: "center", gap: 7, paddingLeft: 5, paddingRight: 6, backgroundColor: e === "sug" ? c.realce : c.escuro ? c.fundo : "#F3F6F9", borderLeftWidth: 3, borderLeftColor: e === "ok" ? AZUL : e === "nao" ? VERMELHO : e === "sug" ? "#8FB6D3" : c.borda, opacity: pressed ? 0.75 : 1 })}>
-      <FotoPessoa id={v.membroId} nome={v.nome ?? ""} foto={v.foto} tam={26} />
+    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 44, borderRadius: 999, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 6, paddingRight: 10, backgroundColor: e === "sug" ? M.sugBg : e === "nao" ? M.naoBg : M.nevoa, opacity: pressed ? 0.75 : 1 })}>
+      <View>
+        <Av nome={v.nome ?? ""} foto={v.foto} tam={32} />
+        <View style={{ position: "absolute", right: -1, bottom: -1, width: 11, height: 11, borderRadius: 6, backgroundColor: ponto, borderWidth: 2, borderColor: "#fff" }} />
+      </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 12, color: e === "nao" ? VERMELHO : c.texto, textDecorationLine: e === "nao" ? "line-through" : "none" }}>{nomeCurto(v.nome ?? "")}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 10, color: cor, fontStyle: e === "sug" ? "italic" : "normal" }}>{SUB[e]}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 12, color: e === "nao" ? M.nao : M.grafite, textDecorationLine: e === "nao" ? "line-through" : "none" }}>{primeiroNome(v.nome ?? "")}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 10.5, color: COR_SUB[e] }}>{SUB[e]}</Text>
       </View>
     </Pressable>
   );
 }
 
 function CelulaPreparo({ e, repertorio, onPress }: { e: EscalaVista; repertorio: boolean; onPress: () => void }) {
-  const { c } = useTema();
   const tem = repertorio ? e.musicas.length || e.traje : e.tema;
   if (!tem) return (
-    <Pressable onPress={onPress} style={{ height: 46, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.borda, alignItems: "center", justifyContent: "center" }}>
-      <T s={11.5} f={F.negrito} cor={c.suave}>+ {repertorio ? "Repertório" : "Lição / tema"}</T>
+    <Pressable onPress={onPress} style={{ height: 50, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#C9D6E0", alignItems: "center", justifyContent: "center" }}>
+      <Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: M.medio }}>+ {repertorio ? "Repertório" : "Lição / tema"}</Text>
     </Pressable>
   );
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 46, paddingHorizontal: 8, justifyContent: "center", backgroundColor: c.escuro ? c.fundo : "#F3F6F9", opacity: pressed ? 0.75 : 1 })}>
-      <T s={11.5} f={F.negrito} cor={c.azul} linhas={1}>{repertorio ? `${e.musicas.length} música${e.musicas.length === 1 ? "" : "s"}` : e.tema!.base || e.tema!.rotulo || "Tema"}</T>
-      <T s={10.5} cor={c.texto} linhas={1}>{repertorio ? e.traje || "Sem dress code" : e.tema!.titulo}</T>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 50, borderRadius: 12, paddingHorizontal: 10, justifyContent: "center", backgroundColor: M.nevoa, opacity: pressed ? 0.75 : 1 })}>
+      <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 11.5, color: M.azul }}>{repertorio ? `${e.musicas.length} música${e.musicas.length === 1 ? "" : "s"}` : e.tema!.base || e.tema!.rotulo || "Tema"}</Text>
+      <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 10.5, color: M.grafite }}>{repertorio ? e.traje || "Sem dress code" : e.tema!.titulo}</Text>
     </Pressable>
   );
 }
 
-function FolhaVaga(p: { alvo: { e: EscalaVista; v: VagaVista } | null; fechar: () => void; recarregar: () => Promise<unknown> }) {
-  return p.alvo ? <Vaga key={`${p.alvo.e.id}${p.alvo.v.id}`} {...p} alvo={p.alvo} /> : null;
-}
 function Vaga({ alvo, fechar, recarregar }: { alvo: { e: EscalaVista; v: VagaVista }; fechar: () => void; recarregar: () => Promise<unknown> }) {
-  const { c } = useTema();
   const [lista, setLista] = useState<Candidato[] | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -212,45 +222,35 @@ function Vaga({ alvo, fechar, recarregar }: { alvo: { e: EscalaVista; v: VagaVis
     catch (x) { Alert.alert("Escala", x instanceof Error ? x.message : "Erro"); } finally { setOcupado(null); }
   };
   return (
-    <Folha aberta titulo={v.funcao} aoFechar={fechar}>
-      <T s={13.5} cor={c.suave}>{SEM[b.getUTCDay()]}, {b.getUTCDate()} de {MESES[b.getUTCMonth()]} · {horaBR(e.inicio)} · {e.titulo}. Ordenado por quem serviu há mais tempo.</T>
+    <FolhaM titulo={v.funcao} sub={`${SEM[b.getUTCDay()]}, ${b.getUTCDate()} de ${MESES[b.getUTCMonth()]} · ${horaBR(e.inicio)} · ${e.titulo}. Ordenado por quem serviu há mais tempo.`} aoFechar={fechar}>
       {v.membroId ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, backgroundColor: c.realce }}>
-          <FotoPessoa id={v.membroId} nome={v.nome ?? ""} foto={v.foto} tam={34} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: M.r, backgroundColor: M.nevoa }}>
+          <Av nome={v.nome ?? ""} foto={v.foto} tam={34} />
           <View style={{ flex: 1 }}>
-            <T s={14} f={F.semi}>{nomeCurto(v.nome ?? "")}</T>
-            <T s={12} cor={c.suave}>{SUB[estadoVaga(v)]}{v.motivo ? ` · “${v.motivo}”` : ""}{v.troca ? ` · troca pedida a ${primeiroNome(v.troca.paraNome)}` : ""}</T>
+            <Text style={{ fontFamily: F.negrito, fontSize: 13.5, color: M.grafite }}>{nomeCurto(v.nome ?? "")}</Text>
+            <Text style={{ fontFamily: F.regular, fontSize: 12, color: M.medio }}>{SUB[estadoVaga(v)]}{v.motivo ? ` · “${v.motivo}”` : ""}{v.troca ? ` · troca pedida a ${primeiroNome(v.troca.paraNome)}` : ""}</Text>
           </View>
-          <Pressable hitSlop={8} onPress={() => escolher(null)} accessibilityLabel="Esvaziar a vaga" style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            {ocupado === "tirar" ? <ActivityIndicator color={c.azul} /> : <><Trash2 size={15} color={c.suave} /><T s={12} cor={c.suave}>Esvaziar</T></>}
+          <Pressable hitSlop={8} onPress={() => escolher(null)} accessibilityLabel="Esvaziar a vaga" style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: M.branco, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 }}>
+            {ocupado === "tirar" ? <ActivityIndicator color={M.azul} /> : <><Trash2 size={14} color={M.medio} /><Text style={{ fontFamily: F.negrito, fontSize: 12, color: M.medio }}>Esvaziar</Text></>}
           </Pressable>
         </View>
       ) : null}
-      <Rotulo>{v.membroId ? "Trocar por" : "Escalar"}</Rotulo>
-      {erro ? <T s={14} cor={VERMELHO}>{erro}</T> : !lista ? <ActivityIndicator color={c.azul} /> : !lista.length ? <T s={14} cor={c.suave}>Ninguém tem esta função. Ajuste em Equipe.</T> : (
+      <Rot>{v.membroId ? "Trocar por" : "Escalar"}</Rot>
+      {erro ? <Text style={{ fontFamily: F.semi, color: M.nao }}>{erro}</Text> : !lista ? <ActivityIndicator color={M.azul} /> : !lista.length ? <Text style={{ fontFamily: F.regular, color: M.medio }}>Ninguém tem esta função. Ajuste em Equipe.</Text> : (
         <View style={{ gap: 8 }}>
           {lista.filter((p) => p.membroId !== v.membroId).map((p) => (
-            <Pressable key={p.membroId} onPress={() => (p.ok ? escolher(p.membroId) : Alert.alert(nomeCurto(p.nome), p.motivo))}
-              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderWidth: 1.5, borderColor: pressed && p.ok ? AZUL : c.borda, backgroundColor: c.sup, opacity: p.ok ? 1 : 0.55 })}>
-              <FotoPessoa id={p.membroId} nome={p.nome} foto={p.foto} tam={34} />
-              <View style={{ flex: 1 }}><T s={14} f={F.semi} linhas={1}>{nomeCurto(p.nome)}</T><T s={11.5} cor={c.suave} linhas={2}>{p.motivo}</T></View>
-              {ocupado === p.membroId ? <ActivityIndicator color={c.azul} /> : <Pilula e={p.ok ? (p.melhor ? "ok" : "neutro") : "nao"} texto={p.ok ? (p.melhor ? "Melhor" : "Livre") : "Bloqueado"} />}
-            </Pressable>
+            <Cand key={p.membroId} nome={nomeCurto(p.nome)} foto={p.foto} motivo={p.motivo} ok={p.ok} melhor={p.melhor} carregando={ocupado === p.membroId} onPress={() => (p.ok ? escolher(p.membroId) : Alert.alert(nomeCurto(p.nome), p.motivo))} />
           ))}
         </View>
       )}
-      <T s={12} cor={c.suave}>A pessoa escolhida fica como sugestão. Ela só recebe o convite quando você publicar o mês.</T>
-    </Folha>
+      <Text style={{ fontFamily: F.regular, fontSize: 12, lineHeight: 17, color: M.medio }}>A pessoa escolhida fica como sugestão. Ela só recebe o convite quando você publicar o mês.</Text>
+    </FolhaM>
   );
 }
 
 type MusicaForm = { id?: string; titulo: string; tom: string; link: string; hino?: number; artista?: string };
 
-function FolhaPreparo(p: { e: EscalaVista | null; repertorio: boolean; fechar: () => void; recarregar: () => Promise<unknown> }) {
-  return p.e ? <EditarPreparo key={p.e.id} {...p} e={p.e} /> : null;
-}
 function EditarPreparo({ e, repertorio, fechar, recarregar }: { e: EscalaVista; repertorio: boolean; fechar: () => void; recarregar: () => Promise<unknown> }) {
-  const { c } = useTema();
   const [musicas, setMusicas] = useState<MusicaForm[]>(() => (e.musicas.length ? e.musicas.map((m) => ({ id: m.id, titulo: m.titulo, tom: m.tom ?? "", link: m.link ?? "", hino: m.hino, artista: m.artista })) : [{ titulo: "", tom: "", link: "" }]));
   const [traje, setTraje] = useState(e.traje ?? "");
   const [tema, setTema] = useState<TemaEscala>(() => e.tema ?? { rotulo: /ebd|escola|infantil|classe/i.test(e.titulo + e.ministerio) ? "Lição do dia" : "Neste culto", titulo: "" });
@@ -270,27 +270,26 @@ function EditarPreparo({ e, repertorio, fechar, recarregar }: { e: EscalaVista; 
     } catch (x) { Alert.alert("Preparo", x instanceof Error ? x.message : "Erro"); } finally { setOcupado(false); }
   };
   const campo = (rotulo: string, k: keyof TemaEscala, ph?: string, multi?: boolean) => (
-    <View style={{ gap: 6 }}><Rotulo>{rotulo}</Rotulo><CampoTexto value={(tema[k] as string) ?? ""} onChangeText={(t) => setTema({ ...tema, [k]: t })} placeholder={ph} multiline={multi} /></View>
+    <View style={{ gap: 6 }}><Rot>{rotulo}</Rot><Campo value={(tema[k] as string) ?? ""} onChangeText={(t) => setTema({ ...tema, [k]: t })} placeholder={ph} multiline={multi} /></View>
   );
   return (
-    <Folha aberta titulo={repertorio ? "Repertório e dress code" : "O que vai junto no convite"} aoFechar={fechar}>
-      <T s={13.5} cor={c.suave}>{SEM[b.getUTCDay()]}, {b.getUTCDate()} de {MESES[b.getUTCMonth()]} · {horaBR(e.inicio)} · vai junto no convite de quem está escalado.</T>
+    <FolhaM titulo={repertorio ? "Repertório e dress code" : "O que vai junto no convite"} sub={`${SEM[b.getUTCDay()]}, ${b.getUTCDate()} de ${MESES[b.getUTCMonth()]} · ${horaBR(e.inicio)} · vai junto no convite de quem está escalado.`} aoFechar={fechar}>
       {repertorio ? (
         <>
-          <Rotulo>Músicas</Rotulo>
+          <Rot>Músicas</Rot>
           {musicas.map((m, i) => (
-            <View key={i} style={{ gap: 6, padding: 10, backgroundColor: c.escuro ? c.fundo : "#F3F6F9" }}>
+            <View key={i} style={{ gap: 6, padding: 10, borderRadius: M.r, backgroundColor: M.nevoa }}>
               <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
-                <CampoTexto value={m.titulo} onChangeText={(t) => setMusicas(musicas.map((x, k) => (k === i ? { ...x, titulo: t } : x)))} placeholder={`Música ${i + 1}`} style={{ flex: 1, height: 44 }} />
-                <CampoTexto value={m.tom} onChangeText={(t) => setMusicas(musicas.map((x, k) => (k === i ? { ...x, tom: t.slice(0, 5) } : x)))} placeholder="Tom" autoCapitalize="characters" style={{ width: 64, height: 44 }} />
-                <Pressable hitSlop={8} onPress={() => setMusicas(musicas.filter((_, k) => k !== i))} accessibilityLabel="Tirar música"><X size={18} color={c.suave} /></Pressable>
+                <Campo value={m.titulo} onChangeText={(t) => setMusicas(musicas.map((x, k) => (k === i ? { ...x, titulo: t } : x)))} placeholder={`Música ${i + 1}`} style={{ flex: 1 }} />
+                <Campo value={m.tom} onChangeText={(t) => setMusicas(musicas.map((x, k) => (k === i ? { ...x, tom: t.slice(0, 5) } : x)))} placeholder="Tom" autoCapitalize="characters" style={{ width: 62 }} />
+                <Pressable hitSlop={8} onPress={() => setMusicas(musicas.filter((_, k) => k !== i))} accessibilityLabel="Tirar música"><X size={18} color={M.medio} /></Pressable>
               </View>
-              <CampoTexto value={m.link} onChangeText={(t) => setMusicas(musicas.map((x, k) => (k === i ? { ...x, link: t } : x)))} placeholder="Link do YouTube (opcional)" autoCapitalize="none" keyboardType="url" style={{ height: 42, fontSize: 14 }} />
+              <Campo value={m.link} onChangeText={(t) => setMusicas(musicas.map((x, k) => (k === i ? { ...x, link: t } : x)))} placeholder="Link do YouTube (opcional)" autoCapitalize="none" keyboardType="url" />
             </View>
           ))}
-          <Pressable onPress={() => setMusicas([...musicas, { titulo: "", tom: "", link: "" }])} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Plus size={16} color={c.azul} /><T s={12} f={F.negrito} cor={c.azul} style={{ letterSpacing: 1, textTransform: "uppercase" }}>Música</T></Pressable>
-          <T s={11.5} cor={c.suave}>Sem link, o app abre a busca da música no YouTube.</T>
-          <View style={{ gap: 6 }}><Rotulo>Dress code</Rotulo><CampoTexto value={traje} onChangeText={setTraje} placeholder="Ex.: camisa branca, calça ou saia escura" /></View>
+          <Btn pequeno style={{ alignSelf: "flex-start" }} icone={<Plus size={15} color={M.azul} />} onPress={() => setMusicas([...musicas, { titulo: "", tom: "", link: "" }])}>Música</Btn>
+          <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>Sem link, o app abre a busca da música no YouTube.</Text>
+          <View style={{ gap: 6 }}><Rot>Dress code</Rot><Campo value={traje} onChangeText={setTraje} placeholder="Ex.: camisa branca, calça ou saia escura" /></View>
         </>
       ) : (
         <>
@@ -302,7 +301,8 @@ function EditarPreparo({ e, repertorio, fechar, recarregar }: { e: EscalaVista; 
           {campo("PDF, esboço ou slides (link)", "link", "https://…")}
         </>
       )}
-      <Botao carregando={ocupado} onPress={salvar}>Salvar</Botao>
-    </Folha>
+      <Btn tipo="pri" carregando={ocupado} onPress={salvar}>Salvar</Btn>
+    </FolhaM>
   );
 }
+

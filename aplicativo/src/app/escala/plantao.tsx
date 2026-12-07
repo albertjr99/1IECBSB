@@ -1,22 +1,20 @@
 /**
- * Plantão do culto (protótipo "Escalas IECB"): todos os ministérios do dia,
- * quem já confirmou, as pendências com um toque para avisar os líderes e a
- * escala como sai no boletim.
+ * Plantão do culto, copiando o protótipo "Escalas IECB": cartão em degradê com
+ * o anel de confirmados, as pendências com um toque para avisar os líderes,
+ * os ministérios do dia (faixa na cor de cada um) e a escala como sai no boletim.
  */
 import { router, useFocusEffect } from "expo-router";
-import { AlertTriangle, ChevronRight } from "lucide-react-native";
+import { AlertTriangle, Check, ChevronRight, Clock, X } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import * as Haptics from "expo-haptics";
-import { Aviso, Botao, Cartao, Carregando, T, Tela } from "@/componentes/ui";
-import { FotoPessoa } from "@/componentes/Pessoa";
-import { StatusIcone } from "@/componentes/EscalaUI";
+import { Aviso, Carregando, Tela } from "@/componentes/ui";
 import { IconeMinisterio } from "@/componentes/IconeMinisterio";
 import { horaBR } from "@/componentes/MinhasEscalas";
-import { Ondas } from "@/componentes/escalas/Pecas";
+import { Av, Btn, DEG_HOJE, Degrade, M, Ondas, gc, sombra1, sombra2 } from "@/componentes/escalas/Pecas";
 import { avisarLideresPlantao, carregarPlantao, type Plantao } from "@/lib/escalas";
-import { AZUL, F, NOITE, VERMELHO, useTema } from "@/lib/tema";
+import { F } from "@/lib/tema";
 import { dataComDia, nomeCurto, primeiroNome } from "@/lib/util";
 
 function Anel({ ok, total }: { ok: number; total: number }) {
@@ -24,16 +22,21 @@ function Anel({ ok, total }: { ok: number; total: number }) {
   return (
     <View style={{ width: 92, height: 92, alignItems: "center", justifyContent: "center" }}>
       <Svg width={92} height={92} style={{ position: "absolute", transform: [{ rotate: "-90deg" }] }}>
-        <Circle cx={46} cy={46} r={r} stroke="#FFFFFF24" strokeWidth={9} fill="none" />
-        <Circle cx={46} cy={46} r={r} stroke="#FFFFFF" strokeWidth={9} fill="none" strokeDasharray={`${l * p} ${l}`} />
+        <Circle cx={46} cy={46} r={r} stroke="rgba(255,255,255,0.14)" strokeWidth={9} fill="none" />
+        <Circle cx={46} cy={46} r={r} stroke="#7FD3A6" strokeWidth={9} strokeLinecap="round" fill="none" strokeDasharray={`${l * p} ${l}`} />
       </Svg>
-      <Text style={{ fontFamily: F.extra, fontSize: 22, color: "#fff" }}>{ok}</Text>
+      <Text style={{ fontFamily: F.extra, fontSize: 24, color: "#fff" }}>{ok}</Text>
+      <Text style={{ fontFamily: F.semi, fontSize: 10, color: M.ceu, marginTop: -2 }}>de {total}</Text>
     </View>
   );
 }
 
+function Estado({ r }: { r?: string }) {
+  const [bg, cor, I] = r === "confirmado" ? [M.okBg, M.ok, Check] : r === "recusado" ? [M.naoBg, M.nao, X] : [M.pendBg, M.pend, Clock];
+  return <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><I size={14} color={cor} strokeWidth={2.6} /></View>;
+}
+
 export default function TelaPlantao() {
-  const { c } = useTema();
   const [d, setD] = useState<Plantao | null>(null);
   const [erro, setErro] = useState("");
   const [avisando, setAvisando] = useState(false);
@@ -54,84 +57,87 @@ export default function TelaPlantao() {
       Alert.alert("Líderes avisados", r.lideres ? `${r.lideres} líder${r.lideres > 1 ? "es" : ""} receberam o aviso no celular.` : "Os ministérios com pendência não têm outro líder para avisar.");
     } catch (x) { Alert.alert("Plantão", x instanceof Error ? x.message : "Erro"); } finally { setAvisando(false); }
   };
-  // o que sai no boletim: a primeira pessoa confirmada de cada função
-  const boletim = d.grupos.flatMap((g) => g.pessoas.filter((p) => p.membroId && p.resposta !== "recusado").map((p) => [p.funcao, nomeCurto(p.nome ?? ""), g.ministerio] as const));
+  // o que sai no boletim: quem está escalado (menos quem recusou)
+  const boletim = d.grupos.flatMap((g) => g.pessoas.filter((p) => p.membroId && p.resposta !== "recusado").map((p) => [p.funcao, nomeCurto(p.nome ?? ""), g.ministerio, p.resposta !== "confirmado"] as const));
 
   return (
     <Tela voltar titulo="Plantão" atualizar={carregar}>
-      <View style={{ backgroundColor: NOITE, padding: 20, overflow: "hidden", flexDirection: "row", alignItems: "center", gap: 16 }}>
+      <View style={{ borderRadius: M.rXl, padding: 22, overflow: "hidden", flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: M.noite, ...sombra2 }}>
+        <Degrade cores={DEG_HOJE} angulo={140} raio={M.rXl} />
         <Ondas />
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.8, textTransform: "uppercase", color: "#D9E6EF" }}>{d.ehHoje ? "Hoje · oficial de plantão" : "Próximo culto · plantão"}</Text>
-          <Text style={{ fontFamily: F.negrito, fontSize: 21, lineHeight: 25, letterSpacing: -0.3, color: "#fff" }}>{dataComDia(d.dia)}{culto ? ` · ${horaBR(culto.inicio)}` : ""}</Text>
-          <T s={13} cor="#D9E6EF" linhas={2}>{[...new Set(d.cultos.map((x) => x.titulo))].join(" · ") || "Nenhuma escala publicada"}</T>
+          <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.8, textTransform: "uppercase", color: M.ceu }}>{d.ehHoje ? "Hoje · oficial de plantão" : "Próximo culto · plantão"}</Text>
+          <Text style={{ fontFamily: F.negrito, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: "#fff" }}>{dataComDia(d.dia)}{culto ? ` · ${horaBR(culto.inicio)}` : ""}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: F.regular, fontSize: 13, color: M.ceu }}>{[...new Set(d.cultos.map((x) => x.titulo))].join(" · ") || "Nenhuma escala publicada"}</Text>
         </View>
-        <View style={{ alignItems: "center", gap: 4 }}>
-          <Anel ok={d.confirmados} total={d.total} />
-          <T s={11.5} cor="#D9E6EF">de {d.total} confirmados</T>
-        </View>
+        <Anel ok={d.confirmados} total={d.total} />
       </View>
 
       {pend.length ? (
-        <Cartao style={{ padding: 16, gap: 12, borderLeftWidth: 3, borderLeftColor: VERMELHO }}>
+        <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, gap: 12, ...sombra1 }}>
           <View style={{ flexDirection: "row", gap: 12 }}>
-            <View style={{ width: 40, height: 40, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><AlertTriangle size={19} color={VERMELHO} /></View>
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.pendBg, alignItems: "center", justifyContent: "center" }}><AlertTriangle size={19} color={M.pend} /></View>
             <View style={{ flex: 1 }}>
-              <T s={14.5} f={F.negrito}>{pend.length} pendência{pend.length > 1 ? "s" : ""} {d.ehHoje ? "para hoje" : "neste culto"}</T>
-              <T s={12.5} cor={c.suave}>{pend.slice(0, 6).map((p) => `${p.funcao}: ${p.membroId ? `${primeiroNome(p.nome ?? "")} ${p.resposta === "recusado" ? "recusou" : "ainda não respondeu"}` : "vaga vazia"}`).join(" · ")}{pend.length > 6 ? ` · e mais ${pend.length - 6}` : ""}</T>
+              <Text style={{ fontFamily: F.negrito, fontSize: 14.5, color: M.grafite }}>{pend.length} pendência{pend.length > 1 ? "s" : ""} {d.ehHoje ? "para hoje" : "neste culto"}</Text>
+              <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 18, color: M.medio }}>{pend.slice(0, 6).map((p) => `${p.funcao}: ${p.membroId ? `${primeiroNome(p.nome ?? "")} ${p.resposta === "recusado" ? "recusou" : "ainda não respondeu"}` : "vaga vazia"}`).join(" · ")}{pend.length > 6 ? ` · e mais ${pend.length - 6}` : ""}</Text>
             </View>
           </View>
-          <Botao tipo={avisadoHaPouco ? "sec" : "pri"} desativado={!!avisadoHaPouco} carregando={avisando} onPress={avisar}>{avisadoHaPouco ? "Líderes avisados" : "Avisar os líderes"}</Botao>
-        </Cartao>
+          <Btn tipo={avisadoHaPouco ? "pad" : "pri"} desativado={!!avisadoHaPouco} carregando={avisando} onPress={avisar}>{avisadoHaPouco ? "Líderes avisados" : "Avisar os líderes"}</Btn>
+        </View>
       ) : d.total ? (
-        <Cartao style={{ padding: 16, borderLeftWidth: 3, borderLeftColor: AZUL }}><T s={14.5} f={F.semi}>Todos confirmaram. Bom culto!</T></Cartao>
+        <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, flexDirection: "row", alignItems: "center", gap: 12, ...sombra1 }}>
+          <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.okBg, alignItems: "center", justifyContent: "center" }}><Check size={19} color={M.ok} /></View>
+          <Text style={{ fontFamily: F.negrito, fontSize: 14.5, color: M.grafite }}>Todos confirmaram. Bom culto!</Text>
+        </View>
       ) : null}
 
       {d.grupos.map((g) => {
         const ok = g.pessoas.filter((p) => p.membroId && p.resposta === "confirmado").length;
         const cheio = ok === g.pessoas.length;
+        const cor = gc(g.ministerio);
         return (
-          <Cartao key={g.escalaId} style={{ padding: 0, borderTopWidth: 3, borderTopColor: cheio ? AZUL : c.borda }}>
-            <Pressable onPress={() => router.push(`/escala/${g.escalaId}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 }}>
-              <IconeMinisterio chave={g.icone} size={17} color={c.azul} />
+          <View key={g.escalaId} style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
+            <View style={{ height: 4, backgroundColor: cor.g }} />
+            <Pressable onPress={() => router.push(`/escala/${g.escalaId}`)} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
+              <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: cor.bg, alignItems: "center", justifyContent: "center" }}><IconeMinisterio chave={g.icone} size={16} color={cor.g} /></View>
               <View style={{ flex: 1 }}>
-                <T s={14.5} f={F.negrito} linhas={1}>{g.ministerio}</T>
-                <T s={11.5} cor={c.suave} linhas={1}>{g.titulo} · {horaBR(g.inicio)}</T>
+                <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 14.5, color: M.grafite }}>{g.ministerio}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>{g.titulo} · {horaBR(g.inicio)}</Text>
               </View>
-              <View style={{ paddingHorizontal: 8, height: 24, justifyContent: "center", backgroundColor: cheio ? AZUL : c.realce }}><Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: cheio ? "#fff" : c.azul }}>{ok}/{g.pessoas.length}</Text></View>
-              <ChevronRight size={16} color={c.suave} />
+              <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: cheio ? M.okBg : M.nevoa }}><Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: cheio ? M.ok : M.medio }}>{ok}/{g.pessoas.length}</Text></View>
+              <ChevronRight size={16} color={M.medio} />
             </Pressable>
             {g.pessoas.map((p) => (
-              <View key={p.vagaId} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.fundo }}>
-                {p.membroId ? <FotoPessoa id={p.membroId} nome={p.nome ?? ""} foto={p.foto} tam={32} /> : <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.borda }} />}
+              <View key={p.vagaId} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1, borderTopColor: M.linha }}>
+                {p.membroId ? <Av nome={p.nome ?? ""} foto={p.foto} tam={32} /> : <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#C9D6E0" }} />}
                 <View style={{ flex: 1 }}>
-                  <T s={13.5} f={F.semi} cor={p.membroId ? c.texto : c.suave} linhas={1}>{p.membroId ? nomeCurto(p.nome ?? "") : "Vaga vazia"}</T>
-                  <T s={11.5} cor={c.suave} linhas={1}>{p.funcao}</T>
+                  <Text numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 13.5, color: p.membroId ? M.grafite : M.medio }}>{p.membroId ? nomeCurto(p.nome ?? "") : "Vaga vazia"}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>{p.funcao}</Text>
                 </View>
-                {p.membroId ? <StatusIcone r={p.resposta} tam={22} /> : null}
+                {p.membroId ? <Estado r={p.resposta} /> : null}
               </View>
             ))}
-          </Cartao>
+          </View>
         );
       })}
 
       {boletim.length ? (
-        <View style={{ gap: 8 }}>
-          <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.5, textTransform: "uppercase" }}>Como sai no boletim</T>
-          <View style={{ backgroundColor: "#FFFFFF", padding: 14, gap: 6, borderWidth: 1, borderColor: c.borda }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", borderBottomWidth: 1.5, borderBottomColor: AZUL, paddingBottom: 6 }}>
-              <Text style={{ fontFamily: F.negrito, fontSize: 10, color: AZUL }}>Boletim Dominical</Text>
-              <Text style={{ fontFamily: F.medio, fontSize: 10, color: "#4E7189" }}>{dataComDia(d.dia)}</Text>
+        <View style={{ gap: 10 }}>
+          <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.noite, marginHorizontal: 4 }}>Como sai no boletim</Text>
+          <View style={{ backgroundColor: "#FFFFFF", borderRadius: 6, padding: 16, gap: 6, transform: [{ rotate: "-0.6deg" }], ...sombra2 }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", borderBottomWidth: 2, borderBottomColor: M.azul, paddingBottom: 6, marginBottom: 4 }}>
+              <Text style={{ fontFamily: F.negrito, fontSize: 10.5, color: M.azul }}>Boletim Dominical</Text>
+              <Text style={{ fontFamily: F.medio, fontSize: 10, color: M.medio }}>{dataComDia(d.dia)}</Text>
             </View>
-            <View style={{ backgroundColor: AZUL, paddingHorizontal: 7, paddingVertical: 4, alignSelf: "flex-start" }}><Text style={{ fontFamily: F.negrito, fontSize: 9, letterSpacing: 1.4, textTransform: "uppercase", color: "#fff" }}>Escala de serviços e dons</Text></View>
-            {boletim.map(([f, n, mi], i) => (
-              <View key={i} style={{ flexDirection: "row", gap: 10, paddingVertical: 3, paddingHorizontal: 6, backgroundColor: i % 2 ? "#F3F6F9" : "transparent" }}>
-                <Text style={{ flex: 1, fontFamily: F.semi, fontSize: 11.5, color: AZUL }} numberOfLines={1}>{f} <Text style={{ fontFamily: F.regular, color: "#4E7189" }}>({mi})</Text></Text>
-                <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: "#1D2B36" }} numberOfLines={1}>{n}</Text>
+            <View style={{ backgroundColor: M.azul, paddingHorizontal: 8, paddingVertical: 4, alignSelf: "flex-start" }}><Text style={{ fontFamily: F.negrito, fontSize: 9, letterSpacing: 1.4, textTransform: "uppercase", color: "#fff" }}>Escala de serviços e dons</Text></View>
+            {boletim.map(([f, n, mi, falta], i) => (
+              <View key={i} style={{ flexDirection: "row", gap: 10, paddingVertical: 3, paddingHorizontal: 6, backgroundColor: falta ? "#FFF7D6" : i % 2 ? M.nevoa : "transparent" }}>
+                <Text style={{ flex: 1, fontFamily: F.semi, fontSize: 11.5, color: M.azul }} numberOfLines={1}>{f} <Text style={{ fontFamily: F.regular, color: M.medio }}>({mi})</Text></Text>
+                <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.grafite }} numberOfLines={1}>{n}</Text>
               </View>
             ))}
           </View>
-          <T s={12} cor={c.suave}>A secretaria monta a página de escalas do boletim com estes nomes.</T>
+          <Text style={{ fontFamily: F.regular, fontSize: 12, lineHeight: 17, color: M.medio, marginHorizontal: 4 }}>Em amarelo, quem ainda não confirmou. A secretaria monta a página de escalas do boletim com estes nomes.</Text>
         </View>
       ) : null}
     </Tela>

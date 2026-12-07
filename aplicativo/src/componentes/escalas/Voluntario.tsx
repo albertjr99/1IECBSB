@@ -1,84 +1,108 @@
 /**
- * Escalas de quem serve, no desenho do protótipo "Escalas IECB":
- * a próxima escala em destaque (com repertório, dress code, lição e equipe),
- * a lista do mês, "Não posso" (calendário + preferências) e Avisos (com trocas).
+ * Escalas de quem serve, copiando o protótipo "Escalas IECB": cabeçalho em
+ * degradê, abas flutuantes (Escalas · Não posso · Avisos), a próxima escala no
+ * cartão azul com o preparo, a lista do mês com a cor de cada ministério,
+ * o calendário de indisponibilidade e os avisos (com as trocas).
  */
 import { router } from "expo-router";
-import { ArrowLeftRight, Bell, CalendarCheck, CalendarDays, ChevronLeft, ChevronRight, ChevronDown, CircleSlash, ShieldCheck, Trash2, Users } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Switch, Text, View } from "react-native";
+import { ArrowLeftRight, Bell, CalendarDays, ChevronLeft, ChevronRight, CircleSlash, ShieldCheck, Trash2, Users } from "lucide-react-native";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ActivityIndicator, Alert, Pressable, Switch, Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import { Botao, Cartao, T, Vazio } from "../ui";
-import { Folha, Rotulo } from "../Folha";
-import { FotoPessoa, Rostos } from "../Pessoa";
 import { IconeMinisterio } from "../IconeMinisterio";
-import { DataBloco } from "../EscalaUI";
-import { CampoTexto, falta, horaBR } from "../MinhasEscalas";
-import { Equipe, Ondas, Pilula, Preparo, Repertorio, TagMinisterio, Tema, Traje, type Estado } from "./Pecas";
+import { falta, horaBR } from "../MinhasEscalas";
+import { Av, Btn, Cand, Chips, Combinado, DataM, DEG_CAB, DEG_PROX, Degrade, FolhaM, GTag, M, Membros, Ondas, Pilha, Prep, Repertorio, St, Tema, Traje, gc, sombra1, sombra2, type Estado } from "./Pecas";
 import {
   cancelarTroca, pedirTroca, removerAusencia, responderEscala, responderTroca, salvarDias, salvarPrefs, trocaCandidatos,
   type Candidato, type EscalaVista, type InicioEscalas, type VagaVista,
 } from "@/lib/escalas";
 import { useMembro } from "@/lib/sessao";
-import { AZUL, F, NOITE, VERMELHO, useTema } from "@/lib/tema";
+import { F } from "@/lib/tema";
 import { dataBR, hojeBrasilia, nomeCurto, primeiroNome } from "@/lib/util";
 
 type Aba = "escalas" | "indisp" | "avisos";
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const SEM = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MOTIVOS = ["Viagem", "Saúde", "Trabalho", "Família", "Outro"];
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const estadoDa = (v: VagaVista): Estado => (v.troca ? "troca" : v.resposta === "confirmado" ? "ok" : v.resposta === "recusado" ? "nao" : "pend");
-const rotuloEstado = (e: Estado) => ({ ok: "Confirmado", pend: "Aguardando você", nao: "Você recusou", troca: "Troca pendente", sug: "", neutro: "" })[e];
+const ROT_ESTADO: Record<Estado, string> = { ok: "Confirmado", pend: "Aguardando você", nao: "Você recusou", troca: "Troca pendente", sug: "", neutro: "" };
 
 export function EscalasVoluntario({ d, recarregar }: { d: InicioEscalas; recarregar: () => Promise<void> | void }) {
-  const { c } = useTema();
   const { membro } = useMembro();
   const [aba, setAba] = useState<Aba>("escalas");
-  const pendentesMinhas = d.proximas.reduce((n, e) => n + e.vagas.filter((v) => e.minhas.includes(v.id) && v.resposta === "pendente").length, 0);
-
-  if (!d.ministerios.length) {
-    return <Vazio icone={<Users size={26} color={c.azul} />} titulo="Você ainda não está em nenhum ministério" texto="Quando a liderança incluir você (Louvor, Recepção, Multimídia…), as suas escalas aparecem aqui para confirmar." />;
-  }
-
+  const pendentes = d.proximas.reduce((n, e) => n + e.vagas.filter((v) => e.minhas.includes(v.id) && v.resposta === "pendente").length, 0);
   const titulos = { escalas: ["Minhas escalas", `Olá, ${primeiroNome(membro.nome)}`], indisp: ["Disponibilidade", "Quando você pode?"], avisos: ["Avisos", "Novidades"] } as const;
+  const ABAS: [Aba, string, typeof CalendarDays, number][] = [["escalas", "Escalas", CalendarDays, pendentes], ["indisp", "Não posso", CircleSlash, 0], ["avisos", "Avisos", Bell, d.pedidosTroca?.length ?? 0]];
+  const [larg, setLarg] = useState(0);
+  const idx = ABAS.findIndex((a) => a[0] === aba);
+
   return (
-    <View style={{ gap: 18 }}>
-      {/* cabeçalho azul do protótipo */}
-      <View style={{ backgroundColor: NOITE, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 0, overflow: "hidden" }}>
+    <View style={{ gap: 0 }}>
+      {/* cabeçalho em degradê (.cab) */}
+      <View style={{ borderRadius: M.rXl, overflow: "hidden", paddingHorizontal: 22, paddingTop: 22, paddingBottom: 50 }}>
+        <Degrade cores={DEG_CAB} angulo={160} />
         <Ondas />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 18 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.8, textTransform: "uppercase", color: "#D9E6EF" }}>{titulos[aba][0]}</Text>
-            <Text style={{ fontFamily: F.negrito, fontSize: 24, letterSpacing: -0.4, color: "#fff", marginTop: 2 }}>{titulos[aba][1]}</Text>
+            <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.8, textTransform: "uppercase", color: M.ceu }}>{titulos[aba][0]}</Text>
+            <Text style={{ fontFamily: F.negrito, fontSize: 25, letterSpacing: -0.5, color: "#fff", marginTop: 4 }}>{titulos[aba][1]}</Text>
           </View>
-          <FotoPessoa id={membro.id} nome={membro.nome} foto={membro.foto} tam={44} borda="#FFFFFF40" />
-        </View>
-        {/* abas: Escalas · Não posso · Avisos */}
-        <View style={{ flexDirection: "row", marginHorizontal: -20 }}>
-          {([["escalas", "Escalas", CalendarDays, pendentesMinhas], ["indisp", "Não posso", CircleSlash, 0], ["avisos", "Avisos", Bell, d.pedidosTroca?.length ?? 0]] as const).map(([k, r, I, n]) => {
-            const ativo = aba === k;
-            return (
-              <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: ativo }} onPress={() => { Haptics.selectionAsync().catch(() => {}); setAba(k); }}
-                style={{ flex: 1, height: 50, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: ativo ? c.fundo : "transparent" }}>
-                <I size={16} color={ativo ? (c.escuro ? c.azul : AZUL) : "#D9E6EF"} />
-                <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 0.6, textTransform: "uppercase", color: ativo ? (c.escuro ? c.azul : AZUL) : "#D9E6EF" }}>{r}</Text>
-                {n ? <View style={{ minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: VERMELHO, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.extra, fontSize: 10, color: "#fff" }}>{n}</Text></View> : null}
-              </Pressable>
-            );
-          })}
+          <Av nome={membro.nome} foto={membro.foto} tam={44} borda="rgba(255,255,255,0.25)" fundo={["rgba(255,255,255,0.16)", "#FFFFFF"]} />
         </View>
       </View>
 
-      {aba === "escalas" ? <AbaEscalas d={d} recarregar={recarregar} /> : aba === "indisp" ? <AbaIndisp key={d.ausencias.map((x) => x.id).join() + JSON.stringify(d.prefs)} d={d} recarregar={recarregar} /> : <AbaAvisos d={d} recarregar={recarregar} />}
+      {/* abas flutuantes (.abas) */}
+      <View onLayout={(e) => setLarg(e.nativeEvent.layout.width - 12)} style={{ flexDirection: "row", marginHorizontal: 14, marginTop: -32, backgroundColor: "rgba(255,255,255,0.96)", borderRadius: 24, padding: 6, ...sombra2 }}>
+        {larg ? <View style={{ position: "absolute", top: 6, bottom: 6, left: 6 + (larg / 3) * idx, width: larg / 3, borderRadius: 18, backgroundColor: M.ceu }} /> : null}
+        {ABAS.map(([k, r, I, n]) => {
+          const ativo = aba === k;
+          return (
+            <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: ativo }} onPress={() => { Haptics.selectionAsync().catch(() => {}); setAba(k); }} style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 8 }}>
+              <I size={21} color={ativo ? M.azul : M.medio} />
+              <Text style={{ fontFamily: F.negrito, fontSize: 11, color: ativo ? M.azul : M.medio }}>{r}</Text>
+              {n ? <View style={{ position: "absolute", top: 2, left: "50%", marginLeft: 6, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: M.cruz, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#fff" }}><Text style={{ fontFamily: F.extra, fontSize: 10, color: "#fff" }}>{n}</Text></View> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={{ marginTop: 6 }}>
+        {!d.ministerios.length ? (
+          <Vazio icone={<Users size={24} color={M.azul} />} titulo="Você ainda não está em nenhum ministério" texto="Quando a liderança incluir você (Louvor, Recepção, Multimídia…), as suas escalas aparecem aqui para confirmar." />
+        ) : aba === "escalas" ? <AbaEscalas d={d} recarregar={recarregar} />
+          : aba === "indisp" ? <AbaIndisp key={d.ausencias.map((x) => x.id).join() + JSON.stringify(d.prefs)} d={d} recarregar={recarregar} />
+            : <AbaAvisos d={d} recarregar={recarregar} />}
+      </View>
     </View>
   );
 }
 
+function Vazio({ icone, titulo, texto }: { icone: ReactNode; titulo: string; texto: string }) {
+  return (
+    <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 22, alignItems: "center", gap: 8, marginTop: 14, ...sombra1 }}>
+      <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}>{icone}</View>
+      <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.noite, textAlign: "center" }}>{titulo}</Text>
+      <Text style={{ fontFamily: F.regular, fontSize: 13, lineHeight: 19, color: M.medio, textAlign: "center" }}>{texto}</Text>
+    </View>
+  );
+}
+
+function Titulo({ titulo, dir }: { titulo: string; dir?: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 20, marginBottom: 10, marginHorizontal: 4 }}>
+      <Text style={{ fontFamily: F.negrito, fontSize: 15, letterSpacing: -0.1, color: M.noite }}>{titulo}</Text>
+      {dir ? <Text style={{ fontFamily: F.regular, fontSize: 12, color: M.medio }}>{dir}</Text> : null}
+    </View>
+  );
+}
+
+const Nota = ({ children, claro }: { children: ReactNode; claro?: boolean }) => <Text style={{ fontFamily: F.regular, fontSize: 12, lineHeight: 17, color: claro ? M.ceu : M.medio, marginTop: 8, marginHorizontal: 2 }}>{children}</Text>;
+
 // ─────────────────────────────── Escalas ───────────────────────────────
 
 function AbaEscalas({ d, recarregar }: { d: InicioEscalas; recarregar: () => Promise<void> | void }) {
-  const { c } = useTema();
   const { membro } = useMembro();
   const [naoPosso, setNaoPosso] = useState<EscalaVista | null>(null);
   const [troca, setTroca] = useState<{ e: EscalaVista; v: VagaVista } | null>(null);
@@ -87,270 +111,256 @@ function AbaEscalas({ d, recarregar }: { d: InicioEscalas; recarregar: () => Pro
   const conf = d.proximas.filter((e) => minhas(e).every((v) => v.resposta === "confirmado")).length;
   const pend = d.proximas.filter((e) => minhas(e).some((v) => v.resposta === "pendente")).length;
   const [primeira, ...resto] = d.proximas;
+  const grupos = [...new Set(d.proximas.map((e) => e.ministerio))];
 
-  const confirmar = async (e: EscalaVista) => {
+  const responder = async (e: EscalaVista, r: "confirmado" | "pendente") => {
     setOcupado(e.id);
     try {
-      for (const v of minhas(e).filter((x) => x.resposta !== "confirmado")) await responderEscala(e.id, v.id, "confirmado");
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      for (const v of minhas(e).filter((x) => x.resposta !== r)) await responderEscala(e.id, v.id, r);
+      if (r === "confirmado") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       await recarregar();
-    } catch (x) { Alert.alert("Escala", x instanceof Error ? x.message : "Não foi possível confirmar."); } finally { setOcupado(null); }
-  };
-  const desfazer = async (e: EscalaVista) => {
-    setOcupado(e.id);
-    try { for (const v of minhas(e)) await responderEscala(e.id, v.id, "pendente"); await recarregar(); }
-    catch (x) { Alert.alert("Escala", x instanceof Error ? x.message : "Erro"); } finally { setOcupado(null); }
+    } catch (x) { Alert.alert("Escala", x instanceof Error ? x.message : "Não foi possível."); } finally { setOcupado(null); }
   };
   const cancelar = async (e: EscalaVista, v: VagaVista) => {
     setOcupado(e.id);
     try { await cancelarTroca(e.id, v.id); await recarregar(); } catch (x) { Alert.alert("Troca", x instanceof Error ? x.message : "Erro"); } finally { setOcupado(null); }
   };
 
-  const acoes = (e: EscalaVista, destaque: boolean) => {
+  const acoes = (e: EscalaVista, hero: boolean) => {
     const ms = minhas(e);
     const v = ms[0]!;
-    const cor = destaque ? "#D9E6EF" : c.suave;
-    const btn = (rotulo: string, onPress: () => void, pri: boolean) => (
-      <Pressable key={rotulo} disabled={ocupado === e.id} onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress(); }}
-        style={({ pressed }) => ({ flex: 1, height: destaque ? 46 : 40, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1,
-          backgroundColor: destaque ? (pri ? "#FFFFFF" : "#FFFFFF24") : pri ? AZUL : "transparent", borderWidth: destaque ? 0 : 1.5, borderColor: AZUL })}>
-        {ocupado === e.id && pri ? <ActivityIndicator color={destaque ? AZUL : "#fff"} /> : <Text style={{ fontFamily: F.negrito, fontSize: 12, letterSpacing: 0.8, textTransform: "uppercase", color: destaque ? (pri ? NOITE : "#fff") : pri ? "#fff" : c.escuro ? c.texto : AZUL }}>{rotulo}</Text>}
-      </Pressable>
-    );
     if (v.troca) return (
-      <View style={{ gap: 6 }}>
-        <T s={12.5} cor={cor}>Aguardando {primeiroNome(v.troca.paraNome)} aceitar. Até lá, a escala continua com você.</T>
-        <Pressable hitSlop={8} onPress={() => cancelar(e, v)}><T s={12.5} f={F.semi} cor={destaque ? "#fff" : c.azul} style={{ textDecorationLine: "underline" }}>Cancelar o pedido</T></Pressable>
+      <View>
+        <Nota claro={hero}>Aguardando {primeiroNome(v.troca.paraNome)} aceitar. Até lá, a escala continua com você.</Nota>
+        <Pressable hitSlop={8} onPress={() => cancelar(e, v)}><Text style={{ fontFamily: F.negrito, fontSize: 12, color: hero ? "#fff" : M.azul, marginTop: 6, marginLeft: 2 }}>Cancelar o pedido</Text></Pressable>
       </View>
     );
     if (ms.some((x) => x.resposta === "recusado")) return (
-      <View style={{ gap: 6 }}>
-        <T s={12.5} cor={cor}>A vaga voltou para o líder escalar outra pessoa.</T>
-        <Pressable hitSlop={8} onPress={() => desfazer(e)}><T s={12.5} f={F.semi} cor={destaque ? "#fff" : c.azul} style={{ textDecorationLine: "underline" }}>Na verdade, posso ir</T></Pressable>
+      <View>
+        <Nota claro={hero}>A vaga voltou para o líder escalar outra pessoa.</Nota>
+        <Pressable hitSlop={8} onPress={() => responder(e, "pendente")}><Text style={{ fontFamily: F.negrito, fontSize: 12, color: hero ? "#fff" : M.azul, marginTop: 6, marginLeft: 2 }}>Na verdade, posso ir</Text></Pressable>
       </View>
     );
-    if (ms.some((x) => x.resposta === "pendente")) return <View style={{ flexDirection: "row", gap: 8 }}>{btn("Confirmar", () => confirmar(e), true)}{btn("Não posso", () => setNaoPosso(e), false)}</View>;
-    return <View style={{ flexDirection: "row", gap: 8 }}>{btn("Pedir troca", () => setTroca({ e, v }), false)}{btn("Não posso", () => setNaoPosso(e), false)}</View>;
+    const st = { flex: hero ? 1 : undefined } as const;
+    if (ms.some((x) => x.resposta === "pendente")) return (
+      <View style={{ flexDirection: "row", gap: hero ? 8 : 6, marginTop: hero ? 18 : 10, flexWrap: "wrap" }}>
+        <Btn tipo={hero ? "claro" : "pri"} pequeno={!hero} style={st} carregando={ocupado === e.id} onPress={() => responder(e, "confirmado")}>Confirmar</Btn>
+        <Btn tipo={hero ? "vidro" : "pad"} pequeno={!hero} style={st} onPress={() => setNaoPosso(e)}>Não posso</Btn>
+      </View>
+    );
+    return (
+      <View style={{ flexDirection: "row", gap: hero ? 8 : 6, marginTop: hero ? 18 : 10, flexWrap: "wrap" }}>
+        <Btn tipo={hero ? "vidro" : "pad"} pequeno={!hero} style={st} onPress={() => setTroca({ e, v })}>Pedir troca</Btn>
+        <Btn tipo={hero ? "vidro" : "pad"} pequeno={!hero} style={st} onPress={() => setNaoPosso(e)}>Não posso</Btn>
+      </View>
+    );
   };
 
-  const preparo = (e: EscalaVista, comEquipe: boolean, embutido: boolean) => {
-    const partes: React.ReactNode[] = [];
-    if (e.musicas.length) partes.push(<Repertorio key="r" musicas={e.musicas} primeiro={!partes.length} />);
-    if (e.traje) partes.push(<Traje key="t" texto={e.traje} primeiro={!partes.length} />);
-    if (e.tema) partes.push(<Tema key="m" t={e.tema} primeiro={!partes.length} />);
-    // a equipe inteira só quando não há repertório nem lição (como a cantina no protótipo)
-    if (comEquipe && !partes.length) {
-      const p = e.vagas.filter((v) => v.membroId).map((v) => ({ id: v.membroId, nome: v.nome ?? "", foto: v.foto, sub: v.funcao }));
-      if (p.length > 1) partes.push(<Equipe key="e" pessoas={p} euId={membro.id} titulo={`Equipe · ${p.length} pessoas`} primeiro={!partes.length} />);
+  const preparo = (e: EscalaVista, embutido: boolean) => {
+    const cor = embutido ? gc(e.ministerio).g : M.azul;
+    const p: ReactNode[] = [];
+    if (e.musicas.length) p.push(<Repertorio key="r" musicas={e.musicas} cor={cor} embutido={embutido} />);
+    if (e.traje) p.push(<Traje key="t" texto={e.traje} cor={cor} />);
+    if (e.tema) p.push(<Tema key="m" t={e.tema} cor={cor} />);
+    if (!p.length) {
+      const gente = e.vagas.filter((v) => v.membroId).map((v) => ({ id: v.membroId, nome: v.nome ?? "", foto: v.foto, sub: v.funcao }));
+      if (gente.length > 1) p.push(<Membros key="e" pessoas={gente} euId={membro.id} titulo={`Equipe · ${gente.length} pessoas`} cor={cor} />);
+      if (gente.length > 1 && e.observacoes) p.push(<Combinado key="c" texto={e.observacoes} cor={cor} />);
     }
-    return partes.length ? <Preparo embutido={embutido}>{partes}</Preparo> : null;
+    return p.length ? <Prep embutido={embutido}>{p}</Prep> : null;
   };
 
   return (
-    <View style={{ gap: 14 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        <Pilula e="ok" texto={`${conf} confirmada${conf === 1 ? "" : "s"}`} />
-        {pend ? <Pilula e="pend" texto={`${pend} aguardando você`} /> : null}
-        {d.prefs?.limiteMes ? <Pilula e="neutro" texto={`Até ${d.prefs.limiteMes}x por mês`} /> : null}
+    <View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+        <St e="ok" texto={`${conf} confirmada${conf === 1 ? "" : "s"}`} />
+        {pend ? <St e="pend" texto={`${pend} aguardando você`} /> : null}
+        <St e="neutro" texto={d.prefs?.limiteMes ? `Até ${d.prefs.limiteMes}x por mês` : "Sem limite por mês"} />
       </View>
+      {grupos.length > 1 ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, columnGap: 14, marginTop: 10, marginHorizontal: 2 }}>
+          {grupos.map((g) => <View key={g} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: gc(g).g }} /><Text style={{ fontFamily: F.semi, fontSize: 11, color: M.medio }}>{g}</Text></View>)}
+        </View>
+      ) : null}
 
       {!primeira ? (
-        <Vazio icone={<CalendarCheck size={26} color={c.azul} />} titulo="Nenhuma escala por agora" texto="Quando a liderança publicar uma escala com o seu nome, ela aparece aqui para você confirmar." />
+        <Vazio icone={<CalendarDays size={24} color={M.azul} />} titulo="Nenhuma escala por agora" texto="Quando a liderança publicar uma escala com o seu nome, ela aparece aqui para você confirmar." />
       ) : (
         <>
-          <Titulinho titulo="Próxima escala" dir={falta(primeira.inicio).toLowerCase()} />
-          <HeroEscala e={primeira} minhas={minhas(primeira)} acoes={acoes(primeira, true)} preparo={preparo(primeira, false, false)} />
-          {resto.length ? <Titulinho titulo="Depois" dir={`${resto.length} escala${resto.length > 1 ? "s" : ""}`} /> : null}
-          {resto.map((e) => <ItemEscala key={e.id} e={e} minhas={minhas(e)} acoes={acoes(e, false)} preparo={preparo(e, true, true)} />)}
+          <Titulo titulo="Próxima escala" />
+          <Prox e={primeira} minhas={minhas(primeira)} acoes={acoes(primeira, true)} preparo={preparo(primeira, false)} />
+          {resto.length ? <Titulo titulo="Depois" dir={cap(MESES[new Date(new Date(resto[0]!.inicio).getTime() - 3 * 3600e3).getUTCMonth()]!)} /> : null}
+          <View style={{ gap: 10 }}>{resto.map((e) => <Item key={e.id} e={e} minhas={minhas(e)} acoes={acoes(e, false)} preparo={preparo(e, true)} />)}</View>
         </>
       )}
 
-      <MeusMinisterios d={d} />
+      <Ministerios d={d} />
 
       {d.recentes.length ? (
-        <View style={{ gap: 8, marginTop: 4 }}>
-          <Titulinho titulo="Servi recentemente" />
-          <Cartao style={{ padding: 0 }}>
+        <>
+          <Titulo titulo="Servi recentemente" />
+          <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
             {d.recentes.slice(0, 4).map((e, i) => (
-              <Pressable key={e.id} onPress={() => router.push(`/escala/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.fundo }}>
-                <DataBloco iso={e.inicio} tam={40} claro />
-                <View style={{ flex: 1 }}><T s={14} f={F.semi} linhas={1}>{e.titulo}</T><T s={12} cor={c.suave}>{e.ministerio} · {falta(e.inicio)}</T></View>
-                <ChevronRight size={16} color={c.suave} />
+              <Pressable key={e.id} onPress={() => router.push(`/escala/${e.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: M.linha }}>
+                <DataM iso={e.inicio} largura={44} />
+                <View style={{ flex: 1 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 13.5, color: M.grafite }}>{e.titulo}</Text>
+                  <Text style={{ fontFamily: F.regular, fontSize: 12, color: M.medio }}>{e.ministerio} · {falta(e.inicio)}</Text>
+                </View>
+                <ChevronRight size={16} color={M.medio} />
               </Pressable>
             ))}
-          </Cartao>
-        </View>
+          </View>
+        </>
       ) : null}
 
-      <FolhaNaoPosso e={naoPosso} fechar={() => setNaoPosso(null)} recarregar={recarregar} />
-      <FolhaTroca alvo={troca} fechar={() => setTroca(null)} recarregar={recarregar} />
+      {naoPosso ? <NaoPosso key={naoPosso.id} e={naoPosso} fechar={() => setNaoPosso(null)} recarregar={recarregar} /> : null}
+      {troca ? <Troca key={troca.v.id} alvo={troca} fechar={() => setTroca(null)} recarregar={recarregar} /> : null}
     </View>
   );
 }
 
-function Titulinho({ titulo, dir }: { titulo: string; dir?: string }) {
-  const { c } = useTema();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 6, paddingHorizontal: 2 }}>
-      <Text style={{ fontFamily: F.negrito, fontSize: 15.5, color: c.escuro ? c.texto : NOITE }}>{titulo}</Text>
-      {dir ? <T s={12} cor={c.suave}>{dir}</T> : null}
-    </View>
-  );
-}
-
-function HeroEscala({ e, minhas, acoes, preparo }: { e: EscalaVista; minhas: VagaVista[]; acoes: React.ReactNode; preparo: React.ReactNode }) {
+/** A próxima escala (.prox). */
+function Prox({ e, minhas, acoes, preparo }: { e: EscalaVista; minhas: VagaVista[]; acoes: ReactNode; preparo: ReactNode }) {
   const outros = e.vagas.filter((v) => v.membroId && !e.minhas.includes(v.id));
   const b = new Date(new Date(e.inicio).getTime() - 3 * 3600e3);
-  const quando = `${SEM[b.getUTCDay()]} · ${b.getUTCDate()} de ${MESES[b.getUTCMonth()]} · ${horaBR(e.inicio)}`;
+  const { g, bg } = gc(e.ministerio);
   const est = estadoDa(minhas[0]!);
-  const extra = e.observacoes?.split("\n")[0];
+  const extra = !e.musicas.length && !e.tema ? undefined : e.observacoes?.split("\n")[0];
   return (
-    <Pressable onPress={() => router.push(`/escala/${e.id}`)} style={{ backgroundColor: AZUL, padding: 18, overflow: "hidden", gap: 12, shadowColor: NOITE, shadowOpacity: 0.3, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 4 }}>
+    <Pressable onPress={() => router.push(`/escala/${e.id}`)} style={{ borderRadius: M.rL, padding: 20, overflow: "hidden", shadowColor: "#002A47", shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 16 }, elevation: 8, backgroundColor: M.azul }}>
+      <Degrade cores={DEG_PROX} angulo={145} raio={M.rL} />
       <Ondas opacidade={0.12} />
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <Text style={{ flex: 1, fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.4, textTransform: "uppercase", color: "#D9E6EF" }}>{quando}</Text>
-        <View style={{ backgroundColor: "#FFFFFF24", paddingHorizontal: 9, height: 24, justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 11, color: "#fff" }}>{falta(e.inicio)}</Text></View>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+        <Text style={{ flex: 1, fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.5, textTransform: "uppercase", color: M.ceu }}>{SEM[b.getUTCDay()]} · {b.getUTCDate()} de {MESES[b.getUTCMonth()]} · {horaBR(e.inicio)}</Text>
+        <View style={{ backgroundColor: "rgba(255,255,255,0.14)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }}><Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: "#fff" }}>{falta(e.inicio).toLowerCase()}</Text></View>
       </View>
-      <View>
-        <Text style={{ fontFamily: F.negrito, fontSize: 23, lineHeight: 27, letterSpacing: -0.4, color: "#fff" }}>{e.titulo}</Text>
-        {e.local ? <T s={13} cor="#D9E6EF">{e.local}</T> : null}
-      </View>
-      <TagMinisterio nome={e.ministerio} icone={e.icone} claro />
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", backgroundColor: "#fff", paddingLeft: 6, paddingRight: 12, height: 34 }}>
-        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: "#D9E6EF", alignItems: "center", justifyContent: "center" }}><IconeMinisterio chave={e.icone} size={12} color={AZUL} /></View>
-        <Text style={{ fontFamily: F.negrito, fontSize: 13, color: NOITE }}>{minhas.map((v) => v.funcao).join(" e ")}</Text>
+      <Text style={{ fontFamily: F.negrito, fontSize: 24, lineHeight: 28, letterSpacing: -0.5, color: "#fff", marginTop: 12, marginBottom: 2 }}>{e.titulo}</Text>
+      <Text style={{ fontFamily: F.regular, fontSize: 13, color: M.ceu }}>{e.local || e.ministerio}</Text>
+      <View style={{ marginTop: 12 }}><GTag nome={e.ministerio} claro /></View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", marginTop: 14, backgroundColor: "#fff", borderRadius: 999, paddingLeft: 8, paddingRight: 14, paddingVertical: 7 }}>
+        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><IconeMinisterio chave={e.icone} size={12} color={g} /></View>
+        <Text style={{ fontFamily: F.negrito, fontSize: 13, color: M.noite }}>{minhas.map((v) => v.funcao).join(" e ")}</Text>
       </View>
       {outros.length ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Rostos pessoas={outros.map((v) => ({ id: v.membroId, nome: v.nome ?? "", foto: v.foto }))} tam={26} max={5} />
-          <T s={12} cor="#D9E6EF" linhas={1} style={{ flex: 1 }}>com {outros.map((v) => primeiroNome(v.nome ?? "")).join(", ")}</T>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 }}>
+          <Pilha pessoas={outros.map((v) => ({ nome: v.nome ?? "", foto: v.foto }))} />
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.regular, fontSize: 12, color: M.ceu }}>com {outros.map((v) => primeiroNome(v.nome ?? "")).join(", ")}</Text>
         </View>
       ) : null}
-      {extra ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><CalendarDays size={13} color="#D9E6EF" /><T s={12} cor="#D9E6EF" style={{ flex: 1 }}>{extra}</T></View> : null}
-      {preparo}
-      {est !== "pend" ? <Pilula e={est} texto={rotuloEstado(est)} claro /> : null}
+      {extra ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 }}><CalendarDays size={14} color={M.ceu} /><Text style={{ flex: 1, fontFamily: F.regular, fontSize: 12, color: M.ceu }}>{extra}</Text></View> : null}
+      {preparo ? <View style={{ marginTop: 16 }}>{preparo}</View> : null}
+      {est !== "pend" ? <View style={{ marginTop: 16 }}><St e={est} texto={ROT_ESTADO[est]} branco /></View> : null}
       {acoes}
     </Pressable>
   );
 }
 
-function ItemEscala({ e, minhas, acoes, preparo }: { e: EscalaVista; minhas: VagaVista[]; acoes: React.ReactNode; preparo: React.ReactNode }) {
-  const { c } = useTema();
+/** Item da lista (.item), com a faixa e a data na cor do ministério. */
+function Item({ e, minhas, acoes, preparo }: { e: EscalaVista; minhas: VagaVista[]; acoes: ReactNode; preparo: ReactNode }) {
+  const { g, bg } = gc(e.ministerio);
   const est = estadoDa(minhas[0]!);
-  const [aberto, setAberto] = useState(est === "pend");
+  const [aberto, setAberto] = useState(false);
   const outros = e.vagas.filter((v) => v.membroId && !e.minhas.includes(v.id));
-  const resumo = e.tema ? `${e.tema.rotulo ?? "Tema"}: ${e.tema.base ?? e.tema.titulo}` : e.musicas.length ? `Repertório${e.musicas.some((m) => m.tom) ? ", tom" : ""}${e.traje ? " e dress code" : ""}` : e.traje ? "Dress code e equipe" : `Equipe completa · ${e.vagas.filter((v) => v.membroId).length} pessoas`;
+  const nEquipe = e.vagas.filter((v) => v.membroId).length;
+  const resumo = e.tema ? `${e.tema.rotulo || "Neste culto"}: ${e.tema.base ?? e.tema.titulo}` : e.musicas.length ? `Repertório${e.musicas.some((m) => m.tom) ? ", tom" : ""}${e.traje ? " e dress code" : ""}` : e.traje ? "Dress code" : nEquipe > 1 ? `Equipe completa · ${nEquipe} pessoas` : "";
   return (
-    <Cartao style={{ padding: 14, gap: 0, borderLeftWidth: 3, borderLeftColor: est === "pend" ? AZUL : est === "nao" ? VERMELHO : c.borda }}>
-      <Pressable onPress={() => router.push(`/escala/${e.id}`)} style={{ flexDirection: "row", gap: 14 }}>
-        <DataBloco iso={e.inicio} tam={50} claro={est !== "pend"} />
-        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-          <TagMinisterio nome={e.ministerio} icone={e.icone} />
-          <T s={14.5} f={F.negrito} linhas={2}>{e.titulo}</T>
-          <T s={12} cor={c.suave} linhas={1}>{horaBR(e.inicio)}{outros.length ? ` · com ${outros.map((v) => primeiroNome(v.nome ?? "")).join(", ")}` : ""}</T>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 5 }}>
-            <View style={{ backgroundColor: c.realce, paddingHorizontal: 9, height: 24, justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: c.escuro ? c.azul : AZUL }}>{minhas.map((v) => v.funcao).join(" e ")}</Text></View>
-            <Pilula e={est} texto={rotuloEstado(est)} />
-          </View>
-        </View>
-      </Pressable>
-      {e.observacoes ? <T s={12} cor={c.suave} style={{ marginTop: 8, marginLeft: 64 }} linhas={2}>{e.observacoes}</T> : null}
-      {preparo ? (
-        <View style={{ marginTop: 10, marginLeft: 64, gap: 8 }}>
-          <Pressable hitSlop={6} onPress={() => setAberto(!aberto)} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <T s={12} f={F.negrito} cor={c.azul}>{resumo}</T>
-            <ChevronDown size={14} color={c.azul} style={{ transform: [{ rotate: aberto ? "180deg" : "0deg" }] }} />
+    <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
+      <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: g }} />
+      <View style={{ flexDirection: "row", gap: 14, padding: 14 }}>
+        <Pressable onPress={() => router.push(`/escala/${e.id}`)}><DataM iso={e.inicio} cor={g} bg={bg} /></Pressable>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Pressable onPress={() => router.push(`/escala/${e.id}`)}>
+            <GTag nome={e.ministerio} />
+            <Text style={{ fontFamily: F.negrito, fontSize: 14, lineHeight: 18, color: M.grafite }}>{e.titulo}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 12, color: M.medio, marginTop: 2, marginBottom: 8 }}>{horaBR(e.inicio)}{outros.length && outros.length <= 3 ? ` · com ${outros.map((v) => primeiroNome(v.nome ?? "")).join(", ")}` : ""}</Text>
           </Pressable>
-          {aberto ? preparo : null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, columnGap: 8, alignItems: "center" }}>
+            <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}><Text style={{ fontFamily: F.negrito, fontSize: 12, color: g }}>{minhas.map((v) => v.funcao).join(" e ")}</Text></View>
+            <St e={est} texto={ROT_ESTADO[est]} />
+          </View>
+          {preparo && resumo ? (
+            <View style={{ marginTop: 10 }}>
+              <Pressable hitSlop={6} onPress={() => setAberto(!aberto)} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Text style={{ flexShrink: 1, fontFamily: F.negrito, fontSize: 12, color: g }}>{resumo}</Text>
+                <View style={{ width: 6, height: 6, borderRightWidth: 2, borderBottomWidth: 2, borderColor: g, transform: [{ rotate: aberto ? "225deg" : "45deg" }] }} />
+              </Pressable>
+              {aberto ? <View style={{ marginTop: 8 }}>{preparo}</View> : null}
+            </View>
+          ) : null}
+          {acoes}
         </View>
-      ) : null}
-      <View style={{ marginTop: 12, marginLeft: 64 }}>{acoes}</View>
-    </Cartao>
+      </View>
+    </View>
   );
 }
 
-function MeusMinisterios({ d }: { d: InicioEscalas }) {
-  const { c } = useTema();
-  const lidera = d.ministerios.filter((m) => m.lider);
+function Ministerios({ d }: { d: InicioEscalas }) {
+  const lidera = d.ministerios.some((m) => m.lider);
+  const linha = (chave: string, onPress: (() => void) | undefined, icone: ReactNode, titulo: string, sub: string, dir?: ReactNode, i = 0) => (
+    <Pressable key={chave} disabled={!onPress} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: M.linha }}>
+      {icone}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontFamily: F.negrito, fontSize: 14, color: M.grafite }}>{titulo}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 12, color: M.medio }}>{sub}</Text>
+      </View>
+      {dir}
+      {onPress ? <ChevronRight size={17} color={M.medio} /> : null}
+    </Pressable>
+  );
   return (
-    <View style={{ gap: 8, marginTop: 6 }}>
-      <Titulinho titulo="Meus ministérios" />
-      <Cartao style={{ padding: 0 }}>
-        {d.ministerios.map((m, i) => (
-          <Pressable key={m.id} disabled={!m.lider} onPress={() => router.push(`/ministerio/${m.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.fundo }}>
-            <View style={{ width: 40, height: 40, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><IconeMinisterio chave={m.icone} size={19} color={c.azul} /></View>
-            <View style={{ flex: 1 }}>
-              <T s={15} f={F.semi}>{m.nome}</T>
-              <T s={12} cor={c.suave} linhas={1}>{[m.lider ? "Você lidera · grade do mês" : null, m.funcoes.join(", ") || null].filter(Boolean).join(" · ") || `${m.pessoas} pessoas`}</T>
-            </View>
-            {m.lider && m.recusas + m.rascunhos > 0 ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: m.recusas ? VERMELHO : c.realce, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 11, color: m.recusas ? "#fff" : c.azul }}>{m.recusas + m.rascunhos}</Text></View> : null}
-            {m.lider ? <ChevronRight size={17} color={c.suave} /> : null}
-          </Pressable>
-        ))}
-      </Cartao>
-      {d.plantao ? (
-        <Cartao onPress={() => router.push("/escala/plantao")} style={{ padding: 14, flexDirection: "row", alignItems: "center", gap: 12, borderLeftWidth: 3, borderLeftColor: AZUL }}>
-          <View style={{ width: 40, height: 40, backgroundColor: AZUL, alignItems: "center", justifyContent: "center" }}><ShieldCheck size={19} color="#fff" /></View>
-          <View style={{ flex: 1 }}><T s={15} f={F.negrito}>Plantão do culto</T><T s={12} cor={c.suave}>Quem confirmou em todos os ministérios hoje.</T></View>
-          <ChevronRight size={17} color={c.suave} />
-        </Cartao>
+    <>
+      <Titulo titulo="Meus ministérios" />
+      <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
+        {d.ministerios.map((m, i) => {
+          const { g, bg } = gc(m.nome);
+          const n = m.recusas + m.rascunhos;
+          return linha(m.id, m.lider ? () => router.push(`/ministerio/${m.id}`) : undefined,
+            <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><IconeMinisterio chave={m.icone} size={19} color={g} /></View>,
+            m.nome, [m.lider ? "Você lidera · grade do mês" : null, m.funcoes.join(", ") || null].filter(Boolean).join(" · ") || `${m.pessoas} pessoas`,
+            m.lider && n ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: m.recusas ? M.nao : M.ceu, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 11, color: m.recusas ? "#fff" : M.azul }}>{n}</Text></View> : undefined, i);
+        })}
+      </View>
+      {d.plantao || lidera ? (
+        <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", marginTop: 10, ...sombra1 }}>
+          {d.plantao ? linha("p", () => router.push("/escala/plantao"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.azul, alignItems: "center", justifyContent: "center" }}><ShieldCheck size={19} color="#fff" /></View>, "Plantão do culto", "Quem já confirmou, em todos os ministérios") : null}
+          {lidera ? linha("c", () => router.push("/calendario"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><CalendarDays size={19} color={M.azul} /></View>, "Calendário do próximo ano", "Peça as datas do seu departamento", undefined, d.plantao ? 1 : 0) : null}
+        </View>
       ) : null}
-      {lidera.length ? (
-        <Cartao onPress={() => router.push("/calendario")} style={{ padding: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={{ width: 40, height: 40, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><CalendarDays size={19} color={c.azul} /></View>
-          <View style={{ flex: 1 }}><T s={15} f={F.semi}>Calendário do próximo ano</T><T s={12} cor={c.suave}>Peça as datas do seu departamento.</T></View>
-          <ChevronRight size={17} color={c.suave} />
-        </Cartao>
-      ) : null}
-    </View>
+    </>
   );
 }
 
 // ─────────────────────────────── Folhas ───────────────────────────────
 
-function FolhaNaoPosso(p: { e: EscalaVista | null; fechar: () => void; recarregar: () => Promise<void> | void }) {
-  return p.e ? <NaoPosso key={p.e.id} {...p} e={p.e} /> : null;
-}
 function NaoPosso({ e, fechar, recarregar }: { e: EscalaVista; fechar: () => void; recarregar: () => Promise<void> | void }) {
-  const { c } = useTema();
   const [motivo, setMotivo] = useState("");
   const [texto, setTexto] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const ms = e.vagas.filter((v) => e.minhas.includes(v.id));
   const b = new Date(new Date(e.inicio).getTime() - 3 * 3600e3);
   return (
-    <Folha aberta titulo="Não vai poder servir?" aoFechar={fechar}>
-      <T s={14} cor={c.suave}>{SEM[b.getUTCDay()]} {b.getUTCDate()}/{b.getUTCMonth() + 1} · {ms.map((v) => v.funcao).join(" e ")} no {e.ministerio}. A vaga reabre e o líder é avisado na hora.</T>
-      <Rotulo>Motivo (só a liderança vê)</Rotulo>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {MOTIVOS.map((m) => (
-          <Pressable key={m} onPress={() => setMotivo(motivo === m ? "" : m)} style={{ paddingHorizontal: 14, height: 40, justifyContent: "center", borderWidth: 1.5, borderColor: motivo === m ? AZUL : c.borda, backgroundColor: motivo === m ? AZUL : c.sup }}>
-            <T s={13.5} f={F.semi} cor={motivo === m ? "#fff" : c.texto}>{m}</T>
-          </Pressable>
-        ))}
-      </View>
-      <CampoTexto value={texto} onChangeText={setTexto} placeholder="Quer explicar? (opcional)" maxLength={200} />
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <Botao tipo="sec" style={{ flex: 1 }} onPress={fechar}>Voltar</Botao>
-        <Botao style={{ flex: 1.4 }} carregando={ocupado} onPress={async () => {
+    <FolhaM titulo="Não vai poder servir?" sub={`${SEM[b.getUTCDay()]} ${b.getUTCDate()}/${b.getUTCMonth() + 1} · ${ms.map((v) => v.funcao).join(" e ")} no ${e.ministerio.toLowerCase()}. A vaga reabre e o líder é avisado na hora.`} aoFechar={fechar}>
+      <Chips opcoes={MOTIVOS} valor={motivo} aoMudar={setMotivo} />
+      <TextInput value={texto} onChangeText={setTexto} placeholder="Quer explicar? (opcional, só o líder vê)" placeholderTextColor={M.medio + "99"} maxLength={200}
+        style={{ borderWidth: 1.5, borderColor: M.linha, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontFamily: F.medio, fontSize: 14, color: M.grafite }} />
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Btn style={{ flex: 1 }} onPress={fechar}>Voltar</Btn>
+        <Btn tipo="pri" style={{ flex: 1 }} carregando={ocupado} onPress={async () => {
           setOcupado(true);
           try {
             const mot = [motivo, texto.trim()].filter(Boolean).join(": ");
             for (const v of ms) await responderEscala(e.id, v.id, "recusado", mot || undefined);
             fechar(); await recarregar();
-            Alert.alert("Líder avisado", `${motivo ? `Motivo: ${motivo.toLowerCase()}. ` : ""}A vaga reabriu para outra pessoa.`);
+            Alert.alert("Líder avisado", `${motivo ? `(${motivo.toLowerCase()}) ` : ""}A vaga reabriu.`);
           } catch (x) { Alert.alert("Escala", x instanceof Error ? x.message : "Erro"); } finally { setOcupado(false); }
-        }}>Avisar o líder</Botao>
+        }}>Avisar o líder</Btn>
       </View>
-    </Folha>
+    </FolhaM>
   );
 }
 
-function FolhaTroca(p: { alvo: { e: EscalaVista; v: VagaVista } | null; fechar: () => void; recarregar: () => Promise<void> | void }) {
-  return p.alvo ? <Troca key={p.alvo.v.id} {...p} alvo={p.alvo} /> : null;
-}
 function Troca({ alvo, fechar, recarregar }: { alvo: { e: EscalaVista; v: VagaVista }; fechar: () => void; recarregar: () => Promise<void> | void }) {
-  const { c } = useTema();
   const [lista, setLista] = useState<Candidato[] | null>(null);
   const [escolhido, setEscolhido] = useState<Candidato | null>(null);
   const [erro, setErro] = useState("");
@@ -362,47 +372,34 @@ function Troca({ alvo, fechar, recarregar }: { alvo: { e: EscalaVista; v: VagaVi
   const b = new Date(new Date(alvo.e.inicio).getTime() - 3 * 3600e3);
   const dias = Math.round((new Date(alvo.e.inicio).getTime() - agora) / 864e5);
   return (
-    <Folha aberta titulo="Pedir troca" aoFechar={fechar}>
-      <T s={14} cor={c.suave}>{SEM[b.getUTCDay()]} {b.getUTCDate()}/{b.getUTCMonth() + 1} · {alvo.v.funcao}. {dias >= 1 ? "A troca vale assim que o colega aceitar." : "Falta pouco: avise também o líder."} Só aparecem colegas da mesma função; quem tem conflito fica bloqueado.</T>
-      {erro ? <T s={14} cor={VERMELHO}>{erro}</T> : !lista ? <ActivityIndicator color={c.azul} /> : !lista.length ? <T s={14} cor={c.suave}>Ninguém mais faz esta função no ministério. Fale com o líder.</T> : (
+    <FolhaM titulo="Pedir troca" sub={`${SEM[b.getUTCDay()]} ${b.getUTCDate()}/${b.getUTCMonth() + 1} · ${alvo.v.funcao}. ${dias > 3 ? "Faltam mais de 3 dias: a troca vale assim que o colega aceitar." : "Falta pouco: a troca vale quando o colega aceitar; avise também o líder."}`} aoFechar={fechar}>
+      {erro ? <Text style={{ fontFamily: F.semi, color: M.nao }}>{erro}</Text> : !lista ? <ActivityIndicator color={M.azul} /> : !lista.length ? <Text style={{ fontFamily: F.regular, color: M.medio }}>Ninguém mais faz esta função no ministério. Fale com o líder.</Text> : (
         <View style={{ gap: 8 }}>
-          {lista.map((p) => {
-            const sel = escolhido?.membroId === p.membroId;
-            return (
-              <Pressable key={p.membroId} onPress={() => (p.ok ? setEscolhido(p) : Alert.alert(nomeCurto(p.nome), p.motivo))}
-                style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderWidth: 1.5, borderColor: sel ? AZUL : c.borda, backgroundColor: sel ? c.realce : c.sup, opacity: p.ok ? 1 : 0.55 }}>
-                <FotoPessoa id={p.membroId} nome={p.nome} foto={p.foto} tam={34} />
-                <View style={{ flex: 1 }}><T s={14} f={F.semi} linhas={1}>{nomeCurto(p.nome)}</T><T s={11.5} cor={c.suave} linhas={2}>{p.motivo}</T></View>
-                <Pilula e={p.ok ? (p.melhor ? "ok" : "neutro") : "nao"} texto={p.ok ? (p.melhor ? "Melhor" : "Livre") : "Bloqueado"} />
-              </Pressable>
-            );
-          })}
+          {lista.map((p) => <Cand key={p.membroId} nome={nomeCurto(p.nome)} foto={p.foto} motivo={p.motivo} ok={p.ok} sel={escolhido?.membroId === p.membroId} onPress={() => (p.ok ? setEscolhido(p) : Alert.alert(nomeCurto(p.nome), p.motivo))} />)}
         </View>
       )}
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <Botao tipo="sec" style={{ flex: 1 }} onPress={fechar}>Voltar</Botao>
-        <Botao style={{ flex: 1.4 }} desativado={!escolhido} carregando={ocupado} onPress={async () => {
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Btn style={{ flex: 1 }} onPress={fechar}>Voltar</Btn>
+        <Btn tipo="pri" style={{ flex: 1 }} desativado={!escolhido} carregando={ocupado} onPress={async () => {
           if (!escolhido) return;
           setOcupado(true);
-          try { await pedirTroca(alvo.e.id, alvo.v.id, escolhido.membroId); fechar(); await recarregar(); Alert.alert("Pedido enviado", `${primeiroNome(escolhido.nome)} recebeu o pedido no celular. Até aceitar, a escala continua com você.`); }
+          try { await pedirTroca(alvo.e.id, alvo.v.id, escolhido.membroId); fechar(); await recarregar(); Alert.alert("Pedido enviado", `Pedido enviado para ${nomeCurto(escolhido.nome)}. Até aceitar, a escala continua com você.`); }
           catch (x) { Alert.alert("Troca", x instanceof Error ? x.message : "Erro"); } finally { setOcupado(false); }
-        }}>Enviar pedido</Botao>
+        }}>Enviar pedido</Btn>
       </View>
-    </Folha>
+    </FolhaM>
   );
 }
 
 // ─────────────────────────────── Não posso ───────────────────────────────
 
-const mesMais = (mes: string, n: number) => { const [a, m] = mes.split("-").map(Number); const d = new Date(Date.UTC(a!, m! - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+const mesMais = (mes: string, n: number) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a!, m! - 1 + n, 1)).toISOString().slice(0, 7); };
 const diasDoMes = (mes: string) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a!, m!, 0)).getUTCDate(); };
 
 function AbaIndisp({ d, recarregar }: { d: InicioEscalas; recarregar: () => Promise<void> | void }) {
-  const { c } = useTema();
   const hoje = hojeBrasilia();
   const mesHoje = hoje.slice(0, 7);
   const [mes, setMes] = useState(mesHoje);
-  // dias fora já marcados (todas as ausências viram dias)
   const iniciais = useMemo(() => {
     const s = new Set<string>();
     for (const a of d.ausencias) {
@@ -416,11 +413,11 @@ function AbaIndisp({ d, recarregar }: { d: InicioEscalas; recarregar: () => Prom
   const [limite, setLimite] = useState(d.prefs?.limiteMes ?? 0);
   const [junto, setJunto] = useState(d.prefs?.juntoConjuge ?? true);
   const [salvando, setSalvando] = useState(false);
-  const culto = new Map((d.diasCulto ?? []).map((x) => [x.dia, x.titulo]));
+  const culto = new Set((d.diasCulto ?? []).map((x) => x.dia));
   const [a, m] = mes.split("-").map(Number);
   const primeiroDia = new Date(Date.UTC(a!, m! - 1, 1)).getUTCDay();
   const total = diasDoMes(mes);
-  const noMes = [...fora].filter((x) => x.startsWith(mes)).length;
+  const marcados = [...fora].filter((x) => x >= hoje).length;
   const mudouPrefs = limite !== (d.prefs?.limiteMes ?? 0) || junto !== (d.prefs?.juntoConjuge ?? true);
   const alterar = (dia: string) => {
     Haptics.selectionAsync().catch(() => {});
@@ -434,82 +431,91 @@ function AbaIndisp({ d, recarregar }: { d: InicioEscalas; recarregar: () => Prom
     try {
       for (const ms of mexidos) await salvarDias(ms, [...fora].filter((x) => x.startsWith(ms)));
       if (mudouPrefs) await salvarPrefs({ limiteMes: limite, juntoConjuge: junto });
-      setMexidos(new Set());
       await recarregar();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      const n = [...fora].filter((x) => x >= hoje).length;
-      Alert.alert("Disponibilidade salva", `${n} dia${n === 1 ? "" : "s"} fora${limite ? `, até ${limite} vez${limite > 1 ? "es" : ""} por mês` : ""}. A liderança vê isso ao montar a escala.`);
+      Alert.alert("Salvo", `${marcados} dia${marcados === 1 ? "" : "s"} fora${limite ? `, até ${limite} vez${limite > 1 ? "es" : ""} por mês` : ""}.`);
     } catch (x) { Alert.alert("Disponibilidade", x instanceof Error ? x.message : "Erro"); } finally { setSalvando(false); }
   };
   const periodos = d.ausencias.filter((x) => x.de !== x.ate && x.ate >= hoje);
+  const W = `${100 / 7}%` as const;
   return (
-    <View style={{ gap: 14 }}>
-      <Titulinho titulo="Dias em que não posso" dir={`${noMes} marcado${noMes === 1 ? "" : "s"} em ${MESES[m! - 1]}`} />
-      <Cartao style={{ padding: 14, gap: 10 }}>
-        <View style={{ flexDirection: "row", alignItems: "center" }}>
-          <Pressable hitSlop={8} disabled={mes <= mesHoje} onPress={() => setMes(mesMais(mes, -1))} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: mes <= mesHoje ? 0.3 : 1 }}><ChevronLeft size={20} color={c.azul} /></Pressable>
-          <Text style={{ flex: 1, textAlign: "center", fontFamily: F.negrito, fontSize: 15, color: c.escuro ? c.texto : NOITE }}>{MESES[m! - 1]!.charAt(0).toUpperCase() + MESES[m! - 1]!.slice(1)} de {a}</Text>
-          <Pressable hitSlop={8} disabled={mes >= mesMais(mesHoje, 5)} onPress={() => setMes(mesMais(mes, 1))} style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center", opacity: mes >= mesMais(mesHoje, 5) ? 0.3 : 1 }}><ChevronRight size={20} color={c.azul} /></Pressable>
+    <View>
+      <Titulo titulo="Dias em que não posso" dir={`${marcados} marcado${marcados === 1 ? "" : "s"}`} />
+      <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, ...sombra1 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>
+          <Pressable hitSlop={8} disabled={mes <= mesHoje} onPress={() => setMes(mesMais(mes, -1))} style={{ opacity: mes <= mesHoje ? 0.25 : 1, paddingRight: 8 }}><ChevronLeft size={18} color={M.azul} /></Pressable>
+          <Text style={{ flex: 1, fontFamily: F.negrito, fontSize: 15, color: M.noite }}>{cap(MESES[m! - 1]!)} {a}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginRight: 8 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: M.azul }} /><Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>dia com culto</Text></View>
+          <Pressable hitSlop={8} disabled={mes >= mesMais(mesHoje, 5)} onPress={() => setMes(mesMais(mes, 1))} style={{ opacity: mes >= mesMais(mesHoje, 5) ? 0.25 : 1 }}><ChevronRight size={18} color={M.azul} /></Pressable>
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-          {["D", "S", "T", "Q", "Q", "S", "S"].map((x, i) => <View key={i} style={{ width: `${100 / 7}%`, alignItems: "center", paddingBottom: 4 }}><T s={11} f={F.negrito} cor={c.suave}>{x}</T></View>)}
-          {Array.from({ length: primeiroDia }, (_, i) => <View key={`v${i}`} style={{ width: `${100 / 7}%`, aspectRatio: 1 }} />)}
+          {["D", "S", "T", "Q", "Q", "S", "S"].map((x, i) => <View key={i} style={{ width: W, alignItems: "center", paddingBottom: 4 }}><Text style={{ fontFamily: F.negrito, fontSize: 10.5, color: M.medio }}>{x}</Text></View>)}
+          {Array.from({ length: primeiroDia }, (_, i) => <View key={`v${i}`} style={{ width: W, aspectRatio: 1 }} />)}
           {Array.from({ length: total }, (_, i) => {
             const dia = `${mes}-${String(i + 1).padStart(2, "0")}`;
             const passado = dia < hoje;
             const x = fora.has(dia);
             const tem = culto.has(dia);
             return (
-              <View key={dia} style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}>
+              <View key={dia} style={{ width: W, aspectRatio: 1, padding: 2 }}>
                 <Pressable disabled={passado} onPress={() => alterar(dia)} accessibilityLabel={`${i + 1} de ${MESES[m! - 1]}${tem ? ", tem culto" : ""}${x ? ", indisponível" : ""}`}
-                  style={({ pressed }) => ({ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: x ? VERMELHO : pressed ? c.realce : "transparent", borderWidth: dia === hoje && !x ? 1.5 : 0, borderColor: AZUL })}>
-                  <Text style={{ fontFamily: F.semi, fontSize: 14, color: x ? "#fff" : passado ? c.borda : c.texto }}>{i + 1}</Text>
-                  {tem ? <View style={{ position: "absolute", bottom: 5, width: 5, height: 5, borderRadius: 3, backgroundColor: x ? "#fff" : AZUL }} /> : null}
+                  style={({ pressed }) => ({ flex: 1, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: x ? M.nao : pressed ? M.nevoa : "transparent", transform: [{ scale: pressed ? 0.9 : 1 }] })}>
+                  <Text style={{ fontFamily: F.semi, fontSize: 13.5, color: x ? "#fff" : passado ? "#B5C4D0" : M.grafite }}>{i + 1}</Text>
+                  {tem ? <View style={{ position: "absolute", bottom: 4, width: 5, height: 5, borderRadius: 3, backgroundColor: x ? "#fff" : M.azul }} /> : null}
                 </Pressable>
               </View>
             );
           })}
         </View>
-        <View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: AZUL }} /><T s={11.5} cor={c.suave}>dia com escala nos seus ministérios</T></View>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 10, height: 10, backgroundColor: VERMELHO }} /><T s={11.5} cor={c.suave}>não posso</T></View>
-        </View>
-      </Cartao>
-      <T s={12.5} cor={c.suave}>Toque nos dias. Se o líder tentar escalar você nesses dias, o app avisa e não deixa.</T>
+      </View>
+      <Nota>Toque nos dias. Se o líder tentar escalar você nesses dias, o app avisa.</Nota>
 
-      <Titulinho titulo="Preferências" />
-      <Cartao style={{ padding: 0 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
-          <View style={{ flex: 1 }}><T s={14.5} f={F.semi}>Servir até</T><T s={11.5} cor={c.suave}>{limite ? `${limite} vez${limite > 1 ? "es" : ""} por mês, somando todos os ministérios` : "Sem limite por mês"}</T></View>
-          <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: c.escuro ? c.realce : "#F3F6F9" }}>
-            <Pressable accessibilityLabel="Menos" onPress={() => setLimite(Math.max(0, limite - 1))} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}><T s={20} f={F.negrito} cor={c.azul}>−</T></Pressable>
-            <T s={15} f={F.extra} cor={c.azul} style={{ minWidth: 26, textAlign: "center" }}>{limite || "—"}</T>
-            <Pressable accessibilityLabel="Mais" onPress={() => setLimite(Math.min(8, limite + 1))} style={{ width: 38, height: 38, alignItems: "center", justifyContent: "center" }}><T s={20} f={F.negrito} cor={c.azul}>+</T></Pressable>
+      <Titulo titulo="Preferências" />
+      <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: F.medio, fontSize: 13.5, color: M.grafite }}>Servir até</Text>
+            <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>{limite ? "vezes por mês, somando todos os grupos" : "sem limite por mês"}</Text>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: M.nevoa, borderRadius: 999, padding: 3 }}>
+            <Pressable accessibilityLabel="Menos" onPress={() => setLimite(Math.max(0, limite - 1))} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: M.branco, alignItems: "center", justifyContent: "center", ...sombra1 }}>
+              <Text style={{ fontFamily: F.negrito, fontSize: 17, lineHeight: 19, color: M.azul }}>−</Text>
+            </Pressable>
+            <Text style={{ minWidth: 30, textAlign: "center", fontFamily: F.extra, fontSize: 14, color: M.azul }}>{limite || "—"}</Text>
+            <Pressable accessibilityLabel="Mais" onPress={() => setLimite(Math.min(8, limite + 1))} style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: M.branco, alignItems: "center", justifyContent: "center", ...sombra1 }}>
+              <Text style={{ fontFamily: F.negrito, fontSize: 17, lineHeight: 19, color: M.azul }}>+</Text>
+            </Pressable>
           </View>
         </View>
         {d.conjuge ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderTopWidth: 1, borderTopColor: c.fundo }}>
-            <View style={{ flex: 1 }}><T s={14.5} f={F.semi}>Mesmo culto que {primeiroNome(d.conjuge)}</T><T s={11.5} cor={c.suave}>Para revezar com as crianças, desligue</T></View>
-            <Switch value={junto} onValueChange={setJunto} trackColor={{ true: AZUL }} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: M.linha }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F.medio, fontSize: 13.5, color: M.grafite }}>Mesmo culto que {primeiroNome(d.conjuge)}</Text>
+              <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>para revezar com as crianças, desligue</Text>
+            </View>
+            <Switch value={junto} onValueChange={setJunto} trackColor={{ true: M.ok, false: "#D3DDE5" }} thumbColor="#fff" />
           </View>
         ) : null}
-      </Cartao>
+      </View>
 
       {periodos.length ? (
-        <View style={{ gap: 8 }}>
-          <Rotulo>Períodos marcados</Rotulo>
-          <Cartao style={{ padding: 0 }}>
+        <>
+          <Titulo titulo="Períodos marcados" />
+          <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
             {periodos.map((p, i) => (
-              <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.fundo }}>
-                <View style={{ flex: 1 }}><T s={14} f={F.semi}>{dataBR(p.de).slice(0, 5)} a {dataBR(p.ate)}</T>{p.motivo ? <T s={12} cor={c.suave}>{p.motivo}</T> : null}</View>
-                <Pressable hitSlop={8} accessibilityLabel="Tirar este período" onPress={() => Alert.alert("Tirar este período?", "Você volta a aparecer como disponível nestes dias.", [{ text: "Voltar", style: "cancel" }, { text: "Tirar", style: "destructive", onPress: async () => { await removerAusencia(p.id).catch(() => {}); await recarregar(); } }])}><Trash2 size={17} color={c.suave} /></Pressable>
+              <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: M.linha }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: F.semi, fontSize: 13.5, color: M.grafite }}>{dataBR(p.de).slice(0, 5)} a {dataBR(p.ate)}</Text>
+                  {p.motivo ? <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>{p.motivo}</Text> : null}
+                </View>
+                <Pressable hitSlop={8} accessibilityLabel="Tirar este período" onPress={() => Alert.alert("Tirar este período?", "Você volta a aparecer como disponível nestes dias.", [{ text: "Voltar", style: "cancel" }, { text: "Tirar", style: "destructive", onPress: async () => { await removerAusencia(p.id).catch(() => {}); await recarregar(); } }])}><Trash2 size={17} color={M.medio} /></Pressable>
               </View>
             ))}
-          </Cartao>
-        </View>
+          </View>
+        </>
       ) : null}
 
-      <Botao carregando={salvando} desativado={!mexidos.size && !mudouPrefs} onPress={salvar}>Salvar disponibilidade</Botao>
+      <Btn tipo="pri" style={{ marginTop: 14 }} carregando={salvando} desativado={!mexidos.size && !mudouPrefs} onPress={salvar}>Salvar disponibilidade</Btn>
     </View>
   );
 }
@@ -517,45 +523,47 @@ function AbaIndisp({ d, recarregar }: { d: InicioEscalas; recarregar: () => Prom
 // ─────────────────────────────── Avisos ───────────────────────────────
 
 function AbaAvisos({ d, recarregar }: { d: InicioEscalas; recarregar: () => Promise<void> | void }) {
-  const { c } = useTema();
   const [ocupado, setOcupado] = useState<string | null>(null);
   const avisos = d.avisos ?? [];
   const responder = async (escalaId: string, vagaId: string, aceitar: boolean) => {
-    setOcupado(vagaId);
+    setOcupado(vagaId + aceitar);
     try {
       await responderTroca(escalaId, vagaId, aceitar);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       await recarregar();
-      if (aceitar) Alert.alert("Troca aceita", "A escala agora é sua, já confirmada. Quem pediu e o líder foram avisados.");
+      if (aceitar) Alert.alert("Troca aceita", "A escala agora é sua, já confirmada.");
     } catch (x) { Alert.alert("Troca", x instanceof Error ? x.message : "Erro"); } finally { setOcupado(null); }
   };
-  const Icone = { troca: ArrowLeftRight, "troca-minha": ArrowLeftRight, escalado: CalendarCheck, lembrete: Bell, recusa: CircleSlash } as const;
+  const Icone = { troca: ArrowLeftRight, "troca-minha": ArrowLeftRight, escalado: CalendarDays, lembrete: Bell, recusa: CircleSlash } as const;
   return (
-    <View style={{ gap: 10 }}>
-      <Titulinho titulo="Avisos" dir={`${avisos.filter((a) => a.novo).length} novos`} />
-      {!avisos.length ? <Vazio icone={<Bell size={26} color={c.azul} />} titulo="Nada novo por aqui" texto="Escalas publicadas, lembretes e pedidos de troca aparecem aqui." /> : avisos.map((a) => {
-        const I = Icone[a.tipo];
-        return (
-          <Cartao key={a.id} onPress={a.escalaId && a.tipo !== "troca" ? () => router.push(`/escala/${a.escalaId}`) : undefined} style={{ padding: 14, gap: 10, borderLeftWidth: a.tipo === "troca" ? 3 : 0, borderLeftColor: AZUL }}>
-            <View style={{ flexDirection: "row", gap: 12 }}>
-              <View style={{ width: 38, height: 38, backgroundColor: a.tipo === "troca" ? AZUL : c.realce, alignItems: "center", justifyContent: "center" }}><I size={18} color={a.tipo === "troca" ? "#fff" : c.azul} /></View>
-              <View style={{ flex: 1 }}>
-                <T s={14} f={F.semi}>{a.titulo}</T>
-                <T s={12} cor={c.suave}>{a.sub}</T>
-              </View>
-              {a.novo ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: VERMELHO, marginTop: 6 }} /> : null}
-            </View>
-            {a.tipo === "troca" && a.escalaId && a.vagaId ? (
-              <View style={{ flexDirection: "row", gap: 8, marginLeft: 50 }}>
-                <Botao style={{ flex: 1, height: 42 }} carregando={ocupado === a.vagaId} onPress={() => responder(a.escalaId!, a.vagaId!, true)}>Aceitar</Botao>
-                <Botao tipo="sec" style={{ flex: 1, height: 42 }} desativado={ocupado === a.vagaId} onPress={() => responder(a.escalaId!, a.vagaId!, false)}>Não posso</Botao>
-              </View>
-            ) : null}
-          </Cartao>
-        );
-      })}
-      <T s={12} cor={c.suave}>Os mesmos avisos chegam como notificação no celular.</T>
+    <View>
+      <Titulo titulo="Avisos" dir={`${avisos.filter((a) => a.novo).length} novos`} />
+      {!avisos.length ? <Vazio icone={<Bell size={24} color={M.azul} />} titulo="Nada novo por aqui" texto="Escalas publicadas, lembretes e pedidos de troca aparecem aqui." /> : (
+        <View style={{ gap: 10 }}>
+          {avisos.map((a) => {
+            const I = Icone[a.tipo];
+            return (
+              <Pressable key={a.id} disabled={!a.escalaId || a.tipo === "troca"} onPress={() => router.push(`/escala/${a.escalaId}`)} style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 14, ...sombra1 }}>
+                <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
+                  <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><I size={18} color={M.azul} /></View>
+                  <View style={{ flex: 1, paddingRight: 14 }}>
+                    <Text style={{ fontFamily: F.medio, fontSize: 13.5, lineHeight: 19, color: M.grafite }}>{a.titulo}</Text>
+                    <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio, marginTop: 2 }}>{a.sub}</Text>
+                  </View>
+                  {a.novo ? <View style={{ position: "absolute", top: 2, right: 2, width: 8, height: 8, borderRadius: 4, backgroundColor: M.cruz }} /> : null}
+                </View>
+                {a.tipo === "troca" && a.escalaId && a.vagaId ? (
+                  <View style={{ flexDirection: "row", gap: 8, marginTop: 12, marginLeft: 50 }}>
+                    <Btn tipo="pri" pequeno style={{ flex: 1 }} carregando={ocupado === a.vagaId + "true"} onPress={() => responder(a.escalaId!, a.vagaId!, true)}>Aceitar troca</Btn>
+                    <Btn pequeno style={{ flex: 1 }} carregando={ocupado === a.vagaId + "false"} onPress={() => responder(a.escalaId!, a.vagaId!, false)}>Não posso</Btn>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+      <Nota>Os mesmos avisos chegam como notificação no celular.</Nota>
     </View>
   );
 }
-
