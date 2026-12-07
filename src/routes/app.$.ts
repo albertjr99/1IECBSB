@@ -9,6 +9,8 @@ import { createFileRoute } from "@tanstack/react-router";
 let html: string | null = null;
 
 async function pagina(request: Request) {
+  // arquivo que não existe (tem extensão) não vira a página do app
+  if (/\.[a-z0-9]{2,5}$/i.test(new URL(request.url).pathname)) return new Response("Não encontrado", { status: 404 });
   if (!html) {
     const r = await fetch(new URL("/app/index.html", request.url));
     if (!r.ok) return new Response("Aplicativo indisponível", { status: 503 });

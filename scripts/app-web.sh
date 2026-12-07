@@ -26,6 +26,11 @@ cab = """
 s = s.replace("</head>", cab + "  </head>", 1)
 open(p, "w", encoding="utf-8").write(s)
 PY
+# pastas chamadas node_modules não vão para o git nem para a Vercel: renomeia
+if [ -d "$SAIDA/assets/node_modules" ]; then
+  mv "$SAIDA/assets/node_modules" "$SAIDA/assets/pacotes"
+  grep -rlZ "/assets/node_modules/" "$SAIDA" | xargs -0 -r sed -i 's#/assets/node_modules/#/assets/pacotes/#g'
+fi
 # troca só os arquivos gerados; manifesto e ícones de public/app ficam
 rm -rf public/app/_expo public/app/assets public/app/index.html public/app/metadata.json public/app/favicon.ico
 cp -r "$SAIDA"/. public/app/
