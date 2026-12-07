@@ -12,9 +12,9 @@ import * as Haptics from "expo-haptics";
 import { Aviso, Carregando, Tela } from "@/componentes/ui";
 import { IconeMinisterio } from "@/componentes/IconeMinisterio";
 import { horaBR } from "@/componentes/MinhasEscalas";
-import { Av, Btn, DEG_HOJE, Degrade, M, Ondas, gc, sombra1, sombra2 } from "@/componentes/escalas/Pecas";
+import { CLARA as PAPEL, NOITE_FIXA, CEU, Av, Btn, DEG_HOJE, Degrade, M, Ondas, gc, sombra1, sombra2 } from "@/componentes/escalas/Pecas";
 import { avisarLideresPlantao, carregarPlantao, type Plantao } from "@/lib/escalas";
-import { F } from "@/lib/tema";
+import { F, useTema } from "@/lib/tema";
 import { dataComDia, nomeCurto, primeiroNome } from "@/lib/util";
 
 function Anel({ ok, total }: { ok: number; total: number }) {
@@ -26,7 +26,7 @@ function Anel({ ok, total }: { ok: number; total: number }) {
         <Circle cx={46} cy={46} r={r} stroke="#7FD3A6" strokeWidth={9} strokeLinecap="round" fill="none" strokeDasharray={`${l * p} ${l}`} />
       </Svg>
       <Text style={{ fontFamily: F.extra, fontSize: 24, color: "#fff" }}>{ok}</Text>
-      <Text style={{ fontFamily: F.semi, fontSize: 10, color: M.ceu, marginTop: -2 }}>de {total}</Text>
+      <Text style={{ fontFamily: F.semi, fontSize: 10, color: CEU, marginTop: -2 }}>de {total}</Text>
     </View>
   );
 }
@@ -37,6 +37,7 @@ function Estado({ r }: { r?: string }) {
 }
 
 export default function TelaPlantao() {
+  useTema(); // redesenha quando o tema muda
   const [d, setD] = useState<Plantao | null>(null);
   const [erro, setErro] = useState("");
   const [avisando, setAvisando] = useState(false);
@@ -62,13 +63,13 @@ export default function TelaPlantao() {
 
   return (
     <Tela voltar titulo="Plantão" atualizar={carregar}>
-      <View style={{ borderRadius: M.rXl, padding: 22, overflow: "hidden", flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: M.noite, ...sombra2 }}>
+      <View style={{ borderRadius: M.rXl, padding: 22, overflow: "hidden", flexDirection: "row", alignItems: "center", gap: 16, backgroundColor: NOITE_FIXA, ...sombra2 }}>
         <Degrade cores={DEG_HOJE} angulo={140} raio={M.rXl} />
         <Ondas />
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.8, textTransform: "uppercase", color: M.ceu }}>{d.ehHoje ? "Hoje · oficial de plantão" : "Próximo culto · plantão"}</Text>
+          <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.8, textTransform: "uppercase", color: CEU }}>{d.ehHoje ? "Hoje · oficial de plantão" : "Próximo culto · plantão"}</Text>
           <Text style={{ fontFamily: F.negrito, fontSize: 22, lineHeight: 26, letterSpacing: -0.4, color: "#fff" }}>{dataComDia(d.dia)}{culto ? ` · ${horaBR(culto.inicio)}` : ""}</Text>
-          <Text numberOfLines={2} style={{ fontFamily: F.regular, fontSize: 13, color: M.ceu }}>{[...new Set(d.cultos.map((x) => x.titulo))].join(" · ") || "Nenhuma escala publicada"}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: F.regular, fontSize: 13, color: CEU }}>{[...new Set(d.cultos.map((x) => x.titulo))].join(" · ") || "Nenhuma escala publicada"}</Text>
         </View>
         <Anel ok={d.confirmados} total={d.total} />
       </View>
@@ -109,7 +110,7 @@ export default function TelaPlantao() {
             </Pressable>
             {g.pessoas.map((p) => (
               <View key={p.vagaId} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1, borderTopColor: M.linha }}>
-                {p.membroId ? <Av id={p.membroId} nome={p.nome ?? ""} foto={p.foto} tam={32} /> : <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#C9D6E0" }} />}
+                {p.membroId ? <Av id={p.membroId} nome={p.nome ?? ""} foto={p.foto} tam={32} /> : <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderStyle: "dashed", borderColor: M.tracejado }} />}
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 13.5, color: p.membroId ? M.grafite : M.medio }}>{p.membroId ? nomeCurto(p.nome ?? "") : "Vaga vazia"}</Text>
                   <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>{p.funcao}</Text>
@@ -125,15 +126,15 @@ export default function TelaPlantao() {
         <View style={{ gap: 10 }}>
           <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.noite, marginHorizontal: 4 }}>Como sai no boletim</Text>
           <View style={{ backgroundColor: "#FFFFFF", borderRadius: 6, padding: 16, gap: 6, transform: [{ rotate: "-0.6deg" }], ...sombra2 }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", borderBottomWidth: 2, borderBottomColor: M.azul, paddingBottom: 6, marginBottom: 4 }}>
-              <Text style={{ fontFamily: F.negrito, fontSize: 10.5, color: M.azul }}>Boletim Dominical</Text>
-              <Text style={{ fontFamily: F.medio, fontSize: 10, color: M.medio }}>{dataComDia(d.dia)}</Text>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", borderBottomWidth: 2, borderBottomColor: PAPEL.azul, paddingBottom: 6, marginBottom: 4 }}>
+              <Text style={{ fontFamily: F.negrito, fontSize: 10.5, color: PAPEL.azul }}>Boletim Dominical</Text>
+              <Text style={{ fontFamily: F.medio, fontSize: 10, color: PAPEL.medio }}>{dataComDia(d.dia)}</Text>
             </View>
-            <View style={{ backgroundColor: M.azul, paddingHorizontal: 8, paddingVertical: 4, alignSelf: "flex-start" }}><Text style={{ fontFamily: F.negrito, fontSize: 9, letterSpacing: 1.4, textTransform: "uppercase", color: "#fff" }}>Escala de serviços e dons</Text></View>
+            <View style={{ backgroundColor: PAPEL.azul, paddingHorizontal: 8, paddingVertical: 4, alignSelf: "flex-start" }}><Text style={{ fontFamily: F.negrito, fontSize: 9, letterSpacing: 1.4, textTransform: "uppercase", color: "#fff" }}>Escala de serviços e dons</Text></View>
             {boletim.map(([f, n, mi, falta], i) => (
-              <View key={i} style={{ flexDirection: "row", gap: 10, paddingVertical: 3, paddingHorizontal: 6, backgroundColor: falta ? "#FFF7D6" : i % 2 ? M.nevoa : "transparent" }}>
-                <Text style={{ flex: 1, fontFamily: F.semi, fontSize: 11.5, color: M.azul }} numberOfLines={1}>{f} <Text style={{ fontFamily: F.regular, color: M.medio }}>({mi})</Text></Text>
-                <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.grafite }} numberOfLines={1}>{n}</Text>
+              <View key={i} style={{ flexDirection: "row", gap: 10, paddingVertical: 3, paddingHorizontal: 6, backgroundColor: falta ? "#FFF7D6" : i % 2 ? PAPEL.nevoa : "transparent" }}>
+                <Text style={{ flex: 1, fontFamily: F.semi, fontSize: 11.5, color: PAPEL.azul }} numberOfLines={1}>{f} <Text style={{ fontFamily: F.regular, color: PAPEL.medio }}>({mi})</Text></Text>
+                <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: PAPEL.grafite }} numberOfLines={1}>{n}</Text>
               </View>
             ))}
           </View>

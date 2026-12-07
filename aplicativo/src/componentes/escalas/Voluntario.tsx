@@ -12,13 +12,13 @@ import * as Haptics from "expo-haptics";
 import { IconeMinisterio } from "../IconeMinisterio";
 import { falta, horaBR } from "../MinhasEscalas";
 import { EditarPreparo } from "./GradeMes";
-import { Av, Btn, Cand, Chips, Combinado, DataM, DEG_CAB, DEG_PROX, Degrade, FolhaM, GTag, M, Membros, Ondas, Pilha, Prep, Repertorio, St, Tema, Traje, gc, sombra1, sombra2, type Estado } from "./Pecas";
+import { CEU, Av, Btn, Cand, Chips, Combinado, DataM, DEG_CAB, DEG_PROX, Degrade, FolhaM, GTag, M, Membros, Ondas, Pilha, Prep, Repertorio, St, Tema, Traje, gc, sombra1, sombra2, type Estado } from "./Pecas";
 import {
   cancelarTroca, pedirTroca, removerAusencia, responderEscala, responderTroca, salvarDias, salvarPrefs, trocaCandidatos,
   type Candidato, type EscalaVista, type InicioEscalas, type VagaVista,
 } from "@/lib/escalas";
 import { useMembro } from "@/lib/sessao";
-import { F } from "@/lib/tema";
+import { F, useTema } from "@/lib/tema";
 import { dataBR, hojeBrasilia, nomeCurto, primeiroNome } from "@/lib/util";
 
 type Aba = "escalas" | "indisp" | "avisos";
@@ -31,6 +31,7 @@ const estadoDa = (v: VagaVista): Estado => (v.troca ? "troca" : v.resposta === "
 const ROT_ESTADO: Record<Estado, string> = { ok: "Confirmado", pend: "Aguardando você", nao: "Você recusou", troca: "Troca pendente", sug: "", neutro: "" };
 
 export function EscalasVoluntario({ d, recarregar }: { d: InicioEscalas; recarregar: () => Promise<void> | void }) {
+  useTema(); // redesenha quando o tema muda (a paleta M acompanha)
   const { membro } = useMembro();
   const [aba, setAba] = useState<Aba>("escalas");
   const pendentes = d.proximas.reduce((n, e) => n + e.vagas.filter((v) => e.minhas.includes(v.id) && v.resposta === "pendente").length, 0);
@@ -47,7 +48,7 @@ export function EscalasVoluntario({ d, recarregar }: { d: InicioEscalas; recarre
         <Ondas />
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.8, textTransform: "uppercase", color: M.ceu }}>{titulos[aba][0]}</Text>
+            <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.8, textTransform: "uppercase", color: CEU }}>{titulos[aba][0]}</Text>
             <Text style={{ fontFamily: F.negrito, fontSize: 25, letterSpacing: -0.5, color: "#fff", marginTop: 4 }}>{titulos[aba][1]}</Text>
           </View>
           <Av id={membro.id} nome={membro.nome} foto={membro.foto} tam={44} borda="rgba(255,255,255,0.25)" fundo={["rgba(255,255,255,0.16)", "#FFFFFF"]} />
@@ -55,7 +56,7 @@ export function EscalasVoluntario({ d, recarregar }: { d: InicioEscalas; recarre
       </View>
 
       {/* abas flutuantes (.abas) */}
-      <View onLayout={(e) => setLarg(e.nativeEvent.layout.width - 12)} style={{ flexDirection: "row", marginHorizontal: 14, marginTop: -32, backgroundColor: "rgba(255,255,255,0.96)", borderRadius: 24, padding: 6, ...sombra2 }}>
+      <View onLayout={(e) => setLarg(e.nativeEvent.layout.width - 12)} style={{ flexDirection: "row", marginHorizontal: 14, marginTop: -32, backgroundColor: M.branco, borderRadius: 24, padding: 6, ...sombra2 }}>
         {larg ? <View style={{ position: "absolute", top: 6, bottom: 6, left: 6 + (larg / 3) * idx, width: larg / 3, borderRadius: 18, backgroundColor: M.ceu }} /> : null}
         {ABAS.map(([k, r, I, n]) => {
           const ativo = aba === k;
@@ -99,7 +100,7 @@ function Titulo({ titulo, dir }: { titulo: string; dir?: string }) {
   );
 }
 
-const Nota = ({ children, claro }: { children: ReactNode; claro?: boolean }) => <Text style={{ fontFamily: F.regular, fontSize: 12, lineHeight: 17, color: claro ? M.ceu : M.medio, marginTop: 8, marginHorizontal: 2 }}>{children}</Text>;
+const Nota = ({ children, claro }: { children: ReactNode; claro?: boolean }) => <Text style={{ fontFamily: F.regular, fontSize: 12, lineHeight: 17, color: claro ? CEU : M.medio, marginTop: 8, marginHorizontal: 2 }}>{children}</Text>;
 
 // ─────────────────────────────── Escalas ───────────────────────────────
 
@@ -238,27 +239,27 @@ function Prox({ e, minhas, acoes, preparo }: { e: EscalaVista; minhas: VagaVista
   const est = estadoDa(minhas[0]!);
   const extra = !e.musicas.length && !e.tema ? undefined : e.observacoes?.split("\n")[0];
   return (
-    <Pressable onPress={() => router.push(`/escala/${e.id}`)} style={{ borderRadius: M.rL, padding: 20, overflow: "hidden", shadowColor: "#002A47", shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 16 }, elevation: 8, backgroundColor: M.azul }}>
+    <Pressable onPress={() => router.push(`/escala/${e.id}`)} style={{ borderRadius: M.rL, padding: 20, overflow: "hidden", shadowColor: "#002A47", shadowOpacity: 0.28, shadowRadius: 22, shadowOffset: { width: 0, height: 16 }, elevation: 8, backgroundColor: "#00436F" }}>
       <Degrade cores={DEG_PROX} angulo={145} raio={M.rL} />
       <Ondas opacidade={0.12} />
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-        <Text style={{ flex: 1, fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.5, textTransform: "uppercase", color: M.ceu }}>{SEM[b.getUTCDay()]} · {b.getUTCDate()} de {MESES[b.getUTCMonth()]} · {horaBR(e.inicio)}</Text>
+        <Text style={{ flex: 1, fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.5, textTransform: "uppercase", color: CEU }}>{SEM[b.getUTCDay()]} · {b.getUTCDate()} de {MESES[b.getUTCMonth()]} · {horaBR(e.inicio)}</Text>
         <View style={{ backgroundColor: "rgba(255,255,255,0.14)", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }}><Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: "#fff" }}>{falta(e.inicio).toLowerCase()}</Text></View>
       </View>
       <Text style={{ fontFamily: F.negrito, fontSize: 24, lineHeight: 28, letterSpacing: -0.5, color: "#fff", marginTop: 12, marginBottom: 2 }}>{e.titulo}</Text>
-      <Text style={{ fontFamily: F.regular, fontSize: 13, color: M.ceu }}>{e.local || e.ministerio}</Text>
+      <Text style={{ fontFamily: F.regular, fontSize: 13, color: CEU }}>{e.local || e.ministerio}</Text>
       <View style={{ marginTop: 12 }}><GTag nome={e.ministerio} claro /></View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", marginTop: 14, backgroundColor: "#fff", borderRadius: 999, paddingLeft: 8, paddingRight: 14, paddingVertical: 7 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "flex-start", marginTop: 14, backgroundColor: M.branco, borderRadius: 999, paddingLeft: 8, paddingRight: 14, paddingVertical: 7 }}>
         <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><IconeMinisterio chave={e.icone} size={12} color={g} /></View>
         <Text style={{ fontFamily: F.negrito, fontSize: 13, color: M.noite }}>{minhas.map((v) => v.funcao).join(" e ")}</Text>
       </View>
       {outros.length ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 14 }}>
           <Pilha pessoas={outros.map((v) => ({ id: v.membroId, nome: v.nome ?? "", foto: v.foto }))} />
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.regular, fontSize: 12, color: M.ceu }}>com {outros.map((v) => primeiroNome(v.nome ?? "")).join(", ")}</Text>
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.regular, fontSize: 12, color: CEU }}>com {outros.map((v) => primeiroNome(v.nome ?? "")).join(", ")}</Text>
         </View>
       ) : null}
-      {extra ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 }}><CalendarDays size={14} color={M.ceu} /><Text style={{ flex: 1, fontFamily: F.regular, fontSize: 12, color: M.ceu }}>{extra}</Text></View> : null}
+      {extra ? <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 }}><CalendarDays size={14} color={M.ceu} /><Text style={{ flex: 1, fontFamily: F.regular, fontSize: 12, color: CEU }}>{extra}</Text></View> : null}
       {preparo ? <View style={{ marginTop: 16 }}>{preparo}</View> : null}
       {est !== "pend" ? <View style={{ marginTop: 16 }}><St e={est} texto={ROT_ESTADO[est]} branco /></View> : null}
       {acoes}
@@ -333,7 +334,7 @@ function Ministerios({ d }: { d: InicioEscalas }) {
       </View>
       {d.plantao || lidera ? (
         <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", marginTop: 10, ...sombra1 }}>
-          {d.plantao ? linha("p", () => router.push("/escala/plantao"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.azul, alignItems: "center", justifyContent: "center" }}><ShieldCheck size={19} color="#fff" /></View>, "Plantão do culto", "Quem já confirmou, em todos os ministérios") : null}
+          {d.plantao ? linha("p", () => router.push("/escala/plantao"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.acao, alignItems: "center", justifyContent: "center" }}><ShieldCheck size={19} color="#fff" /></View>, "Plantão do culto", "Quem já confirmou, em todos os ministérios") : null}
           {lidera ? linha("c", () => router.push("/calendario"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><CalendarDays size={19} color={M.azul} /></View>, "Calendário do próximo ano", "Peça as datas do seu departamento", undefined, d.plantao ? 1 : 0) : null}
         </View>
       ) : null}
@@ -470,7 +471,7 @@ function AbaIndisp({ d, recarregar }: { d: InicioEscalas; recarregar: () => Prom
               <View key={dia} style={{ width: W, aspectRatio: 1, padding: 2 }}>
                 <Pressable disabled={passado} onPress={() => alterar(dia)} accessibilityLabel={`${i + 1} de ${MESES[m! - 1]}${tem ? ", tem culto" : ""}${x ? ", indisponível" : ""}`}
                   style={({ pressed }) => ({ flex: 1, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: x ? M.nao : pressed ? M.nevoa : "transparent", transform: [{ scale: pressed ? 0.9 : 1 }] })}>
-                  <Text style={{ fontFamily: F.semi, fontSize: 13.5, color: x ? "#fff" : passado ? "#B5C4D0" : M.grafite }}>{i + 1}</Text>
+                  <Text style={{ fontFamily: F.semi, fontSize: 13.5, color: x ? "#fff" : passado ? M.passado : M.grafite }}>{i + 1}</Text>
                   {tem ? <View style={{ position: "absolute", bottom: 4, width: 5, height: 5, borderRadius: 3, backgroundColor: x ? "#fff" : M.azul }} /> : null}
                 </Pressable>
               </View>
@@ -503,7 +504,7 @@ function AbaIndisp({ d, recarregar }: { d: InicioEscalas; recarregar: () => Prom
               <Text style={{ fontFamily: F.medio, fontSize: 13.5, color: M.grafite }}>Mesmo culto que {primeiroNome(d.conjuge)}</Text>
               <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>para revezar com as crianças, desligue</Text>
             </View>
-            <Switch value={junto} onValueChange={setJunto} trackColor={{ true: M.ok, false: "#D3DDE5" }} thumbColor="#fff" />
+            <Switch value={junto} onValueChange={setJunto} trackColor={{ true: M.ok, false: M.alca }} thumbColor="#fff" />
           </View>
         ) : null}
       </View>

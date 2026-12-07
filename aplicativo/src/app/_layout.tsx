@@ -23,6 +23,7 @@ import { Aguardando, Bloqueio, CriarSenha, Entrar } from "@/componentes/Acesso";
 import { biometriaLigada } from "@/lib/biometria";
 import { Aviso } from "@/componentes/ui";
 import { Vinheta } from "@/componentes/Vinheta";
+import { aplicarPaleta } from "@/componentes/escalas/Pecas";
 import { InstalarIphone, precisaInstalar } from "@/componentes/AppWeb";
 import { TelaAtualizar, useAtualizacaoObrigatoria, useRecarregarQuandoMudar } from "@/componentes/Atualizacao";
 import { carregarToken, chamar, definirToken, ErroApi, quandoExpirar, temToken } from "@/lib/api";
@@ -53,6 +54,7 @@ export default function Raiz() {
 
   const escuro = membro?.prefs.tema === "escuro" || (membro?.prefs.tema !== "claro" && sistema === "dark");
   const c = escuro ? ESCURO : CLARO;
+  aplicarPaleta(escuro); // telas de escalas seguem o tema
   const letra = ESCALA_LETRA[(membro?.prefs.letra ?? 3) - 1] ?? 1;
 
   const carregar = useCallback(async () => {

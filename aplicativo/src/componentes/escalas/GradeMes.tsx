@@ -10,12 +10,12 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
 import * as Haptics from "expo-haptics";
 import { horaBR } from "../MinhasEscalas";
-import { Av, Btn, Cand, FolhaM, M, St, gc, sombra2, type Estado } from "./Pecas";
+import { CEU, Av, Btn, Cand, FolhaM, M, St, gc, sombra2, type Estado } from "./Pecas";
 import {
   candidatosVaga, ehEspecial, gradeVaga, mesDe, publicarMes, salvarPreparo, sugerirMes,
   type Candidato, type DadosMinisterio, type EscalaVista, type Musica, type TemaEscala, type VagaVista,
 } from "@/lib/escalas";
-import { F } from "@/lib/tema";
+import { F, useTema } from "@/lib/tema";
 import { hojeBrasilia, nomeCurto, primeiroNome } from "@/lib/util";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -30,7 +30,7 @@ const H_LIN = 58;
 const cel = (h: number, i: number) => ({
   height: h, justifyContent: "center" as const, paddingHorizontal: 10,
   borderBottomWidth: 1, borderBottomColor: M.linha,
-  backgroundColor: i >= 0 && i % 2 ? "#FAFCFD" : M.branco,
+  backgroundColor: i >= 0 && i % 2 ? M.zebra : M.branco,
 });
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -38,7 +38,7 @@ const pl = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
 const mesMais = (mes: string, n: number) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a!, m! - 1 + n, 1)).toISOString().slice(0, 7); };
 const estadoVaga = (v: VagaVista): Estado => (v.sugerida ? "sug" : v.troca ? "troca" : v.resposta === "confirmado" ? "ok" : v.resposta === "recusado" ? "nao" : "pend");
 const SUB: Record<Estado, string> = { ok: "confirmado", pend: "aguardando", sug: "sugerido", nao: "recusou", troca: "troca pedida", neutro: "" };
-const COR_SUB: Record<Estado, string> = { ok: M.ok, pend: M.pend, sug: M.sug, nao: M.nao, troca: M.sug, neutro: M.medio };
+const corSub = (e: Estado) => ({ ok: M.ok, pend: M.pend, sug: M.sug, nao: M.nao, troca: M.sug, neutro: M.medio })[e];
 
 function Campo(p: TextInputProps) {
   return <TextInput placeholderTextColor={M.medio + "99"} {...p} style={[{ minHeight: p.multiline ? 88 : 44, paddingHorizontal: 12, paddingVertical: p.multiline ? 10 : 0, borderRadius: 12, borderWidth: 1.5, borderColor: M.linha, backgroundColor: M.branco, fontFamily: F.medio, fontSize: 14, color: M.grafite, textAlignVertical: p.multiline ? "top" : "center" }, p.style]} />;
@@ -46,6 +46,7 @@ function Campo(p: TextInputProps) {
 const Rot = ({ children }: { children: string }) => <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.4, textTransform: "uppercase", color: M.medio }}>{children}</Text>;
 
 export function GradeMes({ d, recarregar }: { d: DadosMinisterio; recarregar: () => Promise<unknown> }) {
+  useTema(); // redesenha quando o tema muda
   const m = d.ministerio;
   const cor = gc(m.nome);
   const [agora] = useState(() => Date.now() - 3 * 3600e3);
@@ -128,7 +129,7 @@ export function GradeMes({ d, recarregar }: { d: DadosMinisterio; recarregar: ()
           {/* coluna fixa: as funções */}
           <View style={{ width: ROT, borderRightWidth: 1.5, borderRightColor: M.linha, backgroundColor: M.branco, zIndex: 1 }}>
             <View style={[cel(H_CAB, -1), { backgroundColor: M.nevoa, justifyContent: "flex-end", paddingBottom: 10 }]}><Rot>Função</Rot></View>
-            <View style={[cel(H_PREP, -1), { backgroundColor: "#F7FAFC" }]}><Rot>Preparo</Rot></View>
+            <View style={[cel(H_PREP, -1), { backgroundColor: M.tinta }]}><Rot>Preparo</Rot></View>
             {linhas.map((l, i) => (
               <View key={`${l.f.id}${l.k}`} style={[cel(H_LIN, i), i === linhas.length - 1 && { borderBottomWidth: 0 }]}>
                 <Text numberOfLines={2} style={{ fontFamily: F.negrito, fontSize: 12.5, lineHeight: 16, color: M.grafite }}>{l.rotulo}</Text>
@@ -144,9 +145,9 @@ export function GradeMes({ d, recarregar }: { d: DadosMinisterio; recarregar: ()
                 <View key={e.id} style={{ width: COL, borderRightWidth: ultima ? 0 : 1, borderRightColor: M.linha }}>
                   {/* cabeçalho: a data */}
                   <View style={[cel(H_CAB, -1), { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: M.nevoa }]}>
-                    <View style={{ width: 40, height: 44, borderRadius: 12, backgroundColor: esp ? M.azul : M.branco, alignItems: "center", justifyContent: "center", ...(esp ? {} : { borderWidth: 1, borderColor: M.linha }) }}>
+                    <View style={{ width: 40, height: 44, borderRadius: 12, backgroundColor: esp ? M.acao : M.branco, alignItems: "center", justifyContent: "center", ...(esp ? {} : { borderWidth: 1, borderColor: M.linha }) }}>
                       <Text style={{ fontFamily: F.extra, fontSize: 16, lineHeight: 18, color: esp ? "#fff" : M.noite }}>{b.getUTCDate()}</Text>
-                      <Text style={{ fontFamily: F.negrito, fontSize: 9, letterSpacing: 0.6, textTransform: "uppercase", color: esp ? M.ceu : M.medio }}>{SEM[b.getUTCDay()]}</Text>
+                      <Text style={{ fontFamily: F.negrito, fontSize: 9, letterSpacing: 0.6, textTransform: "uppercase", color: esp ? CEU : M.medio }}>{SEM[b.getUTCDay()]}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 12, color: M.grafite }}>{horaBR(e.inicio)}</Text>
@@ -154,14 +155,14 @@ export function GradeMes({ d, recarregar }: { d: DadosMinisterio; recarregar: ()
                       {e.situacao === "rascunho" ? <Text style={{ fontFamily: F.negrito, fontSize: 9, letterSpacing: 0.8, textTransform: "uppercase", color: M.sug }}>rascunho</Text> : null}
                     </View>
                   </View>
-                  <View style={[cel(H_PREP, -1), { backgroundColor: "#F7FAFC", paddingHorizontal: 6 }]}>
+                  <View style={[cel(H_PREP, -1), { backgroundColor: M.tinta, paddingHorizontal: 6 }]}>
                     <CelulaPreparo e={e} repertorio={m.repertorio} onPress={() => setPrep(e)} />
                   </View>
                   {linhas.map((l, i) => {
                     const v = e.vagas.filter((x) => x.funcaoId === l.f.id)[l.k];
                     return (
                       <View key={`${l.f.id}${l.k}`} style={[cel(H_LIN, i), { paddingHorizontal: 6 }, i === linhas.length - 1 && { borderBottomWidth: 0 }]}>
-                        {v ? <CelulaVaga v={v} onPress={() => setVaga({ e, v })} /> : <Text style={{ textAlign: "center", fontFamily: F.regular, fontSize: 13, color: "#C9D6E0" }}>—</Text>}
+                        {v ? <CelulaVaga v={v} onPress={() => setVaga({ e, v })} /> : <Text style={{ textAlign: "center", fontFamily: F.regular, fontSize: 13, color: M.tracejado }}>—</Text>}
                       </View>
                     );
                   })}
@@ -174,7 +175,7 @@ export function GradeMes({ d, recarregar }: { d: DadosMinisterio; recarregar: ()
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, columnGap: 14 }}>
         {([["ok", "Confirmado"], ["pend", "Aguardando"], ["sug", "Sugerido, não publicado"], ["nao", "Recusou"]] as const).map(([e, r]) => (
-          <View key={e} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: COR_SUB[e] }} /><Text style={{ fontFamily: F.semi, fontSize: 11.5, color: M.medio }}>{r}</Text></View>
+          <View key={e} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: corSub(e) }} /><Text style={{ fontFamily: F.semi, fontSize: 11.5, color: M.medio }}>{r}</Text></View>
         ))}
         <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>Tracejado = vaga vazia · data em azul = culto especial</Text>
       </View>
@@ -188,7 +189,7 @@ export function GradeMes({ d, recarregar }: { d: DadosMinisterio; recarregar: ()
 /** Pílula da vaga (.pil): avatar com a bolinha de estado, nome e o estado colorido. */
 function CelulaVaga({ v, onPress }: { v: VagaVista; onPress: () => void }) {
   if (!v.membroId) return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 42, borderRadius: 999, borderWidth: 1.5, borderStyle: "dashed", borderColor: pressed ? M.azul : "#C9D6E0", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ height: 42, borderRadius: 999, borderWidth: 1.5, borderStyle: "dashed", borderColor: pressed ? M.azul : M.tracejado, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 })}>
       <Plus size={13} color={M.medio} /><Text style={{ fontFamily: F.negrito, fontSize: 12, color: M.medio }}>Escalar</Text>
     </Pressable>
   );
@@ -202,7 +203,7 @@ function CelulaVaga({ v, onPress }: { v: VagaVista; onPress: () => void }) {
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 12, color: e === "nao" ? M.nao : M.grafite, textDecorationLine: e === "nao" ? "line-through" : "none" }}>{primeiroNome(v.nome ?? "")}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 10.5, color: COR_SUB[e] }}>{SUB[e]}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 10.5, color: corSub(e) }}>{SUB[e]}</Text>
       </View>
     </Pressable>
   );
@@ -211,7 +212,7 @@ function CelulaVaga({ v, onPress }: { v: VagaVista; onPress: () => void }) {
 function CelulaPreparo({ e, repertorio, onPress }: { e: EscalaVista; repertorio: boolean; onPress: () => void }) {
   const tem = repertorio ? e.musicas.length || e.traje : e.tema;
   if (!tem) return (
-    <Pressable onPress={onPress} style={{ height: 50, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#C9D6E0", alignItems: "center", justifyContent: "center" }}>
+    <Pressable onPress={onPress} style={{ height: 50, borderRadius: 12, borderWidth: 1.5, borderStyle: "dashed", borderColor: M.tracejado, alignItems: "center", justifyContent: "center" }}>
       <Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: M.medio }}>+ {repertorio ? "Repertório" : "Lição / tema"}</Text>
     </Pressable>
   );
@@ -270,7 +271,11 @@ type MusicaForm = { id?: string; titulo: string; tom: string; link: string; cifr
  * Preparo da escala. `soMusicas`: o(a) ministro(a) escalado(a) mexe só nas
  * músicas (título, tom, cifra e link); dress code e lição ficam com o líder.
  */
-export function EditarPreparo({ e, repertorio, soMusicas, fechar, recarregar }: { e: EscalaVista; repertorio: boolean; soMusicas?: boolean; fechar: () => void; recarregar: () => Promise<unknown> | void }) {
+export function EditarPreparo(p: Parameters<typeof EditarPreparoCorpo>[0]) {
+  useTema();
+  return <EditarPreparoCorpo {...p} />;
+}
+function EditarPreparoCorpo({ e, repertorio, soMusicas, fechar, recarregar }: { e: EscalaVista; repertorio: boolean; soMusicas?: boolean; fechar: () => void; recarregar: () => Promise<unknown> | void }) {
   const [musicas, setMusicas] = useState<MusicaForm[]>(() => (e.musicas.length ? e.musicas.map((m) => ({ id: m.id, titulo: m.titulo, tom: m.tom ?? "", link: m.link ?? "", cifra: m.cifra ?? "", hino: m.hino, artista: m.artista })) : [{ titulo: "", tom: "", link: "", cifra: "" }]));
   const [traje, setTraje] = useState(e.traje ?? "");
   const [tema, setTema] = useState<TemaEscala>(() => e.tema ?? { rotulo: /ebd|escola|infantil|classe/i.test(e.titulo + e.ministerio) ? "Lição do dia" : "Neste culto", titulo: "" });

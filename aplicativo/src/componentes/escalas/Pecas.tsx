@@ -16,19 +16,47 @@ import { useAlturaTeclado } from "@/lib/teclado";
 import { IconeMinisterio } from "../IconeMinisterio";
 import { useFoto } from "@/lib/foto";
 
-/** Tokens do protótipo. */
-export const M = {
+/** Tokens do protótipo (tema claro). */
+export const CLARA = {
+  escuro: false,
   branco: "#FFFFFF", nevoa: "#F3F6F9", azul: "#00436F", azul2: "#0A5A8F", noite: "#002A47", ceu: "#D9E6EF", medio: "#5B7F99", grafite: "#1D2B36", linha: "#E3EAF0", fundo: "#EEF2F6",
   cruz: "#CC2127",
   ok: "#17845A", okBg: "#E4F4EC", pend: "#B0700F", pendBg: "#FCF1DE", nao: "#C0392B", naoBg: "#FCE9E7", sug: "#3D5FB4", sugBg: "#E9EEFA",
+  /** fundo de botões e chips selecionados */
+  acao: "#00436F",
+  zebra: "#FAFCFD", tinta: "#F7FAFC", tracejado: "#C9D6E0", alca: "#D3DDE5", selBg: "#F2F7FB", passado: "#B5C4D0",
   rXl: 28, rL: 20, r: 14, rS: 10,
 };
+/** O mesmo desenho no modo escuro: superfícies azul-noite, texto claro, estados mais suaves. */
+const ESCURA: typeof CLARA = {
+  escuro: true,
+  branco: "#141F2A", nevoa: "#1C2935", azul: "#8FB6D3", azul2: "#8FB6D3", noite: "#E9EFF5", ceu: "#1F3448", medio: "#8AA3B8", grafite: "#D7E1EA", linha: "#26364A", fundo: "#0B1219",
+  cruz: "#E5484D",
+  ok: "#4CC38A", okBg: "rgba(76,195,138,0.15)", pend: "#E5A84B", pendBg: "rgba(229,168,75,0.15)", nao: "#F07468", naoBg: "rgba(240,116,104,0.15)", sug: "#93AAF0", sugBg: "rgba(147,170,240,0.15)",
+  acao: "#1C5C8F",
+  zebra: "#17232F", tinta: "#17232F", tracejado: "#34465A", alca: "#34465A", selBg: "#1A2E42", passado: "#4A5D70",
+  rXl: 28, rL: 20, r: 14, rS: 10,
+};
+/** Paleta em uso (segue o tema do app: a raiz chama aplicarPaleta). */
+export const M = { ...CLARA };
+export function aplicarPaleta(escuro: boolean) { if (M.escuro !== escuro) Object.assign(M, escuro ? ESCURA : CLARA); }
+/** Textos sobre os cartões azuis (iguais nos dois temas). */
+export const CEU = "#D9E6EF";
+export const NOITE_FIXA = "#002A47";
 export const sombra1 = { shadowColor: "#002A47", shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 } as const;
 export const sombra2 = { shadowColor: "#002A47", shadowOpacity: 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: 10 }, elevation: 5 } as const;
 export const sombra3 = { shadowColor: "#002A47", shadowOpacity: 0.22, shadowRadius: 34, shadowOffset: { width: 0, height: 18 }, elevation: 10 } as const;
 
 /** Cor de cada ministério (como no protótipo). */
+const CLAREAR: Record<string, string> = { "#1F64AD": "#6FA6E6", "#0B7F8F": "#4DC1CF", "#6B4EA8": "#A98BE6", "#9A5B2E": "#D9965F", "#A3456F": "#E07FA8", "#3E5872": "#9DB4CC" };
 export function gc(nome: string): { g: string; bg: string } {
+  const c = gcClaro(nome);
+  if (!M.escuro) return c;
+  const g = CLAREAR[c.g] ?? M.azul;
+  const [r, gg, b] = [1, 3, 5].map((i) => parseInt(g.slice(i, i + 2), 16));
+  return { g, bg: `rgba(${r},${gg},${b},0.16)` };
+}
+function gcClaro(nome: string): { g: string; bg: string } {
   const n = nome.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   if (/louvor|musica|coral|banda/.test(n)) return { g: "#1F64AD", bg: "#E3EEFA" };
   if (/\bsom\b|multimid|midia|tecnic|transmiss|projec/.test(n)) return { g: "#0B7F8F", bg: "#DDF1F3" };
@@ -37,7 +65,7 @@ export function gc(nome: string): { g: string; bg: string } {
   // antes de "oração": "Porteiros de oração" é acolhimento
   if (/portaria|recepc|porteir|oficia|plantao|acolh|diacon/.test(n)) return { g: "#A3456F", bg: "#F8E8EF" };
   if (/prega|estudo|palavra|pulpito|oracao|intercess/.test(n)) return { g: "#3E5872", bg: "#E6ECF2" };
-  return { g: M.azul, bg: M.ceu };
+  return { g: CLARA.azul, bg: CLARA.ceu };
 }
 
 /** Degradê de fundo (o CSS do protótipo usa linear-gradient). */
@@ -78,17 +106,17 @@ export function Ondas({ opacidade = 0.13 }: { opacidade?: number }) {
 }
 
 export type Estado = "ok" | "pend" | "nao" | "troca" | "sug" | "neutro";
-const EST: Record<Estado, { cor: string; bg: string }> = {
+const est = (e: Estado) => ({
   ok: { cor: M.ok, bg: M.okBg }, pend: { cor: M.pend, bg: M.pendBg }, nao: { cor: M.nao, bg: M.naoBg },
   troca: { cor: M.sug, bg: M.sugBg }, sug: { cor: M.sug, bg: M.sugBg }, neutro: { cor: M.medio, bg: M.nevoa },
-};
-export const corEstado = (e: Estado) => EST[e].cor;
+})[e];
+export const corEstado = (e: Estado) => est(e).cor;
 
 /** Pílula de estado (.st): bolinha + texto. */
 export function St({ e, texto, branco, style }: { e: Estado; texto: string; branco?: boolean; style?: StyleProp<ViewStyle> }) {
-  const s = EST[e];
+  const s = est(e);
   return (
-    <View style={[{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: branco ? "rgba(255,255,255,0.95)" : s.bg }, style]}>
+    <View style={[{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: branco ? M.branco : s.bg }, style]}>
       <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: s.cor }} />
       <Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: s.cor }}>{texto}</Text>
     </View>
@@ -97,7 +125,7 @@ export function St({ e, texto, branco, style }: { e: Estado; texto: string; bran
 
 /** Botão pílula (.btn): pri, padrão (névoa), claro, vidro. */
 export function Btn({ children, onPress, tipo = "pad", carregando, desativado, pequeno, icone, style }: { children: ReactNode; onPress?: () => void; tipo?: "pri" | "pad" | "claro" | "vidro"; carregando?: boolean; desativado?: boolean; pequeno?: boolean; icone?: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const bg = { pri: M.azul, pad: M.nevoa, claro: M.branco, vidro: "rgba(255,255,255,0.14)" }[tipo];
+  const bg = { pri: M.acao, pad: M.nevoa, claro: M.branco, vidro: "rgba(255,255,255,0.14)" }[tipo];
   const cor = { pri: "#FFFFFF", pad: M.azul, claro: M.noite, vidro: "#FFFFFF" }[tipo];
   return (
     <Pressable
@@ -128,7 +156,7 @@ export function Av({ id, nome, foto, tam = 34, borda, fundo }: { id?: string; no
 }
 
 /** Avatares empilhados (.pilha). */
-export function Pilha({ pessoas, borda = M.noite, max = 5 }: { pessoas: { id?: string; nome: string; foto?: string }[]; borda?: string; max?: number }) {
+export function Pilha({ pessoas, borda = NOITE_FIXA, max = 5 }: { pessoas: { id?: string; nome: string; foto?: string }[]; borda?: string; max?: number }) {
   return (
     <View style={{ flexDirection: "row" }}>
       {pessoas.slice(0, max).map((p, i) => <View key={i} style={{ marginLeft: i ? -8 : 0 }}><Av id={p.id} nome={p.nome} foto={p.foto} tam={28} borda={borda} /></View>)}
@@ -162,7 +190,7 @@ export function FolhaM({ titulo, sub, aoFechar, children }: { titulo: string; su
       <View style={{ flex: 1, justifyContent: "flex-end", paddingTop: ins.top + 12 }}>
         <Pressable onPress={aoFechar} style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0,26,46,0.42)" }]} />
         <View style={{ maxHeight: "86%", backgroundColor: M.branco, borderTopLeftRadius: 28, borderTopRightRadius: 28, marginBottom: teclado, paddingBottom: teclado ? 10 : ins.bottom + 14 }}>
-          <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: "#D3DDE5", alignSelf: "center", marginTop: 10, marginBottom: 14 }} />
+          <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: M.alca, alignSelf: "center", marginTop: 10, marginBottom: 14 }} />
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 10, gap: 14 }}>
             <View>
               <Text style={{ fontFamily: F.negrito, fontSize: 18, letterSpacing: -0.2, color: M.noite }}>{titulo}</Text>
@@ -183,7 +211,7 @@ export function Chips({ opcoes, valor, aoMudar }: { opcoes: string[]; valor: str
       {opcoes.map((o) => {
         const sel = o === valor;
         return (
-          <Pressable key={o} onPress={() => aoMudar(sel ? "" : o)} style={{ borderWidth: 1.5, borderColor: sel ? M.azul : M.linha, backgroundColor: sel ? M.azul : M.branco, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 }}>
+          <Pressable key={o} onPress={() => aoMudar(sel ? "" : o)} style={{ borderWidth: 1.5, borderColor: sel ? M.azul : M.linha, backgroundColor: sel ? M.acao : M.branco, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 }}>
             <Text style={{ fontFamily: F.semi, fontSize: 13, color: sel ? "#fff" : M.grafite }}>{o}</Text>
           </Pressable>
         );
@@ -195,7 +223,7 @@ export function Chips({ opcoes, valor, aoMudar }: { opcoes: string[]; valor: str
 /** Cartão de candidato (.cand): avatar, nome, motivo e etiqueta Livre/Bloqueado/Melhor. */
 export function Cand({ id, nome, foto, motivo, ok, melhor, sel, carregando, onPress }: { id?: string; nome: string; foto?: string; motivo: string; ok: boolean; melhor?: boolean; sel?: boolean; carregando?: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderRadius: M.r, borderWidth: 1.5, borderColor: sel ? M.azul : M.linha, backgroundColor: sel ? "#F2F7FB" : M.branco, opacity: ok ? 1 : 0.5 }}>
+    <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 10, borderRadius: M.r, borderWidth: 1.5, borderColor: sel ? M.azul : M.linha, backgroundColor: sel ? M.selBg : M.branco, opacity: ok ? 1 : 0.5 }}>
       <Av id={id} nome={nome} foto={foto} tam={34} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 13.5, color: M.grafite }}>{nome}</Text>
