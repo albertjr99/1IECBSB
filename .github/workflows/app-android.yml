@@ -5,6 +5,9 @@
 #   IECB_UPLOAD_KEYSTORE_BASE64  (o arquivo .jks em base64)
 #   IECB_UPLOAD_STORE_PASSWORD, IECB_UPLOAD_KEY_ALIAS, IECB_UPLOAD_KEY_PASSWORD
 # Sem esses segredos, os arquivos saem sem assinatura (para assinar à parte).
+# Com eles, o APK assinado vira a atualização obrigatória: o passo final grava
+# public/app/versao-android.json e quem estiver com versão antiga é levado a
+# instalar a nova ao abrir o app.
 name: App Android
 
 on:
@@ -88,6 +91,7 @@ jobs:
           fi
           echo "TAG=app-android-v$VERSAO-$CODIGO-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
           echo "VERSAO=$VERSAO" >> "$GITHUB_ENV"
+          echo "CODIGO=$CODIGO" >> "$GITHUB_ENV"
           ls -la ../saida
 
       - name: Publicar na Release
@@ -97,3 +101,19 @@ jobs:
           NOTA="Aplicativo dos membros $VERSAO (Android). APK para instalar direto; AAB para a Google Play."
           [ "$ASSINADO" = 0 ] && NOTA="$NOTA Arquivos sem assinatura: cadastre a chave de envio nos segredos do repositório."
           gh release create "$TAG" ../saida/* --title "App Android $VERSAO (build ${GITHUB_RUN_NUMBER})" --notes "$NOTA" --prerelease
+
+      - name: Avisar os aparelhos (atualização obrigatória)
+        if: env.ASSINADO == '1'
+        working-directory: .
+        run: |
+          export URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/iecb-membros-$VERSAO.apk"
+          node -e '
+            const fs = require("fs"); const p = "public/app/versao-android.json";
+            const a = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : {};
+            fs.writeFileSync(p, JSON.stringify({ ...a, versionCode: Number(process.env.CODIGO), versao: process.env.VERSAO, url: process.env.URL, obrigatoria: true }, null, 2) + "\n");
+          '
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/app/versao-android.json
+          git commit -m "App Android $VERSAO: atualização obrigatória para os aparelhos" || exit 0
+          for i in 1 2 3; do git pull --rebase --autostash -q origin main && git push -q origin HEAD:main && break; sleep 5; done
