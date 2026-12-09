@@ -35,6 +35,7 @@ function Privacidade() {
         </Bloco>
         <Bloco titulo="Aplicativo dos membros">
           <p>O aplicativo “1ª IEC Brasília” (Google Play, App Store e versão web) é só para membros, com cadastro aprovado pela secretaria. Guardamos o nome, o celular, o e-mail, a data de nascimento e, se você quiser, uma foto. Também ficam na sua conta as preferências de leitura, os versículos e hinos guardados e a última leitura da Bíblia.</p>
+          <p>Para segurança e organização, a administração da igreja vê um registro de uso do aplicativo: quando a conta entrou, que áreas foram abertas, em que tipo de aparelho e as ações feitas (por exemplo, confirmar uma escala ou pedir troca). Nas votações, registramos apenas que o membro votou, nunca em quem.</p>
           <p>As contribuições por Pix são feitas no app do seu banco: o aplicativo não recebe dados bancários nem de cartão. Quando você informa que fez um Pix, registramos o tipo, o valor e a data para a tesouraria conferir.</p>
           <p>Se você permitir notificações, o aparelho recebe um código de notificação para avisos da igreja (boletim, votações e reuniões). Nas reuniões online, a sala é do serviço Jitsi Meet e registramos a sua presença.</p>
           <p>Os dados não são vendidos nem usados para publicidade. Você pode excluir a conta a qualquer momento no próprio aplicativo (Mais → Excluir minha conta); os registros de contribuições permanecem com a tesouraria, como exige a contabilidade da igreja.</p>

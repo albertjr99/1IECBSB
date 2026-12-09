@@ -1,10 +1,10 @@
 /**
- * Acessos e atividades: quem está no painel agora, quem entrou, onde mexeu.
- * Só para a administração. Lê o registro permanente do painel (desde o começo),
- * com filtro de período, pessoa e tipo.
+ * Acessos e atividades: quem está no painel e no aplicativo agora, quem entrou,
+ * onde mexeu. Só para a administração. Lê o registro permanente (desde o começo),
+ * com filtro de período, origem (painel ou app), pessoa e tipo.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, Eye, Loader2, LogIn, LogOut, Pencil, RefreshCw, Search, ShieldAlert, Smartphone } from "lucide-react";
+import { Download, Eye, Loader2, LogIn, LogOut, Monitor, Pencil, RefreshCw, Search, ShieldAlert, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { atividadesPainel } from "@/lib/api-atividades";
 import { rotuloPapel } from "@/lib/permissoes";
@@ -15,6 +15,12 @@ import { Avatar } from "./Avatar";
 type Dados = Awaited<ReturnType<typeof atividadesPainel>>;
 type Registro = Dados["registros"][number];
 type Tipo = "acesso" | "alteracao" | "navegacao" | "alerta";
+type Origem = "painel" | "app";
+
+/** Registros do aplicativo dos membros começam com "[app] " (src/server/atividades-app.ts). */
+const PREFIXO_APP = "[app] ";
+const doApp = (a: Registro) => a.acao.startsWith(PREFIXO_APP);
+const acaoDe = (a: Registro) => (doApp(a) ? a.acao.slice(PREFIXO_APP.length) : a.acao);
 
 /** Início do registro pedido pela administração. */
 const DESDE_PADRAO = "2026-11-30";
@@ -27,6 +33,13 @@ const TIPOS: { id: Tipo; rotulo: string; Icone: typeof LogIn }[] = [
 ];
 
 function tipoDe(a: Registro): Tipo {
+  if (doApp(a)) {
+    const x = acaoDe(a);
+    if (x === "Tentou entrar no app sem sucesso") return "alerta";
+    if (x === "Abriu") return "navegacao";
+    if (/^(Abriu o app|Entrou no app|Saiu do app)$/.test(x)) return "acesso";
+    return "alteracao";
+  }
   if (a.acao === "Tentou entrar sem sucesso") return "alerta";
   if (a.acao === "Abriu área do painel") return "navegacao";
   if (/^(Entrou no painel|Voltou ao painel|Saiu do painel|Criou a própria senha|Trocou a visão do painel)$/.test(a.acao)) return "acesso";
@@ -35,6 +48,17 @@ function tipoDe(a: Registro): Tipo {
 
 /** Em que parte do painel foi a alteração (para o selo ao lado). */
 function areaDe(a: Registro) {
+  if (doApp(a)) {
+    const x = acaoDe(a).toLowerCase();
+    if (x === "abriu") return a.detalhe;
+    if (/escala|troca|servir|repertório|líder|vaga/.test(x)) return "Escalas";
+    if (/vot/.test(x)) return "Votação";
+    if (/contribui/.test(x)) return "Ofertas";
+    if (/senha|perfil|preferências do app/.test(x)) return "Perfil";
+    if (/calendário|datas/.test(x)) return "Calendário";
+    if (/certid/.test(x)) return "Certidões";
+    return "";
+  }
   const t = `${a.acao} ${a.detalhe}`.toLowerCase();
   if (a.acao === "Abriu área do painel") return a.detalhe;
   if (/boletim/.test(t)) return "Boletim";
@@ -65,6 +89,7 @@ export function PainelAtividades() {
   const [carregando, setCarregando] = useState(false);
   const [pessoa, setPessoa] = useState("");
   const [tipos, setTipos] = useState<Set<Tipo>>(new Set(["acesso", "alteracao", "navegacao", "alerta"]));
+  const [origens, setOrigens] = useState<Set<Origem>>(new Set(["painel", "app"]));
   const [busca, setBusca] = useState("");
 
   const carregar = useCallback(async (quieto = false) => {
@@ -80,8 +105,8 @@ export function PainelAtividades() {
   const registros = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return (dados?.registros ?? []).filter((a) =>
-      tipos.has(tipoDe(a)) && (!pessoa || a.autor === pessoa) && (!q || `${a.autor} ${a.acao} ${a.detalhe}`.toLowerCase().includes(q)));
-  }, [dados, tipos, pessoa, busca]);
+      tipos.has(tipoDe(a)) && origens.has(doApp(a) ? "app" : "painel") && (!pessoa || a.autor === pessoa) && (!q || `${a.autor} ${a.acao} ${a.detalhe}`.toLowerCase().includes(q)));
+  }, [dados, tipos, origens, pessoa, busca]);
 
   const porDia = useMemo(() => {
     const m = new Map<string, Registro[]>();
@@ -103,16 +128,30 @@ export function PainelAtividades() {
     return r;
   }, [dados]);
 
+  // quem usou o app no período (lado direito)
+  const noAppPeriodo = useMemo(() => {
+    const r = new Map<string, { acessos: number; acoes: number; ultima: string }>();
+    for (const a of dados?.registros ?? []) {
+      if (!doApp(a) || tipoDe(a) === "alerta") continue;
+      const x = r.get(a.autor) ?? { acessos: 0, acoes: 0, ultima: a.criadoEm };
+      const t = tipoDe(a);
+      if (t === "acesso" && acaoDe(a) !== "Saiu do app") x.acessos++;
+      if (t === "alteracao") x.acoes++;
+      if (a.criadoEm > x.ultima) x.ultima = a.criadoEm;
+      r.set(a.autor, x);
+    }
+    return [...r.entries()].sort((a, b) => b[1].ultima.localeCompare(a[1].ultima));
+  }, [dados]);
   const online = (dados?.pessoas ?? []).filter((p) => p.online);
   const autores = useMemo(() => [...new Set([...(dados?.pessoas ?? []).map((p) => p.nome), ...(dados?.registros ?? []).map((a) => a.autor)])].sort((a, b) => a.localeCompare(b)), [dados]);
   const fotoDe = (nome: string) => dados?.pessoas.find((p) => p.nome === nome)?.foto ?? null;
 
   const baixarCsv = () => {
-    const linhas = [["Data", "Hora", "Pessoa", "O que fez", "Detalhe", "Área"], ...registros.map((a) => [diaBrasilia(a.criadoEm), hora(a.criadoEm), a.autor, a.acao, a.detalhe, areaDe(a)])];
+    const linhas = [["Data", "Hora", "Pessoa", "Onde", "O que fez", "Detalhe", "Área"], ...registros.map((a) => [diaBrasilia(a.criadoEm), hora(a.criadoEm), a.autor, doApp(a) ? "App" : "Painel", acaoDe(a), a.detalhe, areaDe(a)])];
     const csv = "﻿" + linhas.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
-    a.href = url; a.download = `atividades-painel-${desde}-a-${ate}.csv`; a.click();
+    a.href = url; a.download = `atividades-${desde}-a-${ate}.csv`; a.click();
     URL.revokeObjectURL(url);
   };
 
@@ -124,7 +163,7 @@ export function PainelAtividades() {
       <header>
         <p className="ef-sobre">Administração</p>
         <h2 className="ef-titulo mt-2">Acessos e atividades</h2>
-        <p className="ef-sub mt-1.5 max-w-[720px] !text-[15px]">Quem está no painel agora, quem entrou e onde mexeu. O registro guarda tudo; escolha o período e filtre por pessoa ou tipo.</p>
+        <p className="ef-sub mt-1.5 max-w-[720px] !text-[15px]">Quem está no painel e no aplicativo agora, quem entrou e onde mexeu. O registro guarda tudo; escolha o período e filtre por origem, pessoa ou tipo.</p>
       </header>
 
       {/* agora */}
@@ -158,6 +197,35 @@ export function PainelAtividades() {
         </div>
       </section>
 
+      {/* agora no app */}
+      <section className="ef-peca">
+        <div className="flex items-center justify-between gap-3 border-b border-p-borda px-5 py-4 sm:px-6">
+          <h3 className="flex items-center gap-2.5 text-[16px] font-bold text-p-texto">
+            <Smartphone size={16} className={(dados?.noApp.length ?? 0) ? "text-emerald-500" : "text-p-suave"} />
+            Agora no aplicativo
+          </h3>
+          <span className="text-[12.5px] text-p-suave">usaram nos últimos 10 minutos</span>
+        </div>
+        <div className="px-5 py-4 sm:px-6">
+          {!dados ? <Loader2 className="animate-spin text-p-suave" /> : dados.noApp.length === 0 ? (
+            <p className="text-[14px] text-p-suave">Ninguém usando o aplicativo agora.</p>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {dados.noApp.map((p) => (
+                <li key={p.nome + p.em} className="flex items-center gap-3 border border-p-borda bg-p-realce/40 px-3.5 py-3">
+                  <span className="relative"><Avatar nome={p.nome} foto={null} tamanho={40} /><span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full bg-emerald-500 ring-2 ring-[var(--p-cartao,#fff)]" /></span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[14.5px] font-bold text-p-texto">{p.nome}</span>
+                    <span className="block truncate text-[12.5px] text-p-texto-2">em <b>{p.area}</b> · {hora(p.em)}</span>
+                    <span className="flex items-center gap-1 truncate text-[11.5px] text-p-suave"><Smartphone size={11} /> {p.plataforma}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
       {/* filtros */}
       <section className="ef-peca grid gap-4 px-5 py-4 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
@@ -174,6 +242,17 @@ export function PainelAtividades() {
             de <input type="date" value={desde} max={ate} onChange={(e) => e.target.value && setDesde(e.target.value)} className="h-9 border border-p-borda bg-transparent px-2 text-p-texto" />
             até <input type="date" value={ate} min={desde} max={hoje} onChange={(e) => e.target.value && setAte(e.target.value)} className="h-9 border border-p-borda bg-transparent px-2 text-p-texto" />
           </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-[12px] font-bold uppercase tracking-[0.14em] text-p-suave">Origem</span>
+          {([["painel", "Painel", Monitor], ["app", "Aplicativo", Smartphone]] as const).map(([id, rotulo, Icone]) => {
+            const on = origens.has(id);
+            return (
+              <button key={id} type="button" aria-pressed={on} onClick={() => setOrigens((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; })} className={cn(chip, on ? "border-p-acento/60 bg-p-realce text-p-acento" : "border-p-borda text-p-suave line-through decoration-1")}>
+                <Icone size={14} /> {rotulo}
+              </button>
+            );
+          })}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-[12px] font-bold uppercase tracking-[0.14em] text-p-suave">Mostrar</span>
@@ -218,7 +297,8 @@ export function PainelAtividades() {
                   <ul>
                     {itens.map((a) => {
                       const t = tipoDe(a);
-                      const Ic = a.acao === "Saiu do painel" ? LogOut : ICONE[t];
+                      const Ic = a.acao === "Saiu do painel" || acaoDe(a) === "Saiu do app" ? LogOut : ICONE[t];
+                      const x = acaoDe(a);
                       const area = areaDe(a);
                       return (
                         <li key={a.id} className="flex items-start gap-3 px-5 py-2 hover:bg-p-hover/50 sm:px-6">
@@ -226,7 +306,8 @@ export function PainelAtividades() {
                           <Avatar nome={a.autor.replace(/[“”]/g, "")} foto={fotoDe(a.autor)} tamanho={26} />
                           <span className="min-w-0 flex-1 text-[13.5px] leading-snug">
                             <b className="text-p-texto">{a.autor}</b>{" "}
-                            <span className={cn("text-p-texto-2", t === "alerta" && "font-semibold text-[#CC2127]")}>{a.acao.charAt(0).toLowerCase() + a.acao.slice(1)}</span>
+                            {doApp(a) && <span className="mr-1 inline-flex translate-y-[-1px] items-center gap-0.5 rounded-sm bg-p-realce px-1.5 py-px align-middle text-[10.5px] font-bold uppercase tracking-wide text-p-acento"><Smartphone size={10} /> App</span>}
+                            <span className={cn("text-p-texto-2", t === "alerta" && "font-semibold text-[#CC2127]")}>{x.charAt(0).toLowerCase() + x.slice(1)}</span>
                             {a.detalhe && t !== "navegacao" && <span className="text-p-suave"> — {a.acao === "Trocou a visão do painel" ? `vendo como ${rotuloPapel(a.detalhe)}` : a.detalhe}</span>}
                             {t === "navegacao" && <span className="text-p-suave">: {a.detalhe}</span>}
                           </span>
@@ -264,6 +345,23 @@ export function PainelAtividades() {
               );
             })}
           </ul>
+          <div className="border-y border-p-borda px-5 py-4"><h3 className="flex items-center gap-2 text-[16px] font-bold text-p-texto"><Smartphone size={15} /> No aplicativo</h3><p className="mt-0.5 text-[12.5px] text-p-suave">Membros que usaram o app no período.</p></div>
+          {noAppPeriodo.length === 0 ? <p className="px-5 py-4 text-[13px] text-p-suave">Ninguém usou o app no período.</p> : (
+            <ul className="max-h-[420px] divide-y divide-p-borda overflow-y-auto">
+              {noAppPeriodo.map(([nome, r]) => (
+                <li key={nome}>
+                  <button type="button" onClick={() => setPessoa((x) => (x === nome ? "" : nome))} className={cn("flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-p-hover/50", pessoa === nome && "bg-p-realce")}>
+                    <Avatar nome={nome} foto={null} tamanho={30} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13.5px] font-bold text-p-texto">{nome}</span>
+                      <span className="block truncate text-[12px] text-p-suave">visto {quando(r.ultima)}</span>
+                    </span>
+                    <span className="shrink-0 text-right text-[11.5px] leading-tight text-p-suave"><b className="text-[13px] text-p-texto">{r.acessos}</b> acessos<br /><b className="text-[13px] text-p-texto">{r.acoes}</b> ações</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </aside>
       </div>
     </div>

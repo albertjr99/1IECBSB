@@ -24,6 +24,8 @@ export const atividadesPainel = createServerFn({ method: "GET" })
     const s = await sessaoFresca();
     if (!s || (s.papelReal ?? s.papel) !== "admin") throw new Error("Só a administração vê os acessos ao painel.");
     const { listarAuditoria } = await import("../server/armazem");
+    // uma vez: atividades do app desde 06/12, recuperadas do que já tinha data
+    await (await import("../server/atividades-app")).recuperarAtividadesApp();
     const { lerPresenca, AUSENTE_MS } = await import("../server/atividades");
     // dias no horário de Brasília (UTC−3)
     const desde = `${data.desde}T03:00:00.000Z`;
@@ -35,5 +37,10 @@ export const atividadesPainel = createServerFn({ method: "GET" })
       const online = Boolean(p && agora - Date.parse(p.em) < AUSENTE_MS);
       return { usuario: u.usuario, nome: u.nome, papel: u.papel, foto: u.foto ?? null, online, area: online ? p!.area : "", visto: p?.em ?? null, desde: online ? p!.desde : null, dispositivo: p?.dispositivo ?? "" };
     }));
-    return { registros: await listarAuditoria({ desde, ate, limite: 5000 }), pessoas, agora: new Date().toISOString() };
+    // quem está usando o aplicativo (últimos 10 minutos)
+    const { lerPresencaApp, ONLINE_APP_MS } = await import("../server/atividades-app");
+    const noApp = Object.values(await lerPresencaApp())
+      .filter((p) => p.area && agora - Date.parse(p.em) < ONLINE_APP_MS)
+      .sort((a, b) => b.em.localeCompare(a.em));
+    return { registros: await listarAuditoria({ desde, ate, limite: 5000 }), pessoas, noApp, agora: new Date().toISOString() };
   });

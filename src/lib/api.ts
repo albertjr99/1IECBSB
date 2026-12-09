@@ -172,7 +172,7 @@ export const listarVersoes = createServerFn({ method: "GET" }).handler(async () 
   const { exigirAcesso } = await import("../server/auth");
   const { listarVersoes: lv, listarAuditoria } = await import("../server/armazem");
   await exigirAcesso("alteracoes");
-  return { versoes: await lv(), auditoria: await listarAuditoria() };
+  return { versoes: await lv(), auditoria: await listarAuditoria({ semApp: true }) };
 });
 
 export const carregarVersao = createServerFn({ method: "POST" })

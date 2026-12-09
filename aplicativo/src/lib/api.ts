@@ -27,6 +27,11 @@ export async function carregarToken() { token = await guardar.ler(); return toke
 export async function definirToken(t: string | null) { token = t; await guardar.gravar(t); }
 export const temToken = () => !!token;
 export const tokenAtual = () => token;
+
+/** Para a administração saber de onde veio o acesso (Android, iPhone pela tela de início…). */
+const PLATAFORMA = Platform.OS === "web"
+  ? (typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent) ? "web-iphone" : "web")
+  : Platform.OS;
 export function quandoExpirar(fn: () => void) { aoExpirar = fn; }
 
 export class ErroApi extends Error { constructor(msg: string, public sessao = false, public rede = false) { super(msg); } }
@@ -36,7 +41,7 @@ export async function chamar<T>(acao: string, dados?: unknown): Promise<T> {
   try {
     r = await fetch(`${API}/api/m`, {
       method: "POST",
-      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: { "content-type": "application/json", "x-iecb-plataforma": PLATAFORMA, ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ acao, dados: dados ?? {} }),
     });
   } catch {

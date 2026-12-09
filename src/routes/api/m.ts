@@ -8,7 +8,7 @@ import { createFileRoute } from "@tanstack/react-router";
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "POST, OPTIONS",
-  "access-control-allow-headers": "content-type, authorization",
+  "access-control-allow-headers": "content-type, authorization, x-iecb-plataforma",
 };
 
 const json = (d: unknown, status = 200) => Response.json(d, { status, headers: CORS });
@@ -179,9 +179,13 @@ async function tratar(request: Request) {
   try { corpo = await request.json(); } catch { return json({ erro: "Pedido inválido." }, 400); }
   const fn = corpo.acao ? ACOES[corpo.acao] : undefined;
   if (!fn) return json({ erro: "Ação desconhecida." }, 404);
+  const { anotarApp } = await import("@/server/atividades-app");
   try {
-    return json({ ok: true, dados: (await fn(corpo.dados ?? {})) ?? null });
+    const dados = (await fn(corpo.dados ?? {})) ?? null;
+    await anotarApp(corpo.acao!, corpo.dados, dados, true, request); // atividades para a administração
+    return json({ ok: true, dados });
   } catch (e) {
+    if (corpo.acao === "entrar") await anotarApp("entrar", corpo.dados, null, false, request);
     const msg = e instanceof Error ? e.message : "Erro inesperado.";
     const sessao = /Entre novamente/.test(msg);
     return json({ erro: msg, sessao }, sessao ? 401 : 400);
