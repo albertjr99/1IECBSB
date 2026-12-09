@@ -59,7 +59,10 @@ export default function Escala() {
   };
   const apagar = () => Alert.alert(e.situacao === "publicada" ? "Cancelar escala" : "Apagar rascunho", e.situacao === "publicada" ? "Os escalados serão avisados." : "Este rascunho será apagado.", [
     { text: "Voltar", style: "cancel" },
-    { text: e.situacao === "publicada" ? "Cancelar escala" : "Apagar", style: "destructive", onPress: async () => { await excluirEscala(e.id).catch(() => {}); router.back(); } },
+    { text: e.situacao === "publicada" ? "Cancelar escala" : "Apagar", style: "destructive", onPress: async () => {
+      try { await excluirEscala(e.id); if (router.canGoBack()) router.back(); else router.replace("/participar"); }
+      catch (x) { Alert.alert("Não foi possível", x instanceof Error ? x.message : "Tente de novo."); }
+    } },
   ]);
 
   return (

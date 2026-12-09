@@ -23,6 +23,7 @@ import { Aguardando, Bloqueio, CriarSenha, Entrar } from "@/componentes/Acesso";
 import { biometriaLigada } from "@/lib/biometria";
 import { Aviso } from "@/componentes/ui";
 import { Vinheta } from "@/componentes/Vinheta";
+import { DialogoWeb } from "@/componentes/DialogoWeb";
 import { aplicarPaleta } from "@/componentes/escalas/Pecas";
 import { InstalarIphone, precisaInstalar } from "@/componentes/AppWeb";
 import { TelaAtualizar, useAtualizacaoObrigatoria, useRecarregarQuandoMudar } from "@/componentes/Atualizacao";
@@ -140,6 +141,7 @@ export default function Raiz() {
       <TemaCtx.Provider value={{ c, letra }}>
         <StatusBar style={estado === "dentro" && ativo ? (escuro ? "light" : "dark") : "light"} />
         {conteudo}
+        <DialogoWeb />
       </TemaCtx.Provider>
     </SafeAreaProvider>
     </KeyboardProvider>
