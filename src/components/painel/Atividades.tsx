@@ -19,8 +19,10 @@ type Origem = "painel" | "app";
 
 /** Registros do aplicativo dos membros começam com "[app] " (src/server/atividades-app.ts). */
 const PREFIXO_APP = "[app] ";
-const doApp = (a: Registro) => a.acao.startsWith(PREFIXO_APP);
-const acaoDe = (a: Registro) => (doApp(a) ? a.acao.slice(PREFIXO_APP.length) : a.acao);
+/** Registros antigos feitos pelo próprio membro no app, antes do prefixo existir. */
+const DO_APP_ANTIGOS = new Set(["Pediu cadastro no aplicativo", "Excluiu a própria conta do aplicativo"]);
+const doApp = (a: Registro) => a.acao.startsWith(PREFIXO_APP) || DO_APP_ANTIGOS.has(a.acao);
+const acaoDe = (a: Registro) => (a.acao.startsWith(PREFIXO_APP) ? a.acao.slice(PREFIXO_APP.length) : a.acao);
 
 /** Início do registro pedido pela administração. */
 const DESDE_PADRAO = "2026-11-30";
@@ -55,6 +57,7 @@ function areaDe(a: Registro) {
     if (/vot/.test(x)) return "Votação";
     if (/contribui/.test(x)) return "Ofertas";
     if (/senha|perfil|preferências do app/.test(x)) return "Perfil";
+    if (/cadastro|conta do aplicativo/.test(x)) return "Membros do app";
     if (/calendário|datas/.test(x)) return "Calendário";
     if (/certid/.test(x)) return "Certidões";
     return "";

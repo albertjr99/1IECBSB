@@ -16,7 +16,7 @@ const JANELA_PRESENCA = 2 * 60_000;
 export const ONLINE_APP_MS = 10 * 60_000;
 
 type Quem = { id: string; nome: string };
-export type PresencaApp = { nome: string; em: string; area: string; plataforma: string };
+export type PresencaApp = { nome: string; em: string; area: string; plataforma: string; telas?: Record<string, string> };
 
 /** Telas: ação de leitura → nome da área no app. */
 const TELAS: Record<string, string> = {
@@ -98,7 +98,7 @@ async function presenca(eu: Quem, area: string, plataforma: string) {
   if (u && agora - u.em < JANELA_PRESENCA && u.area === area) return;
   ultimaPresenca.set(eu.id, { em: agora, area });
   const mapa = (await ler<Record<string, PresencaApp>>("app-presenca")) ?? {};
-  mapa[eu.id] = { nome: eu.nome, em: new Date(agora).toISOString(), area, plataforma };
+  mapa[eu.id] = { ...mapa[eu.id], nome: eu.nome, em: new Date(agora).toISOString(), area, plataforma };
   // guarda só quem passou pelo app nos últimos 2 dias
   for (const [k, v] of Object.entries(mapa)) if (agora - Date.parse(v.em) > 2 * 86_400_000) delete mapa[k];
   await gravar("app-presenca", mapa);
@@ -136,11 +136,20 @@ export async function anotarApp(acao: string, dados: unknown, resultado: unknown
     const tela = acao === "sessao" ? "" : TELAS[acao];
     if (acao === "sessao" || tela) {
       const [o, det] = acao === "sessao" ? ["Abriu o app", plataforma] : ["Abriu", tela!];
-      const k = `${eu.id}|${o}|${det}`;
+      const k = `${o}|${det}`;
       const agora = Date.now();
-      if (agora - (ultimoRegistro.get(k) ?? 0) > JANELA_TELA) {
-        ultimoRegistro.set(k, agora);
-        await registrar(eu.nome, PREFIXO_APP + o, det);
+      // 1x a cada 30 min por pessoa e tela: o controle fica no banco (a Vercel usa vários servidores)
+      if (agora - (ultimoRegistro.get(`${eu.id}|${k}`) ?? 0) > JANELA_TELA) {
+        ultimoRegistro.set(`${eu.id}|${k}`, agora);
+        const mapa = (await ler<Record<string, PresencaApp>>("app-presenca")) ?? {};
+        const visto = mapa[eu.id]?.telas?.[k];
+        if (!visto || agora - Date.parse(visto) > JANELA_TELA) {
+          await registrar(eu.nome, PREFIXO_APP + o, det);
+          const r = mapa[eu.id] ?? { nome: eu.nome, em: new Date(agora).toISOString(), area: tela || "Início", plataforma };
+          r.telas = Object.fromEntries(Object.entries({ ...(r.telas ?? {}), [k]: new Date(agora).toISOString() }).filter(([, v]) => agora - Date.parse(v) < JANELA_TELA * 2));
+          mapa[eu.id] = r;
+          await gravar("app-presenca", mapa);
+        }
       }
       await presenca(eu, tela || "Início", plataforma);
       return;
