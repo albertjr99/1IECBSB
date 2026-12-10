@@ -47,7 +47,93 @@ function semana(data: string, mudar: (b: Boletim, blocos: { p1: BlocoArtigo; p2:
 export const REVISOES: Record<string, number> = { "2026-11-29": 2 };
 export const marcaDaCarga = (data: string) => ((REVISOES[data] ?? 1) > 1 ? `${data}#${REVISOES[data]}` : data);
 
+/** Aniversariantes de dezembro (iguais nos boletins de 06 e 13/12). */
+const ANIV_DEZEMBRO = [
+  ["2", "Dc. Ricardo Bernardino de Lima"], ["6", "Cidália Varela"], ["7", "César Gabriel Scherpel\nDavi Tomiello Gomes da Silva"],
+  ["10", "Cas. Leonardo e Dandara (10 anos)\nHelena Gomes Quinco"],
+  ["11", "Maria Fernanda Rodrigues Santos\nRubens Ferreira dos Santos\nCas. Wescley e Luciana (22 anos)"],
+  ["12", "Paulo Henrique do Ó Lima\nCas. Wanderson e Dca. Rafaela (28 anos)\nCas. Gleuber e Naranrry (10 anos)"],
+  ["14", "Pb. Jairo Rodrigues da Silva\nTereza Bispo da Graça\nDébora dos Santos Barbosa Tolentino"],
+  ["16", "Cas. Hugo e Dayane Sant’Anna (9 anos)\nAugustus Rodrigues Lourenço"], ["17", "Cas. Pb. Jorge e Dina (38 anos)"],
+  ["18", "Cas. Pb. Jairo e Moema (55 anos)"], ["21", "Maria Ednalda Tomaz Bonacorso\nCas. Renan e Stefanie Alves (13 anos)"],
+  ["23", "Gabriel Martins Rocha"], ["26", "Mariana de Barros Rodrigues da Silva"], ["27", "Rebeca Soares Fortes\nElias Brandão de Souza"],
+  ["28", "Lucas Cordeiro Nascimento Bispo da Graça"], ["30", "Cas. Leandro e Daiany (17 anos)"],
+];
+function anivDezembro(b: Boletim) {
+  const aniv = b.paginas.flatMap((pg) => pg.blocos).find((bl) => bl.tipo === "aniversariantes");
+  if (aniv && aniv.tipo === "aniversariantes") {
+    aniv.titulo = "ANIVERSARIANTES DE DEZEMBRO";
+    aniv.linhas = ANIV_DEZEMBRO.map(([dia, nomes]) => ({ id: id("an"), dia: dia!, nomes: nomes! }));
+  }
+}
+
 export function boletinsNovembro(): Boletim[] {
+  const b13 = semana("2026-12-13", (b, x) => {
+    b.versiculo = "Se o Senhor não edificar a casa, em vão trabalham os que a edificam; se o Senhor não guardar a cidade, em vão vigia a sentinela.";
+    b.versiculoRef = "Salmo 127.1";
+    Object.assign(x.p1, {
+      rotulo: "Pastoral", titulo: "Casar ou não casar", autor: "",
+      texto: `Esse será o primeiro tema das aulas sobre casamento e família em nossa Escola Dominical de Verão, que começa hoje. A primeira aula busca mostrar quanto uma reflexão feita antes do casamento pode evitar problemas depois que a aliança foi assumida. A experiência pastoral não deixa dúvidas quanto à importância do preparo para a vida conjugal. Temos visto muitos casamentos sofridos, e não são poucos os que se desfazem, trazendo tristeza e outras consequências dolorosas para as famílias, para a igreja e para a sociedade. Cremos, portanto, ser necessário iniciar a série de estudos falando sobre o que é o casamento, suas implicações e responsabilidades. Quem pretende casar precisa conhecer tanto a bênção que é essa instituição divina quanto os compromissos que assume ao formar uma família.
+
+Como disse, a experiência pastoral ensina muito sobre o casamento. O pastor lida com crises familiares de toda ordem. As que mais frequentemente chegam ao gabinete dizem respeito à convivência entre marido e mulher. Em algumas situações, fica evidente que teria sido melhor adiar o casamento ou mesmo reconsiderar a decisão de casar. Antes, porém, devo dizer que creio na instituição casamento porque procede da vontade de Deus. Creio também que é possível vivê-lo com alegria, mesmo sendo nós imperfeitos. Há casais que caminham juntos por décadas e assim testemunham o quanto é um privilégio a vida em família. Por isso, incentivo os jovens a buscarem a vontade de Deus a esse respeito e, sendo o caso, a caminharem para o casamento. Entretanto, Jesus e Paulo também dão lugar à vida solteira como uma maneira honrosa de servir ao Senhor (Mt 19.10-12; 1Co 7.7-9,32-35). É preciso, pois, ponderar com seriedade. Quem deseja casar deve perguntar a si mesmo se está disposto a guardar fidelidade, a servir, a receber correção e a rever hábitos que ferem o outro. Quando há recusa persistente em assumir essas responsabilidades, convém tratar disso antes de dar um passo cujas consequências alcançarão o outro e toda a família.
+
+Sei que esse é um tema difícil. Contudo, deve ser tratado, sobretudo na igreja, à luz da verdade e da autoridade das Escrituras. E é possível fazê-lo com franqueza e cuidado. Que assim Deus nos abençoe nessas aulas; que nossas famílias sejam fortalecidas; e que outras famílias sejam formadas segundo a vontade de Deus.`,
+    });
+    Object.assign(x.p2, {
+      rotulo: "Segunda pastoral", titulo: "Não desfaça o casamento", autor: "Pr. Hilário José",
+      texto: `O casamento não deve ser desfeito. É premissa bíblica. Jesus disse: “Portanto, o que Deus ajuntou não o separe o homem” (Mt 19.6). Ninguém está autorizado a desfazer o que foi consagrado diante de Deus. Ainda que alguém presuma ter sido melhor não haver casado, uma vez casado, cabe-lhe honrar ao Senhor na aliança que assumiu, preservando-a. Até há cláusulas de exceção para a dissolução do casamento, mas são exceções, e poucas (Mt 5.32; 19.9; 1 Co 7.12-15). O apartar-se não deve ser por qualquer motivo e, prioritariamente, deve-se sempre buscar a reconciliação, não o rompimento (1Co 7.11). Vejam como as Escrituras impõem resguardar o casamento de separações por motivos banais e/ou oportunistas.
+
+Mas, como tenho dito, observo que muitos problemas de ordem conjugal podem ser evitados quando se esclarece, de antemão, o que o casamento exige. Isso inclui perguntar com honestidade se estamos dispostos a assumir as responsabilidades da vida a dois. E tal ponderação não é para desestimular o desejo por formar uma família; antes, serve para tratar o assunto cobrindo todos os aspectos que o envolvem.
+
+Já presenciei situações em que um marido ou uma esposa demonstrava forte resistência ao que a vida conjugal exige. Tal despreparo pode ser trabalhado com instrução e aconselhamento, inclusive durante o casamento. Também, há o caso da recusa persistente em ouvir, reconhecer o próprio erro e mudar. É lamentável ver alguém que, mesmo cedendo em alguma coisa, o faz com tanto ressentimento e mágoa que passa a viver o casamento como se fosse uma prisão. A vida conjugal é uma das grandes porções de contentamento que Deus nos concede nesta vida (Sl 128; Pv 5.18-19; 18.22; Ec 9.9). É triste, por isso, ver casamentos sendo “empurrados”, como se o máximo que se pudesse esperar deles fosse que se tornassem suportáveis.
+
+Em muitos desses casos, uma pergunta importante ficou para depois: convém casar? É antes de casar que essa pergunta precisa ser feita, com tempo e honestidade para aguardar a resposta.
+
+Há muito a celebrar na vida conjugal. Nela, podemos encontrar companhia para enfrentar a solidão, intimidade para dialogar com confiança e amparo nos dias difíceis. Os filhos, quando vêm, são herança e galardão do Senhor (Sl 127.3). E há algo ainda mais sublime nessa união. Ao falar do amor que se entrega pelo bem do outro, Paulo vê no casamento uma figura do relacionamento entre Cristo e sua Igreja (Ef 5.25-33). É à luz desse amor que aprendemos a cuidar um do outro e a renovar, nos gestos de cada dia, a alegria de tão feliz aliança.`,
+    });
+    x.avisos.itens = avisos([
+      ["Café da manhã", "Oferecido nesta manhã, no Espaço Machado, acontece para agradecermos a Deus pelos aniversariantes do último trimestre do ano."],
+      ["Culto de Natal", "Será no próximo domingo, à noite, 19h. Celebremos o grande evento da História: “...é que hoje vos nasceu, na cidade de Davi, o Salvador, que é Cristo, o Senhor” (Lc 2.11)."],
+      ["O último culto em 2026", "Será no dia 31 de dezembro, 19h. Logo após, teremos nosso jantar, como sempre, por adesão. Logo, uma lista do que será necessário trazer, por família, será organizada pelas diaconisas da igreja."],
+      ["Planeje", "A maioria dos líderes já foram designados ou eleitos, o que permite antecipar os planos específicos para o próximo ano. Planeje e não deixe de antecipar ao Pr. Hilário José as datas para eventos de interesse geral. Vamos deixar todas as atividades da igreja bem organizadas."],
+      ["Escola Dominical de Verão I", "Inicia hoje, para classes de adolescentes, jovens, jovens casados, homens e mulheres, no templo, em conjunto. O Depto. Infantil permanecerá em aulas regulares, com suas adaptações necessárias."],
+      ["Escola Dominical de Verão II", "**Casamento e família**\n\nNesse período de verão, os pastores da igreja ministrarão sobre temas afetos às condições da vida em família. Esse assunto é permanente nesta igreja, pois entendemos que uma igreja forte é formada por famílias também fortes. As aulas serão transmitidas e gravadas para que fiquem registradas."],
+      ["Gratificação de Natal", "Desejamos ofertar aos missionários vinculados à igreja uma ajuda natalina, até o próximo domingo. Interessados em ajudar, falar com o Pr. Hilário José."],
+      ["Gratidão I", "Deixaram o nosso convívio, porque mudaram de cidade, os irmãos da família Gomes da Silva e o Guilherme Moraes. Em breve, pelo mesmo motivo, partirá o Jonathas Silva. Esta igreja é imensamente grata a eles pelo tempo em que serviram por aqui. “Deus vos guarde pelo Seu poder, seja sempre ao vosso lado...”."],
+      ["Jovens", "Elegeram a diretoria para 2027 – **Presidente**: Hélène Amorim; **Vice-Pres.**: Andressa Santos; **Secretária**: Mirelly Belo; **Tesoureira**: Grazielly Belo."],
+      ["Motivos de oração", "Dc. José Alves, internado em clínica de atenção permanente. Agradecendo a Deus pela existência desta igreja que a tantos tem abençoado. Pelos demais idosos, enfermos: Tereza Graça, Lourdes Rodrigues e Aryette Machado.", "caixa"],
+    ]);
+    x.escala.linhas = linhasEscala([
+      ["Pregador(a) da manhã", "Pr. Aluízio Lourenço", "Pr. Aluízio Lourenço"],
+      ["Preg./Dir. Culto Infantil 9h", "Sem. Renan/Alexandra", "Dca. Vera/Dca. Rafaela"],
+      ["Pregador(a) da noite", "Pr. Aluízio Lourenço", "Pr. Hilário José"],
+      ["Dirigente da noite", "Pr. Aluízio Lourenço", "Pr. Hilário José"],
+      ["Oficial de Plantão", "Dca. Rafaela Amorim", "Pb. Jorge Bonacorso"],
+      ["Operador de Som", "Mirelly Belo", "Ernesto Pinzan"],
+      ["Portaria/Recepção", "Isaac Pinzan", "Bianca Pessoa"],
+    ]);
+    x.escala.porteiros = porteiros(["Dandara Basílio", "Hélène Amorim", "Sem. Isabel Santos", "Juliana Almeida", "Maria José", "Dca. Vera N."]);
+    x.semana.linhas = semanaLinhas([
+      ["Preletor/Pregador", "Pr. Hilário José", "Recesso"], ["Dirigente da Oração", "Pb. Jairo Silva", "Recesso"],
+      ["Dirigente do Louvor", "Min. Louvor", "Recesso"], ["Operador de Som/Mult.", "Por escala", "Recesso"],
+    ]);
+    x.agenda.grupos = [
+      { id: id("g"), titulo: "DEZEMBRO", itens: itensAgenda([
+        ["20 (dom)", "9h", "Culto e Ceia do Senhor"], ["20 (dom)", "19h", "Culto de Natal"],
+        ["25 (sex)", "-", "Natal em Família"], ["31 (qui)", "19h", "Culto de Encerramento do Ano"],
+      ]) },
+      { id: id("g"), titulo: "JANEIRO 2027", itens: itensAgenda([
+        ["1º (sex)", "-", "Feriado de Ano Novo"], ["3 (dom)", "19h", "Culto e Ceia do Senhor (vespertino)"],
+        ["17 (dom)", "9h", "Culto e Ceia do Senhor (matutino)"], ["17 (dom)", "-", "Domingo Machado - Missionário"],
+        ["24 (dom)", "-", "Domingo da Assistência Social"],
+      ]) },
+      { id: id("g"), titulo: "FEVEREIRO", itens: itensAgenda([
+        ["6 (sab)", "-", "Retiro Espiritual (trabalho externo)"], ["7 (dom)", "19h", "Culto e Ceia do Senhor (vespertino)"],
+      ]) },
+    ];
+    anivDezembro(b);
+  });
+
   const foto = (nome: string, legenda?: string) => ({ id: id("ft"), src: `/boletins/2026-12-06-${nome}.jpg`, ...(legenda ? { legenda } : {}) });
   const b06 = semana("2026-12-06", (b, x) => {
     b.versiculo = "Sabei que o Senhor é Deus; foi ele quem nos fez, e dele somos; somos o seu povo e rebanho do seu pastoreio.";
@@ -348,5 +434,5 @@ Num tempo em que tanto se pergunta como somos vistos pelos outros, o exemplo de 
     ];
   });
 
-  return [b06, b29, b22, b15, b08];
+  return [b13, b06, b29, b22, b15, b08];
 }
