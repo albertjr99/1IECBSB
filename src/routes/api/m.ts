@@ -62,6 +62,11 @@ const ACOES: Record<string, Acao> = {
   async sugerirMes(d) { const { escSugerirMes } = await import("@/lib/api-escalas"); return escSugerirMes({ data: d }); },
   async publicarMes(d) { const { escPublicarMes } = await import("@/lib/api-escalas"); return escPublicarMes({ data: d }); },
   async preparo(d) { const { escPreparo } = await import("@/lib/api-escalas"); return escPreparo({ data: d }); },
+  // repertório do louvor (Drive da igreja + músicas da equipe)
+  async repertorio() { const { repLista } = await import("@/lib/api-repertorio"); return repLista(); },
+  async repertorioCifra(d) { const { repCifra } = await import("@/lib/api-repertorio"); return repCifra(d); },
+  async repertorioSalvar(d) { const { repSalvar } = await import("@/lib/api-repertorio"); return repSalvar(d); },
+  async repertorioExcluir(d) { const { repExcluir } = await import("@/lib/api-repertorio"); return repExcluir(d); },
   async plantao() { const { escHoje } = await import("@/lib/api-escalas"); return escHoje(); },
   async plantaoAvisar() { const { escHojeAvisar } = await import("@/lib/api-escalas"); return escHojeAvisar(); },
   // calendário do próximo ano (líderes) e certidões do infantil

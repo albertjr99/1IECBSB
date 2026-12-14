@@ -258,17 +258,17 @@ export function Repertorio({ musicas, cor = M.azul, embutido }: { musicas: Music
       <View style={{ gap: 4 }}>
         {musicas.map((m, i) => (
           <View key={m.id || i} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 }}>
-            <Pressable style={{ flex: 1, minWidth: 0 }} disabled={!m.hino} onPress={() => router.push(`/hino/${m.hino}`)}>
+            <Pressable style={{ flex: 1, minWidth: 0 }} disabled={!m.hino && !m.repertorioId} onPress={() => router.push(m.hino ? `/hino/${m.hino}` : `/repertorio/${m.repertorioId}${m.tom ? `?tom=${encodeURIComponent(m.tom)}` : ""}`)}>
               <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 13, color: M.noite }}>{i + 1}. {m.titulo}</Text>
               <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11, color: M.medio }}>{m.hino ? `Hino · ${m.hino}` : m.artista || " "}</Text>
             </Pressable>
             {m.tom ? <View style={{ width: 46, paddingVertical: 5, borderRadius: 8, backgroundColor: M.ceu, alignItems: "center" }}><Text style={{ fontFamily: F.extra, fontSize: 11, color: M.azul }}>{m.tom}</Text></View> : null}
-            {m.cifra ? (
-              <Pressable hitSlop={6} accessibilityLabel={`Cifra de ${m.titulo}`} onPress={() => Linking.openURL(m.cifra!)} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+            {m.cifra || m.repertorioId ? (
+              <Pressable hitSlop={6} accessibilityLabel={`Cifra de ${m.titulo}`} onPress={() => (m.repertorioId ? router.push(`/repertorio/${m.repertorioId}${m.tom ? `?tom=${encodeURIComponent(m.tom)}` : ""}`) : Linking.openURL(m.cifra!))} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
                 <Guitar size={14} color={M.azul} />
               </Pressable>
             ) : null}
-            <Pressable hitSlop={6} accessibilityLabel={`Ouvir ${m.titulo} no YouTube`} onPress={() => Linking.openURL(linkOuvir(m))} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+            <Pressable hitSlop={6} accessibilityLabel={m.repertorioId ? `Ouvir ${m.titulo}` : `Ouvir ${m.titulo} no YouTube`} onPress={() => (m.repertorioId && !m.link ? router.push(`/repertorio/${m.repertorioId}${m.tom ? `?tom=${encodeURIComponent(m.tom)}` : ""}`) : Linking.openURL(linkOuvir(m)))} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
               <Play size={13} color={M.cruz} fill={M.cruz} style={{ marginLeft: 2 }} />
             </Pressable>
           </View>

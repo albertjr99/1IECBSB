@@ -5,7 +5,7 @@
  * motivo), "Sugerir para vagas vazias" e "Publicar mês". A linha de preparo leva
  * repertório, dress code ou lição junto no convite.
  */
-import { ChevronLeft, ChevronRight, Plus, Send, Sparkles, Trash2, X } from "lucide-react-native";
+import { ChevronLeft, ChevronRight, Library, Plus, Search, Send, Sparkles, Trash2, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from "react-native";
 import * as Haptics from "expo-haptics";
@@ -16,6 +16,7 @@ import {
   type Candidato, type DadosMinisterio, type EscalaVista, type Musica, type TemaEscala, type VagaVista,
 } from "@/lib/escalas";
 import { F, useTema } from "@/lib/tema";
+import { carregarRepertorio, filtrar, listaGuardada, type MusicaRepLista } from "@/lib/repertorio";
 import { hojeBrasilia, nomeCurto, primeiroNome } from "@/lib/util";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -265,7 +266,7 @@ function Vaga({ alvo, fechar, recarregar }: { alvo: { e: EscalaVista; v: VagaVis
   );
 }
 
-type MusicaForm = { id?: string; titulo: string; tom: string; link: string; cifra: string; hino?: number; artista?: string };
+type MusicaForm = { id?: string; titulo: string; tom: string; link: string; cifra: string; hino?: number; artista?: string; repertorioId?: string };
 
 /**
  * Preparo da escala. `soMusicas`: o(a) ministro(a) escalado(a) mexe só nas
@@ -276,7 +277,7 @@ export function EditarPreparo(p: Parameters<typeof EditarPreparoCorpo>[0]) {
   return <EditarPreparoCorpo {...p} />;
 }
 function EditarPreparoCorpo({ e, repertorio, soMusicas, fechar, recarregar }: { e: EscalaVista; repertorio: boolean; soMusicas?: boolean; fechar: () => void; recarregar: () => Promise<unknown> | void }) {
-  const [musicas, setMusicas] = useState<MusicaForm[]>(() => (e.musicas.length ? e.musicas.map((m) => ({ id: m.id, titulo: m.titulo, tom: m.tom ?? "", link: m.link ?? "", cifra: m.cifra ?? "", hino: m.hino, artista: m.artista })) : [{ titulo: "", tom: "", link: "", cifra: "" }]));
+  const [musicas, setMusicas] = useState<MusicaForm[]>(() => (e.musicas.length ? e.musicas.map((m) => ({ id: m.id, titulo: m.titulo, tom: m.tom ?? "", link: m.link ?? "", cifra: m.cifra ?? "", hino: m.hino, artista: m.artista, repertorioId: m.repertorioId })) : [{ titulo: "", tom: "", link: "", cifra: "" }]));
   const [traje, setTraje] = useState(e.traje ?? "");
   const [tema, setTema] = useState<TemaEscala>(() => e.tema ?? { rotulo: /ebd|escola|infantil|classe/i.test(e.titulo + e.ministerio) ? "Lição do dia" : "Neste culto", titulo: "" });
   const [ocupado, setOcupado] = useState(false);
@@ -287,7 +288,7 @@ function EditarPreparoCorpo({ e, repertorio, soMusicas, fechar, recarregar }: { 
       await salvarPreparo({
         id: e.id,
         ...(repertorio
-          ? { musicas: musicas.filter((m) => m.titulo.trim()).map((m) => ({ id: m.id ?? "", titulo: m.titulo, tom: m.tom, link: m.link, cifra: m.cifra, hino: m.hino, artista: m.artista }) as Musica), ...(soMusicas ? {} : { traje }) }
+          ? { musicas: musicas.filter((m) => m.titulo.trim()).map((m) => ({ id: m.id ?? "", titulo: m.titulo, tom: m.tom, link: m.link, cifra: m.cifra, hino: m.hino, artista: m.artista, repertorioId: m.repertorioId }) as Musica), ...(soMusicas ? {} : { traje }) }
           : { tema: tema.titulo.trim() ? tema : null }),
       });
       fechar(); await recarregar();
@@ -302,7 +303,17 @@ function EditarPreparoCorpo({ e, repertorio, soMusicas, fechar, recarregar }: { 
       {repertorio ? (
         <>
           <Rot>Músicas</Rot>
-          {musicas.map((m, i) => (
+          <DoRepertorio aoEscolher={(r) => setMusicas([...musicas.filter((x) => x.titulo.trim()), { titulo: r.titulo, artista: r.artista, tom: r.tom ?? "", link: "", cifra: "", repertorioId: r.id }])} />
+          {musicas.map((m, i) => m.repertorioId ? (
+            <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: M.r, backgroundColor: M.nevoa }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 14, color: M.noite }}>{i + 1}. {m.titulo}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>{m.artista ? `${m.artista} · ` : ""}do repertório · cifra e áudio no app</Text>
+              </View>
+              <Campo value={m.tom} onChangeText={(t) => setMusicas(musicas.map((x, k) => (k === i ? { ...x, tom: t.slice(0, 5) } : x)))} placeholder="Tom" autoCapitalize="characters" style={{ width: 62 }} />
+              <Pressable hitSlop={8} onPress={() => setMusicas(musicas.filter((_, k) => k !== i))} accessibilityLabel="Tirar música"><X size={18} color={M.medio} /></Pressable>
+            </View>
+          ) : (
             <View key={i} style={{ gap: 6, padding: 10, borderRadius: M.r, backgroundColor: M.nevoa }}>
               <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
                 <Campo value={m.titulo} onChangeText={(t) => setMusicas(musicas.map((x, k) => (k === i ? { ...x, titulo: t } : x)))} placeholder={`Música ${i + 1}`} style={{ flex: 1 }} />
@@ -313,7 +324,7 @@ function EditarPreparoCorpo({ e, repertorio, soMusicas, fechar, recarregar }: { 
               <Campo value={m.cifra} onChangeText={(t) => setMusicas(musicas.map((x, k) => (k === i ? { ...x, cifra: t } : x)))} placeholder="Link da cifra (opcional)" autoCapitalize="none" keyboardType="url" />
             </View>
           ))}
-          <Btn pequeno style={{ alignSelf: "flex-start" }} icone={<Plus size={15} color={M.azul} />} onPress={() => setMusicas([...musicas, { titulo: "", tom: "", link: "", cifra: "" }])}>Música</Btn>
+          <Btn pequeno style={{ alignSelf: "flex-start" }} icone={<Plus size={15} color={M.azul} />} onPress={() => setMusicas([...musicas, { titulo: "", tom: "", link: "", cifra: "" }])}>Outra música (digitar)</Btn>
           <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>Sem link, o app abre a busca da música no YouTube.</Text>
           {soMusicas ? null : <View style={{ gap: 6 }}><Rot>Dress code</Rot><Campo value={traje} onChangeText={setTraje} placeholder="Ex.: camisa branca, calça ou saia escura" /></View>}
         </>
@@ -329,6 +340,50 @@ function EditarPreparoCorpo({ e, repertorio, soMusicas, fechar, recarregar }: { 
       )}
       <Btn tipo="pri" carregando={ocupado} onPress={salvar}>Salvar</Btn>
     </FolhaM>
+  );
+}
+
+/** Busca no repertório da igreja dentro do editor: tocar adiciona a música. */
+function DoRepertorio({ aoEscolher }: { aoEscolher: (m: MusicaRepLista) => void }) {
+  const [aberto, setAberto] = useState(false);
+  const [lista, setLista] = useState<MusicaRepLista[] | null>(null);
+  const [erro, setErro] = useState("");
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    if (!aberto || lista) return;
+    listaGuardada().then((g) => { if (g) setLista((x) => x ?? g.musicas); });
+    carregarRepertorio().then((r) => setLista(r.musicas)).catch((e) => setErro(e instanceof Error ? e.message : "Erro"));
+  }, [aberto, lista]);
+  const achadas = useMemo(() => filtrar(lista ?? [], q).slice(0, q ? 12 : 6), [lista, q]);
+  if (!aberto) return (
+    <Pressable onPress={() => setAberto(true)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: M.r, backgroundColor: M.azul, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+      <Library size={18} color="#fff" />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: F.negrito, fontSize: 14, color: "#fff" }}>Escolher do repertório</Text>
+        <Text style={{ fontFamily: F.regular, fontSize: 11.5, color: "rgba(255,255,255,0.8)" }}>Músicas da igreja já com cifra e áudio</Text>
+      </View>
+      <Plus size={18} color="#fff" />
+    </Pressable>
+  );
+  return (
+    <View style={{ gap: 6, padding: 10, borderRadius: M.r, backgroundColor: M.nevoa }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Search size={16} color={M.medio} />
+        <TextInput autoFocus value={q} onChangeText={setQ} placeholder="Procurar no repertório" placeholderTextColor={M.medio} style={{ flex: 1, height: 40, fontFamily: F.medio, fontSize: 15, color: M.noite }} autoCorrect={false} accessibilityLabel="Procurar no repertório" />
+        <Pressable hitSlop={8} onPress={() => { setAberto(false); setQ(""); }} accessibilityLabel="Fechar busca"><X size={18} color={M.medio} /></Pressable>
+      </View>
+      {erro && !lista ? <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: M.nao }}>{erro}</Text> : !lista ? <ActivityIndicator color={M.azul} /> : achadas.map((m) => (
+        <Pressable key={m.id} onPress={() => { Haptics.selectionAsync().catch(() => {}); aoEscolher(m); setQ(""); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: 12, backgroundColor: pressed ? M.ceu : M.branco })} accessibilityRole="button" accessibilityLabel={`Adicionar ${m.titulo}`}>
+          <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.extra, fontSize: 11.5, color: M.azul }}>{m.tom ?? "♪"}</Text></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 13.5, color: M.noite }}>{m.titulo}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>{m.artista ?? (m.origem === "igreja" ? "Da equipe" : " ")}</Text>
+          </View>
+          <Plus size={16} color={M.azul} />
+        </Pressable>
+      ))}
+      {lista && q && !achadas.length ? <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: M.medio }}>Não está no repertório. Use “Outra música” abaixo ou adicione em Repertório.</Text> : null}
+    </View>
   );
 }
 

@@ -129,7 +129,7 @@ export const escInicio = createServerFn({ method: "GET" }).handler(async () => {
       const fn = new Map(m.funcoes.map((f) => [f.id, f.nome]));
       const futuras = escalas.filter((e) => e.ministerioId === m.id && new Date(e.inicio).getTime() > desde);
       return {
-        id: m.id, nome: m.nome, icone: m.icone, lider: Boolean(eu2.lider), funcoes: eu2.funcoes.map((f) => fn.get(f)).filter(Boolean) as string[],
+        id: m.id, nome: m.nome, icone: m.icone, lider: Boolean(eu2.lider), repertorio: m.repertorio, funcoes: eu2.funcoes.map((f) => fn.get(f)).filter(Boolean) as string[],
         pessoas: m.membros.length,
         rascunhos: eu2.lider ? futuras.filter((e) => e.situacao === "rascunho").length : 0,
         recusas: eu2.lider ? futuras.filter((e) => e.situacao === "publicada" && e.vagas.some((v) => v.resposta === "recusado")).length : 0,
@@ -359,7 +359,7 @@ export const escSalvar = createServerFn({ method: "POST" })
       titulo: data.titulo.trim().slice(0, 80), inicio: new Date(data.inicio).toISOString(), local: limpa(data.local)?.slice(0, 80), observacoes: limpa(data.observacoes),
       vagas,
       roteiro: (data.roteiro ?? []).filter((r) => r.item.trim()).map((r) => ({ id: r.id || novoId("r"), item: r.item.trim().slice(0, 120), minutos: r.minutos && r.minutos > 0 ? Math.min(600, Math.round(r.minutos)) : undefined, obs: limpa(r.obs)?.slice(0, 200) })),
-      musicas: (data.musicas ?? []).filter((x) => x.titulo.trim()).map((x) => ({ id: x.id || novoId("mu"), hino: x.hino, titulo: x.titulo.trim().slice(0, 120), artista: limpa(x.artista)?.slice(0, 80), tom: limpa(x.tom)?.slice(0, 8), link: url(x.link), cifra: url(x.cifra), obs: limpa(x.obs)?.slice(0, 200) })),
+      musicas: (data.musicas ?? []).filter((x) => x.titulo.trim()).map((x) => ({ id: x.id || novoId("mu"), hino: x.hino, repertorioId: typeof x.repertorioId === "string" && /^(dr|rep)-[\w-]{2,40}$/.test(x.repertorioId) ? x.repertorioId : undefined, titulo: x.titulo.trim().slice(0, 120), artista: limpa(x.artista)?.slice(0, 80), tom: limpa(x.tom)?.slice(0, 8), link: url(x.link), cifra: url(x.cifra), obs: limpa(x.obs)?.slice(0, 200) })),
       // preparo: quando o editor não manda, fica o que já estava
       ...("traje" in data ? { traje: limpa(data.traje)?.slice(0, 120) } : {}),
       ...("tema" in data ? { tema: limparTema(data.tema) } : {}),
@@ -1019,7 +1019,7 @@ export const escPreparo = createServerFn({ method: "POST" })
     });
     if (ministro) { delete data.traje; delete data.tema; }
     const url = (s?: string) => { const t = (s ?? "").trim(); return /^https?:\/\//i.test(t) ? t.slice(0, 400) : undefined; };
-    if (data.musicas) e.musicas = data.musicas.filter((x) => (x.titulo ?? "").trim()).map((x) => ({ id: x.id || novoId("mu"), hino: x.hino, titulo: x.titulo.trim().slice(0, 120), artista: (x.artista ?? "").trim().slice(0, 80) || undefined, tom: (x.tom ?? "").trim().slice(0, 8) || undefined, link: url(x.link), cifra: url(x.cifra) }));
+    if (data.musicas) e.musicas = data.musicas.filter((x) => (x.titulo ?? "").trim()).map((x) => ({ id: x.id || novoId("mu"), hino: x.hino, repertorioId: typeof x.repertorioId === "string" && /^(dr|rep)-[\w-]{2,40}$/.test(x.repertorioId) ? x.repertorioId : undefined, titulo: x.titulo.trim().slice(0, 120), artista: (x.artista ?? "").trim().slice(0, 80) || undefined, tom: (x.tom ?? "").trim().slice(0, 8) || undefined, link: url(x.link), cifra: url(x.cifra) }));
     if ("traje" in data) e.traje = (data.traje ?? "").trim().slice(0, 120) || undefined;
     if ("tema" in data) e.tema = limparTema(data.tema);
     e.alteradoEm = new Date().toISOString();

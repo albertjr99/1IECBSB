@@ -308,6 +308,7 @@ function Item({ e, minhas, acoes, preparo }: { e: EscalaVista; minhas: VagaVista
 
 function Ministerios({ d }: { d: InicioEscalas }) {
   const lidera = d.ministerios.some((m) => m.lider);
+  const temRep = d.ministerios.some((m) => m.repertorio);
   const linha = (chave: string, onPress: (() => void) | undefined, icone: ReactNode, titulo: string, sub: string, dir?: ReactNode, i = 0) => (
     <Pressable key={chave} disabled={!onPress} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: M.linha }}>
       {icone}
@@ -332,10 +333,11 @@ function Ministerios({ d }: { d: InicioEscalas }) {
             m.lider && n ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: m.recusas ? M.nao : M.ceu, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 11, color: m.recusas ? "#fff" : M.azul }}>{n}</Text></View> : undefined, i);
         })}
       </View>
-      {d.plantao || lidera ? (
+      {d.plantao || lidera || temRep ? (
         <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", marginTop: 10, ...sombra1 }}>
-          {d.plantao ? linha("p", () => router.push("/escala/plantao"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.acao, alignItems: "center", justifyContent: "center" }}><ShieldCheck size={19} color="#fff" /></View>, "Plantão do culto", "Quem já confirmou, em todos os ministérios") : null}
-          {lidera ? linha("c", () => router.push("/calendario"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><CalendarDays size={19} color={M.azul} /></View>, "Calendário do próximo ano", "Peça as datas do seu departamento", undefined, d.plantao ? 1 : 0) : null}
+          {temRep ? linha("r", () => router.push("/repertorio"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.azul, alignItems: "center", justifyContent: "center" }}><ListMusic size={19} color="#fff" /></View>, "Repertório do louvor", "Cifras e áudios da igreja · troque o tom e ouça", undefined, 0) : null}
+          {d.plantao ? linha("p", () => router.push("/escala/plantao"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.acao, alignItems: "center", justifyContent: "center" }}><ShieldCheck size={19} color="#fff" /></View>, "Plantão do culto", "Quem já confirmou, em todos os ministérios", undefined, temRep ? 1 : 0) : null}
+          {lidera ? linha("c", () => router.push("/calendario"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><CalendarDays size={19} color={M.azul} /></View>, "Calendário do próximo ano", "Peça as datas do seu departamento", undefined, d.plantao || temRep ? 1 : 0) : null}
         </View>
       ) : null}
     </>

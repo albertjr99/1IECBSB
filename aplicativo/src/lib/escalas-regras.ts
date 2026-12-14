@@ -73,6 +73,8 @@ export type Musica = {
   id: string;
   /** número no Salmos e Hinos, quando é do hinário */
   hino?: number;
+  /** música do repertório do louvor (cifra e áudios no app) */
+  repertorioId?: string;
   titulo: string;
   artista?: string;
   tom?: string;

@@ -17,8 +17,11 @@ async function rodar(request: Request) {
   const { importarEscalaDezembro } = await import("@/server/escala-dezembro");
   const dez = await importarEscalaDezembro().catch(() => null);
   let enviados = await enviarLembretesEscala();
+  // cifras do repertório do louvor guardadas aos poucos
+  const { preaquecerCifras } = await import("@/server/repertorio");
+  const cifras = await preaquecerCifras().catch(() => 0);
   if (vercel) enviados += await avisarCertidoes();
-  return Response.json({ ok: true, enviados, ...(dez?.feito ? { dezembro: { criadas: dez.criadas, preenchidas: dez.preenchidas, puladas: dez.puladas, semCadastro: dez.semCadastro?.length } } : {}) });
+  return Response.json({ ok: true, enviados, cifras, ...(dez?.feito ? { dezembro: { criadas: dez.criadas, preenchidas: dez.preenchidas, puladas: dez.puladas, semCadastro: dez.semCadastro?.length } } : {}) });
 }
 
 /**
