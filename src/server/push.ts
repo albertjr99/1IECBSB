@@ -37,10 +37,11 @@ export type Destino = "todos" | string[];
 
 type Mensagem = { titulo: string; texto: string; dados?: Record<string, string> };
 
-export async function enviarPush(destino: Destino, msg: Mensagem): Promise<{ aparelhos: number; membros: number }> {
+/** `soWeb`: só o app pela tela de início (o APK agenda os próprios lembretes de escala). */
+export async function enviarPush(destino: Destino, msg: Mensagem, opcoes: { soWeb?: boolean } = {}): Promise<{ aparelhos: number; membros: number }> {
   try {
     const membros = (await lerMembros()).filter((m) => m.situacao === "ativo" && (destino === "todos" || destino.includes(m.id)));
-    const todos = membros.flatMap((m) => (m.aparelhos ?? []).map((a) => a.token));
+    const todos = membros.flatMap((m) => (m.aparelhos ?? []).map((a) => a.token)).filter((t) => !opcoes.soWeb || t.startsWith(WEB));
     if (!todos.length) return { aparelhos: 0, membros: 0 };
     const invalidos = new Set<string>();
     await enviarWeb(todos.filter((t) => t.startsWith(WEB)), msg, invalidos);

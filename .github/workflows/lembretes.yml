@@ -1,0 +1,28 @@
+# Lembretes de escala (6 dias, 2 dias e 2 horas antes) para o app da tela de início.
+# A cada 10 minutos chama o site, que envia só o que está na hora e ainda não saiu
+# (src/server/lembretes-escala.ts). O agendamento da Vercel no plano gratuito roda
+# uma vez por dia, por isso este. O GitHub pode atrasar alguns minutos; o lembrete
+# continua valendo dentro da janela dele.
+name: Lembretes de escala
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: lembretes-escala
+  cancel-in-progress: false
+
+jobs:
+  lembrar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Enviar lembretes que estão na hora
+        run: |
+          for i in 1 2 3; do
+            r=$(curl -fsS -X POST --max-time 60 https://1iecbsb.vercel.app/api/escalas/lembretes) && { echo "$r"; exit 0; }
+            sleep 15
+          done
+          exit 1

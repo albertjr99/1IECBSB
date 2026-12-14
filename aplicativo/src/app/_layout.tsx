@@ -17,12 +17,13 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useRef, useCallback, useEffect, useMemo, useState } from "react";
-import { Linking, Platform, useColorScheme, View } from "react-native";
+import { Linking, Platform, useColorScheme, View, AppState } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Aguardando, Bloqueio, CriarSenha, Entrar } from "@/componentes/Acesso";
 import { biometriaLigada } from "@/lib/biometria";
 import { Aviso } from "@/componentes/ui";
 import { Vinheta } from "@/componentes/Vinheta";
+import { sincronizarLembretesAgora } from "@/lib/escalas";
 import { DialogoWeb } from "@/componentes/DialogoWeb";
 import { aplicarPaleta } from "@/componentes/escalas/Pecas";
 import { InstalarIphone, precisaInstalar } from "@/componentes/AppWeb";
@@ -81,6 +82,13 @@ export default function Raiz() {
 
   const ativo = estado === "dentro" && membro?.situacao === "ativo" && !membro.trocarSenha;
   useEffect(() => { if (ativo) registrarAparelho(); }, [ativo]);
+  // lembretes de escala no aparelho (6 dias, 2 dias e 2 horas antes): ao abrir e ao voltar para o app
+  useEffect(() => {
+    if (!ativo) return;
+    sincronizarLembretesAgora();
+    const s = AppState.addEventListener("change", (e) => { if (e === "active") sincronizarLembretesAgora(); });
+    return () => s.remove();
+  }, [ativo]);
 
   // tocar na notificação leva à tela certa
   useEffect(() => {

@@ -86,34 +86,75 @@ export function dataDigitada(t: string) {
 }
 export const horaValida = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 
-// ─── lembrete no aparelho: 2 horas antes de cada escala minha ───
-const CHAVE = "lembretes:escalas";
+// ─── lembretes no aparelho: 6 dias, 2 dias e 2 horas antes de cada escala minha ───
+// Agendados no próprio celular (funcionam no APK mesmo sem o serviço de push).
+// Mesmos horários do servidor (src/server/lembretes-escala.ts): D-6 e D-2 às 9h
+// de Brasília, e 2h antes do culto. As contas usam o instante absoluto, então o
+// aviso sai na hora certa mesmo com o celular em outro fuso.
+const CHAVE = "lembretes:escalas:v2";
+const H = 3600e3;
 async function mapa(): Promise<Record<string, string>> {
   try { return JSON.parse((await AsyncStorage.getItem(CHAVE)) ?? "{}"); } catch { return {}; }
+}
+/** Partes de um instante no horário de Brasília (UTC−3, sem horário de verão). */
+const brt = (t: number) => { const d = new Date(t - 3 * H); return { dia: d.getUTCDate(), mes: d.getUTCMonth() + 1, sem: d.getUTCDay(), h: d.getUTCHours(), min: d.getUTCMinutes(), iso: d.toISOString().slice(0, 10) }; };
+const DIAS_SEM = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const p2 = (n: number) => String(n).padStart(2, "0");
+const horaCurta = (t: number) => { const b = brt(t); return `${b.h}h${b.min ? p2(b.min) : ""}`; };
+/** 9h de Brasília do dia do culto menos n dias. */
+const noveHoras = (inicio: number, n: number) => { const [a, m, d] = brt(inicio).iso.split("-").map(Number); return Date.UTC(a!, m! - 1, d! - n, 12, 0); };
+
+function lembretes(e: EscalaVista, funcoes: string, pendente: boolean) {
+  const t = new Date(e.inicio).getTime();
+  const b = brt(t);
+  const quando = `${DIAS_SEM[b.sem]}, ${p2(b.dia)}/${p2(b.mes)}, às ${horaCurta(t)}`;
+  const conf = pendente ? " Falta confirmar no app." : "";
+  return [
+    { marco: "6d", em: noveHoras(t, 6), title: `Faltam 6 dias · ${e.ministerio}`, body: `Você serve ${quando}: ${funcoes} no ${e.titulo}.${conf}` },
+    { marco: "2d", em: noveHoras(t, 2), title: `Depois de amanhã você serve · ${e.ministerio}`, body: `${quando[0]!.toUpperCase()}${quando.slice(1)}: ${funcoes} no ${e.titulo}.${conf || " Contamos com você!"}` },
+    { marco: "2h", em: t - 2 * H, title: `Daqui a 2 horas · ${e.ministerio}`, body: `Às ${horaCurta(t)}: ${funcoes} no ${e.titulo}${e.local ? ` (${e.local})` : ""}. Até já!${pendente ? " Você ainda não confirmou." : ""}` },
+  ];
 }
 
 /** Agenda (ou desfaz) os lembretes conforme as escalas atuais. Silencioso: sem permissão, não faz nada. */
 export async function sincronizarLembretes(proximas: EscalaVista[]) {
-  if (Platform.OS === "web") return;
+  if (Platform.OS === "web") return; // no iPhone (tela de início) quem avisa é o servidor
   try {
     const { status } = await Notifications.getPermissionsAsync();
     if (status !== "granted") return;
+    // lembretes da versão anterior (só 2h antes): troca pelos novos
+    const antigos = JSON.parse((await AsyncStorage.getItem("lembretes:escalas")) ?? "{}") as Record<string, string>;
+    for (const nid of Object.values(antigos)) await Notifications.cancelScheduledNotificationAsync(nid).catch(() => {});
+    await AsyncStorage.removeItem("lembretes:escalas");
+
     const m = await mapa();
-    const quer = new Map<string, EscalaVista>();
+    const agora = Date.now();
+    const quer = new Map<string, { em: number; title: string; body: string; id: string }>();
     for (const e of proximas) {
       const minhas = e.vagas.filter((v) => e.minhas.includes(v.id) && v.resposta !== "recusado");
-      const t = new Date(e.inicio).getTime() - 2 * 3600e3;
-      if (minhas.length && t > Date.now()) quer.set(`${e.id}@${e.inicio}`, e);
+      if (!minhas.length) continue;
+      const pend = minhas.some((v) => v.resposta === "pendente");
+      for (const l of lembretes(e, minhas.map((v) => v.funcao).join(" e "), pend)) {
+        // a chave muda se mudar data, função ou a resposta: aí o aviso é refeito
+        if (l.em > agora + 60e3) quer.set(`${e.id}@${e.inicio}#${l.marco}#${pend ? "p" : "c"}#${minhas.map((v) => v.funcaoId).join(",")}`, { ...l, id: e.id });
+      }
     }
     for (const [k, nid] of Object.entries(m)) if (!quer.has(k)) { await Notifications.cancelScheduledNotificationAsync(nid).catch(() => {}); delete m[k]; }
-    for (const [k, e] of quer) {
+    for (const [k, l] of quer) {
       if (m[k]) continue;
-      const funcoes = e.vagas.filter((v) => e.minhas.includes(v.id)).map((v) => v.funcao).join(", ");
       m[k] = await Notifications.scheduleNotificationAsync({
-        content: { title: `Daqui a 2 horas: ${e.ministerio}`, body: `${e.titulo} (${funcoes}). Bom serviço!`, data: { tela: "escala", id: e.id }, sound: "default" },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(e.inicio).getTime() - 2 * 3600e3, channelId: "avisos" },
+        content: { title: l.title, body: l.body, data: { tela: "escala", id: l.id }, sound: "default", color: "#00436F" },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: l.em, channelId: "avisos" },
       });
     }
     await AsyncStorage.setItem(CHAVE, JSON.stringify(m));
   } catch { /* lembrete é cortesia: nunca atrapalha a tela */ }
+}
+
+/** Ao abrir o app (e ao voltar para ele), atualiza os lembretes do aparelho. No máximo a cada 15 min. */
+let ultimaSincronia = 0;
+export async function sincronizarLembretesAgora() {
+  if (Platform.OS === "web" || Date.now() - ultimaSincronia < 15 * 60e3) return;
+  ultimaSincronia = Date.now();
+  try { const r = await carregarEscalas(); await sincronizarLembretes(r.proximas); } catch { ultimaSincronia = 0; }
 }

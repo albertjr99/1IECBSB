@@ -6,7 +6,7 @@
  * - Notificações (Web Push, iPhone com iOS 16.4+): mostra o aviso e, ao tocar,
  *   abre a tela certa (mesmas regras do app nativo).
  */
-const VERSAO = "iecb-app-v3";
+const VERSAO = "iecb-app-v4";
 const ESSENCIAIS = ["/app", "/app/manifest.webmanifest", "/app/icone-192.png"];
 
 self.addEventListener("install", (e) => {
@@ -52,8 +52,12 @@ self.addEventListener("push", (e) => {
   e.waitUntil(self.registration.showNotification(d.titulo || "1ª IEC Brasília", {
     body: d.texto || "",
     icon: "/app/icone-192.png",
-    badge: "/app/icone-192.png",
+    badge: "/app/notificacao.png",
     data: d.dados || {},
+    tag: d.dados && d.dados.id ? "iecb-" + d.dados.tela + "-" + d.dados.id : undefined,
+    renotify: true,
+    vibrate: [120, 60, 120],
+    timestamp: Date.now(),
     lang: "pt-BR",
   }));
 });
