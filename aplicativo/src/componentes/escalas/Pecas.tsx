@@ -8,12 +8,12 @@ import { Children, type ReactNode } from "react";
 import { ActivityIndicator, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
-import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { linkOuvir, type Musica, type TemaEscala } from "@/lib/escalas";
 import { F } from "@/lib/tema";
 import { useAlturaTeclado } from "@/lib/teclado";
 import { IconeMinisterio } from "../IconeMinisterio";
+import { useRepertorioDaEscala } from "@/lib/repertorio";
 import { useFoto } from "@/lib/foto";
 
 /** Tokens do protótipo (tema claro). */
@@ -253,26 +253,31 @@ function Secao({ icone, titulo, children }: { icone: ReactNode; titulo: string; 
 }
 
 export function Repertorio({ musicas, cor = M.azul, embutido }: { musicas: Musica[]; cor?: string; embutido?: boolean }) {
+  const rep = useRepertorioDaEscala();
   return (
     <Secao titulo={`Repertório · ${musicas.length} ${musicas.length === 1 ? "música" : "músicas"}`} icone={<IconeMinisterio chave="musica" size={13} color={cor} />}>
       <View style={{ gap: 4 }}>
-        {musicas.map((m, i) => (
-          <View key={m.id || i} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 }}>
-            <Pressable style={{ flex: 1, minWidth: 0 }} disabled={!m.hino && !m.repertorioId} onPress={() => router.push(m.hino ? `/hino/${m.hino}` : `/repertorio/${m.repertorioId}${m.tom ? `?tom=${encodeURIComponent(m.tom)}` : ""}`)}>
-              <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 13, color: M.noite }}>{i + 1}. {m.titulo}</Text>
-              <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11, color: M.medio }}>{m.hino ? `Hino · ${m.hino}` : m.artista || " "}</Text>
-            </Pressable>
-            {m.tom ? <View style={{ width: 46, paddingVertical: 5, borderRadius: 8, backgroundColor: M.ceu, alignItems: "center" }}><Text style={{ fontFamily: F.extra, fontSize: 11, color: M.azul }}>{m.tom}</Text></View> : null}
-            {m.cifra || m.repertorioId ? (
-              <Pressable hitSlop={6} accessibilityLabel={`Cifra de ${m.titulo}`} onPress={() => (m.repertorioId ? router.push(`/repertorio/${m.repertorioId}${m.tom ? `?tom=${encodeURIComponent(m.tom)}` : ""}`) : Linking.openURL(m.cifra!))} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-                <Guitar size={14} color={M.azul} />
+        {musicas.map((m, i) => {
+          const r = rep.achar(m);
+          const abre = !!(m.hino || r || m.cifra);
+          return (
+            <View key={m.id || i} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 }}>
+              <Pressable style={{ flex: 1, minWidth: 0 }} disabled={!abre} onPress={() => rep.abrir(m)} accessibilityRole="button" accessibilityLabel={`${m.titulo}${r ? ", abrir cifra" : ""}`}>
+                <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 13, color: abre ? M.azul : M.noite }}>{i + 1}. {m.titulo}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11, color: M.medio }}>{m.hino ? `Hino · ${m.hino}` : m.artista || r?.artista || " "}</Text>
               </Pressable>
-            ) : null}
-            <Pressable hitSlop={6} accessibilityLabel={m.repertorioId ? `Ouvir ${m.titulo}` : `Ouvir ${m.titulo} no YouTube`} onPress={() => (m.repertorioId && !m.link ? router.push(`/repertorio/${m.repertorioId}${m.tom ? `?tom=${encodeURIComponent(m.tom)}` : ""}`) : Linking.openURL(linkOuvir(m)))} style={({ pressed }) => ({ width: 30, height: 30, borderRadius: 15, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-              <Play size={13} color={M.cruz} fill={M.cruz} style={{ marginLeft: 2 }} />
-            </Pressable>
-          </View>
-        ))}
+              {m.tom ? <View style={{ width: 46, paddingVertical: 5, borderRadius: 8, backgroundColor: M.ceu, alignItems: "center" }}><Text style={{ fontFamily: F.extra, fontSize: 11, color: M.azul }}>{m.tom}</Text></View> : null}
+              {r || m.cifra ? (
+                <Pressable hitSlop={6} accessibilityLabel={`Cifra de ${m.titulo}`} onPress={() => rep.abrir(m)} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+                  <Guitar size={15} color={M.azul} />
+                </Pressable>
+              ) : null}
+              <Pressable hitSlop={6} accessibilityLabel={`Ouvir ${m.titulo}`} onPress={() => (r && !m.link ? rep.abrir(m) : Linking.openURL(linkOuvir(m)))} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+                <Play size={13} color={M.cruz} fill={M.cruz} style={{ marginLeft: 2 }} />
+              </Pressable>
+            </View>
+          );
+        })}
       </View>
     </Secao>
   );

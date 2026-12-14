@@ -9,6 +9,7 @@ import { CampoTexto, falta, horaBR } from "@/componentes/MinhasEscalas";
 import { DataBloco, LinhaPessoa, StatusIcone, textoStatus } from "@/componentes/EscalaUI";
 import { Prep, Tema, Traje } from "@/componentes/escalas/Pecas";
 import { EditarPreparo } from "@/componentes/escalas/GradeMes";
+import { useRepertorioDaEscala } from "@/lib/repertorio";
 import { diaDe, duracaoRoteiro, excluirEscala, responderEscala, salvarEscala, textoDaEscala, verEscala, type VerEscala } from "@/lib/escalas";
 import { AZUL, F, VERMELHO, useTema } from "@/lib/tema";
 import { dataComDia, nomeCurto, quando } from "@/lib/util";
@@ -20,6 +21,7 @@ function Acao({ onPress, rotulo, children }: { onPress: () => void; rotulo: stri
 export default function Escala() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { c } = useTema();
+  const rep = useRepertorioDaEscala();
   const [d, setD] = useState<VerEscala | null>(null);
   const [erro, setErro] = useState("");
   const [recusa, setRecusa] = useState<string | null>(null);
@@ -155,17 +157,25 @@ export default function Escala() {
         <View style={{ gap: 10 }}>
           <Sobre>Músicas</Sobre>
           <Cartao style={{ padding: 0 }}>
-            {e.musicas.map((mu, i) => (
-              <View key={mu.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.fundo }}>
-                <T s={14} f={F.negrito} cor={c.suave} style={{ width: 16 }}>{i + 1}</T>
-                <Pressable style={{ flex: 1 }} disabled={!mu.hino} onPress={() => router.push(`/hino/${mu.hino}`)}>
-                  <T s={15} f={F.semi} cor={mu.hino ? c.azul : c.texto} linhas={2}>{mu.titulo}</T>
-                  <T s={12.5} cor={c.suave}>{[mu.hino ? `Hino ${mu.hino}` : mu.artista, mu.tom ? `Tom ${mu.tom}` : null].filter(Boolean).join(" · ") || " "}</T>
+            {e.musicas.map((mu, i) => {
+              const r = rep.achar(mu);
+              const abre = !!(mu.hino || r || mu.cifra || mu.link);
+              return (
+                <Pressable key={mu.id} disabled={!abre} onPress={() => rep.abrir(mu)} accessibilityRole="button" accessibilityLabel={`${mu.titulo}${mu.tom ? `, tom ${mu.tom}` : ""}${r ? ", abrir cifra" : ""}`}
+                  style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 13, borderTopWidth: i ? 1 : 0, borderTopColor: c.fundo, backgroundColor: pressed ? c.realce : "transparent" })}>
+                  <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ fontFamily: F.extra, fontSize: mu.tom ? 13 : 14, color: c.azul }}>{mu.tom || i + 1}</Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T s={15} f={F.semi} cor={abre ? c.azul : c.texto} linhas={2}>{mu.titulo}</T>
+                    <T s={12.5} cor={c.suave}>{[mu.hino ? `Hino ${mu.hino}` : mu.artista ?? r?.artista, r?.temCifra ? "cifra" : r?.pdf ? "PDF" : null, r?.audios?.length ? "áudio" : null].filter(Boolean).join(" · ") || " "}</T>
+                  </View>
+                  {r || mu.cifra ? <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><Guitar size={16} color={c.azul} /></View> : null}
+                  {!r && mu.link ? <Pressable hitSlop={6} onPress={() => Linking.openURL(mu.link!)} accessibilityLabel="Ouvir" style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><Headphones size={16} color={c.azul} /></Pressable> : null}
+                  {abre ? <ChevronRight size={18} color={c.suave} /> : null}
                 </Pressable>
-                {mu.link ? <Pressable hitSlop={6} onPress={() => Linking.openURL(mu.link!)} accessibilityLabel="Ouvir" style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><Headphones size={17} color={c.azul} /></Pressable> : null}
-                {mu.cifra ? <Pressable hitSlop={6} onPress={() => Linking.openURL(mu.cifra!)} accessibilityLabel="Cifra" style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><Guitar size={17} color={c.azul} /></Pressable> : null}
-              </View>
-            ))}
+              );
+            })}
           </Cartao>
         </View>
       ) : null}

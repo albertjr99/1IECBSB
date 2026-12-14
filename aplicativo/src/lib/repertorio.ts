@@ -2,9 +2,12 @@
  * Repertório do louvor no app: lista (guardada no aparelho), cifras (ficam
  * guardadas depois da primeira vez, para usar sem internet) e músicas novas.
  */
+import { useEffect, useState } from "react";
+import { Linking } from "react-native";
+import { router } from "expo-router";
 import { chamar } from "./api";
 import { gravarCache, lerCache } from "./cache";
-import type { MusicaRepLista } from "./repertorio-regras";
+import { chaveTexto, type MusicaRepLista } from "./repertorio-regras";
 
 export type { MusicaRepLista };
 export type ListaRep = { musicas: MusicaRepLista[]; lider: boolean };
@@ -47,4 +50,43 @@ export function filtrar(l: MusicaRepLista[], q: string) {
   const p = n(q).trim().split(/\s+/).filter(Boolean);
   if (!p.length) return l;
   return l.filter((m) => { const t = n(`${m.titulo} ${m.artista ?? ""}`); return p.every((x) => t.includes(x)); });
+}
+
+// ─── Abrir a música de uma escala ───────────────────────────────────────────
+
+type MusicaEscala = { titulo: string; artista?: string; tom?: string; hino?: number; repertorioId?: string; link?: string; cifra?: string };
+
+let listaMem: MusicaRepLista[] | null = null;
+let pedindo: Promise<void> | null = null;
+
+/** Liga as músicas da escala às do repertório (pelo id ou pelo nome). */
+export function useRepertorioDaEscala() {
+  const [l, setL] = useState<MusicaRepLista[] | null>(listaMem);
+  useEffect(() => {
+    let vivo = true;
+    if (!listaMem) {
+      pedindo ??= (async () => {
+        const g = await listaGuardada(); if (g) listaMem = g.musicas;
+        try { listaMem = (await carregarRepertorio()).musicas; } catch { /* quem não é do louvor fica sem */ }
+      })();
+      pedindo.then(() => { if (vivo) setL(listaMem); });
+    }
+    return () => { vivo = false; };
+  }, []);
+  const achar = (m: MusicaEscala) => {
+    if (m.repertorioId) return l?.find((x) => x.id === m.repertorioId) ?? ({ id: m.repertorioId } as MusicaRepLista);
+    if (!l || m.hino) return undefined;
+    const t = chaveTexto(m.titulo), a = chaveTexto(m.artista ?? "");
+    const mesmas = l.filter((x) => chaveTexto(x.titulo) === t);
+    return mesmas.find((x) => a && chaveTexto(x.artista ?? "") === a) ?? (mesmas.length === 1 ? mesmas[0] : undefined);
+  };
+  /** Toque na música: hino, cifra do repertório, ou os links que a escala tiver. */
+  const abrir = (m: MusicaEscala) => {
+    if (m.hino) return router.push(`/hino/${m.hino}`);
+    const r = achar(m);
+    if (r) return router.push(`/repertorio/${r.id}${m.tom ? `?tom=${encodeURIComponent(m.tom)}` : ""}`);
+    if (m.cifra) return Linking.openURL(m.cifra);
+    if (m.link) return Linking.openURL(m.link);
+  };
+  return { achar, abrir };
 }

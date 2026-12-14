@@ -173,3 +173,56 @@ export function transporCifra(texto: string, d: number, tomAlvo?: string) {
     return saida;
   }).join("\n");
 }
+
+// ─── Enquadrar a cifra na largura da tela ───────────────────────────────────
+
+/** Tira do começo as linhas com título, artista e "Tom:" (já aparecem no cabeçalho). */
+export function semCabecalho(texto: string, titulo?: string, artista?: string) {
+  const l = texto.split("\n");
+  const t = chaveTexto(titulo ?? ""), a = chaveTexto(artista ?? "");
+  let i = 0;
+  while (i < l.length && i < 8) {
+    const k = chaveTexto(l[i]!);
+    if (!k || (t && (k === t || k.startsWith(t))) || (a && k === a) || /^\s*tom\s*:/i.test(l[i]!)) { i++; continue; }
+    break;
+  }
+  return l.slice(i).join("\n");
+}
+
+/**
+ * Quebra as linhas compridas para caber em `cols` colunas. Linha de acordes e
+ * a letra logo abaixo quebram juntas, no mesmo ponto, para os acordes
+ * continuarem em cima da sílaba certa.
+ */
+export function ajustarCifra(texto: string, cols: number) {
+  if (cols < 12) return texto;
+  const linhas = texto.split("\n");
+  const saida: string[] = [];
+  const corte = (s: string, max: number) => { if (s.length <= max) return s.length; const i = s.lastIndexOf(" ", max); return i > max * 0.4 ? i : max; };
+  for (let i = 0; i < linhas.length; i++) {
+    let a = linhas[i]!;
+    const prox = linhas[i + 1];
+    if (linhaDeAcordes(a) && prox !== undefined && prox.trim() && !linhaDeAcordes(prox) && Math.max(a.length, prox.length) > cols) {
+      let b = prox;
+      i++;
+      while (Math.max(a.trimEnd().length, b.trimEnd().length) > cols) {
+        let p = corte(b.padEnd(a.length), cols);
+        // não corta no meio de um acorde
+        while (p > 0 && a[p - 1] && a[p - 1] !== " " && a[p] && a[p] !== " ") p--;
+        if (p <= 0) p = cols;
+        saida.push(a.slice(0, p).trimEnd(), b.slice(0, p).trimEnd());
+        a = a.slice(p); b = b.slice(p);
+        const tira = Math.min(a.length - a.trimStart().length, b.length - b.trimStart().length);
+        a = a.slice(tira); b = b.slice(tira);
+      }
+      saida.push(a.trimEnd(), b.trimEnd());
+      continue;
+    }
+    while (a.trimEnd().length > cols) { const p = corte(a, cols); saida.push(a.slice(0, p).trimEnd()); a = a.slice(p).trimStart(); }
+    saida.push(a);
+  }
+  return saida.join("\n");
+}
+
+/** Maior linha (em colunas) da cifra. */
+export const larguraCifra = (texto: string) => texto.split("\n").reduce((m, l) => Math.max(m, l.trimEnd().length), 0);

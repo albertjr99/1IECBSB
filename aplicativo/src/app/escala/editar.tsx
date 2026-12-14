@@ -16,6 +16,7 @@ import { FotoPessoa } from "@/componentes/Pessoa";
 import { IconeMinisterio } from "@/componentes/IconeMinisterio";
 import { carregarMinisterio, diaDe, instante, salvarEscala, sugerirEquipe, verEscala, type DadosMinisterio, type ItemRoteiro, type Musica } from "@/lib/escalas";
 import { buscarHinos } from "@/lib/hinario";
+import { carregarRepertorio, filtrar, listaGuardada, type MusicaRepLista } from "@/lib/repertorio";
 import { AZUL, F, VERMELHO, useTema } from "@/lib/tema";
 import { emBrasilia, nomeCurto } from "@/lib/util";
 
@@ -362,16 +363,28 @@ function BuscarMusica({ usadas, aoAdicionar }: { usadas: DadosMinisterio["musica
   const hinos = q.trim() ? buscarHinos(q).slice(0, 8) : [];
   const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const ja = usadas.filter((u) => !u.hino && (!q.trim() || norm(`${u.titulo} ${u.artista ?? ""}`).includes(norm(q)))).slice(0, 8);
+  // repertório da igreja (Drive + equipe): cifra e áudio no app
+  const [rep, setRep] = useState<MusicaRepLista[]>([]);
+  useEffect(() => { listaGuardada().then((g) => g && setRep((x) => x.length ? x : g.musicas)); carregarRepertorio().then((r) => setRep(r.musicas)).catch(() => {}); }, []);
+  const doRep = q.trim() && !/^\d+$/.test(q.trim()) ? filtrar(rep, q).slice(0, 10) : [];
   return (
     <View style={{ gap: 12 }}>
       <View style={{ justifyContent: "center" }}>
         <Search size={17} color={c.suave} style={{ position: "absolute", left: 14, zIndex: 1 }} />
-        <CampoTexto autoFocus value={q} onChangeText={setQ} placeholder="Número do hino ou nome da música" style={{ paddingLeft: 40 }} />
+        <CampoTexto autoFocus value={q} onChangeText={setQ} placeholder="Hino (número ou nome) ou música do repertório" style={{ paddingLeft: 40 }} />
       </View>
       {hinos.length ? (
         <View><Rotulo>Salmos e Hinos</Rotulo>{hinos.map((h) => (
           <Pressable key={h.numero} onPress={() => { const u = usadas.find((x) => x.hino === h.numero); aoAdicionar({ id: "", hino: h.numero, titulo: h.titulo, tom: u?.tom, link: u?.link, cifra: u?.cifra }); }} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.borda }}>
             <T f={F.negrito} s={15} cor={c.azul} style={{ width: 44 }}>{h.numero}</T><T s={15} linhas={1} style={{ flex: 1 }}>{h.titulo}</T><Plus size={18} color={c.azul} />
+          </Pressable>
+        ))}</View>
+      ) : null}
+      {doRep.length ? (
+        <View><Rotulo>Repertório da igreja · cifra e áudio</Rotulo>{doRep.map((r) => (
+          <Pressable key={r.id} onPress={() => aoAdicionar({ id: "", titulo: r.titulo, artista: r.artista, tom: r.tom, repertorioId: r.id })} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.borda }} accessibilityRole="button" accessibilityLabel={`Adicionar ${r.titulo}`}>
+            <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><T s={12.5} f={F.extra} cor={c.azul}>{r.tom ?? "♪"}</T></View>
+            <View style={{ flex: 1 }}><T s={15} linhas={1}>{r.titulo}</T><T s={12} cor={c.suave}>{[r.artista, r.temCifra ? "cifra" : r.pdf ? "PDF" : null, r.audios.length ? "áudio" : null].filter(Boolean).join(" · ")}</T></View><Plus size={18} color={c.azul} />
           </Pressable>
         ))}</View>
       ) : null}

@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Aviso, Carregando, Tela } from "@/componentes/ui";
 import { carregarCifra, excluirMusica, listaGuardada, type CifraRep, type MusicaRepLista } from "@/lib/repertorio";
-import { linhaDeAcordes, semitons, tomMais, transporCifra } from "@/lib/repertorio-regras";
+import { ajustarCifra, larguraCifra, linhaDeAcordes, semCabecalho, semitons, tomMais, transporCifra } from "@/lib/repertorio-regras";
 import { AZUL, F, RAIO, useTema } from "@/lib/tema";
 
 const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "ui-monospace, Menlo, Consolas, 'Courier New', monospace" });
@@ -27,7 +27,10 @@ export default function MusicaRepertorio() {
   const [cifra, setCifra] = useState<CifraRep | null>(null);
   const [erro, setErro] = useState("");
   const [tom, setTom] = useState<string | undefined>(tomPedido || undefined);
-  const [letra, setLetra] = useState(14);
+  /** null = automático (o maior tamanho em que a cifra cabe na tela) */
+  const [letraEscolhida, setLetraEscolhida] = useState<number | null>(null);
+  const [largura, setLargura] = useState(0);
+  const [proporcao, setProporcao] = useState(0.6); // largura de um caractere ÷ tamanho da letra
   const [barra, setBarra] = useState(280);
 
   useEffect(() => {
@@ -38,7 +41,14 @@ export default function MusicaRepertorio() {
   const original = cifra?.tom ?? info?.tom;
   const menor = /m$/.test(original ?? "");
   const d = semitons(original, tom);
-  const texto = useMemo(() => (cifra?.texto ? transporCifra(cifra.texto, d, tom) : ""), [cifra, d, tom]);
+  const bruto = useMemo(() => (cifra?.texto ? transporCifra(semCabecalho(cifra.texto, cifra.titulo, cifra.artista), d, tom) : ""), [cifra, d, tom]);
+  // enquadra: escolhe a letra que faz a maior linha caber; se ficar pequena demais, quebra as linhas
+  const colunasEm = (tam: number) => (largura ? Math.floor(largura / (proporcao * tam)) : 999);
+  const maior = useMemo(() => larguraCifra(bruto), [bruto]);
+  const auto = largura ? Math.max(13, Math.min(17, Math.floor((largura / (proporcao * Math.max(maior, 1))) * 10) / 10)) : 14;
+  const letra = letraEscolhida ?? auto;
+  const texto = useMemo(() => ajustarCifra(bruto, colunasEm(letra)), [bruto, letra, largura, proporcao]); // eslint-disable-line react-hooks/exhaustive-deps
+  const zoom = (passo: number) => setLetraEscolhida(Math.max(11, Math.min(26, Math.round((letra + passo) * 2) / 2)));
 
   // áudio: um tocador só, troca a faixa
   const player = useAudioPlayer(null, { updateInterval: 500 });
@@ -136,22 +146,27 @@ export default function MusicaRepertorio() {
               <Pressable onPress={() => setTom(original)} style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: c.realce }}><RotateCcw size={14} color={c.azul} /><Text style={{ fontFamily: F.semi, fontSize: 12.5, color: c.azul }}>Tom original ({original})</Text></Pressable>
             ) : <Text style={{ fontFamily: F.regular, fontSize: 12, color: c.suave }}>Tom original da cifra</Text>}
             <View style={{ flex: 1 }} />
-            {botaoRedondo(() => setLetra((l) => Math.max(10, l - 1)), <Text style={{ fontFamily: F.negrito, fontSize: 13, color: c.azul }}>A−</Text>, "Letra menor")}
-            {botaoRedondo(() => setLetra((l) => Math.min(22, l + 1)), <Text style={{ fontFamily: F.negrito, fontSize: 16, color: c.azul }}>A+</Text>, "Letra maior")}
+            {letraEscolhida !== null ? <Pressable onPress={() => setLetraEscolhida(null)} hitSlop={6} accessibilityLabel="Ajustar à tela" style={{ height: 34, paddingHorizontal: 10, borderRadius: 17, justifyContent: "center", backgroundColor: c.realce }}><Text style={{ fontFamily: F.semi, fontSize: 12, color: c.azul }}>Ajustar</Text></Pressable> : null}
+            {botaoRedondo(() => zoom(-1), <Text style={{ fontFamily: F.negrito, fontSize: 13, color: c.azul }}>A−</Text>, "Letra menor")}
+            {botaoRedondo(() => zoom(1), <Text style={{ fontFamily: F.negrito, fontSize: 16, color: c.azul }}>A+</Text>, "Letra maior")}
           </View>
         </View>
       ) : null}
 
       {/* cifra */}
       {!cifra && !erro ? <Carregando texto="Abrindo a cifra…" /> : erro && !cifra ? <Aviso texto={erro} /> : texto ? (
-        <ScrollView horizontal contentContainerStyle={{ paddingVertical: 4 }} style={{ marginHorizontal: -4 }}>
-          <View style={{ paddingHorizontal: 4 }} accessible accessibilityLabel={`Cifra de ${titulo}`}>
+        <View onLayout={(e) => setLargura(Math.max(0, e.nativeEvent.layout.width - 26))} style={{ borderRadius: RAIO, backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, paddingVertical: 14, paddingHorizontal: 12, overflow: "hidden" }}>
+          {/* mede a largura real de um caractere da fonte monoespaçada deste aparelho */}
+          <View style={{ position: "absolute", opacity: 0, alignSelf: "flex-start" }} pointerEvents="none" onLayout={(e) => { const w = e.nativeEvent.layout.width; if (w > 0) setProporcao(w / 20 / 20); }}>
+            <Text style={{ fontFamily: MONO, fontSize: 20 }} numberOfLines={1}>{"M".repeat(20)}</Text>
+          </View>
+          <View accessible accessibilityLabel={`Cifra de ${titulo}`}>
             {texto.split("\n").map((l, i) => {
               const acorde = linhaDeAcordes(l);
-              return <Text key={i} selectable style={{ fontFamily: MONO, fontSize: letra, lineHeight: letra * (acorde ? 1.25 : 1.45), color: acorde ? c.azul : c.texto, fontWeight: acorde ? "700" : "400" }}>{l || " "}</Text>;
+              return <Text key={i} selectable style={{ fontFamily: MONO, fontSize: letra, lineHeight: Math.round(letra * (acorde ? 1.3 : 1.5)), color: acorde ? c.azul : c.texto, fontWeight: acorde ? "700" : "400" }}>{l || " "}</Text>;
             })}
           </View>
-        </ScrollView>
+        </View>
       ) : (
         <View style={{ borderRadius: RAIO, backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, padding: 16, gap: 6 }}>
           <Text style={{ fontFamily: F.semi, fontSize: 14.5, color: c.texto }}>{pdf ? "Esta cifra está em PDF." : "Esta música ainda não tem cifra."}</Text>
