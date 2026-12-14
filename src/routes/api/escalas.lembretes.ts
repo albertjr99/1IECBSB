@@ -13,9 +13,12 @@ async function rodar(request: Request) {
   const vercel = !!segredo && request.headers.get("authorization") === `Bearer ${segredo}`;
   const { enviarLembretesEscala, podeRodarAgora } = await import("@/server/lembretes-escala");
   if (!vercel && !(await podeRodarAgora())) return Response.json({ ok: true, pulou: "rodou há pouco" });
+  // escala de dezembro do Louvor (uma vez só)
+  const { importarEscalaDezembro } = await import("@/server/escala-dezembro");
+  const dez = await importarEscalaDezembro().catch(() => null);
   let enviados = await enviarLembretesEscala();
   if (vercel) enviados += await avisarCertidoes();
-  return Response.json({ ok: true, enviados });
+  return Response.json({ ok: true, enviados, ...(dez?.feito ? { dezembro: { criadas: dez.criadas, preenchidas: dez.preenchidas, puladas: dez.puladas, semCadastro: dez.semCadastro?.length } } : {}) });
 }
 
 /**
