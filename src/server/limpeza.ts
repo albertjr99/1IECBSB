@@ -44,8 +44,8 @@ export async function limparFicticiosUmaVez() {
     if (criados) await gravar("secretaria:exemplo:criados", { ...criados, membros: criados.membros.filter((id) => !manter.has(id)) });
 
     // 1. dados de exemplo (pessoas, ministérios, escalas, agenda e fichas fictícias)
-    const { removerExemplos } = await import("./exemplo");
-    const { removerExemplosSecretaria } = await import("./exemplo-secretaria");
+    const { removerExemplos } = await import("./exemplos-sobras");
+    const { removerExemplosSecretaria } = await import("./exemplos-sobras");
     await removerExemplos();
     await removerExemplosSecretaria();
 

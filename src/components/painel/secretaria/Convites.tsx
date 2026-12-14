@@ -46,8 +46,8 @@ export function NovoConvite({ pessoa, aoFechar, aoCriar }: { pessoa?: { id: stri
 
   return (
     <Camada>
-      <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={aoFechar}>
-        <div className="ef ef-folha w-full max-w-[560px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Enviar ficha por link">
+      <div className="sec-veu fixed inset-0 z-[60] grid place-items-center p-4" onClick={aoFechar}>
+        <div className="ef sec sec-janela ef-folha w-full max-w-[560px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Enviar ficha por link">
           <header className="flex items-start justify-between gap-3 px-7 pt-6">
             <div>
               <p className="ef-sobre !text-[10.5px]">Ficha por link</p>

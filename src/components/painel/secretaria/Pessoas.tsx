@@ -3,24 +3,25 @@
  * "Cadastro de Membros e Congregados"), edição, impressão e exportação.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDownUp, Camera, ChevronRight, Download, IdCard, Inbox, Link2, Pencil, Plus, Printer, Search, SlidersHorizontal, Smartphone, X } from "lucide-react";
+import { AlertTriangle, ArrowDownUp, BadgeCheck, Camera, Check, ChevronRight, Download, IdCard, Inbox, Link2, Pencil, Plus, Printer, Search, SlidersHorizontal, Smartphone, X, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { secFichaVista, secSalvarFicha, type FichaEntrada } from "@/lib/api-secretaria";
 import {
   ADMISSAO_ROTULO, ESCOLARIDADE_ROTULO, ESTADO_CIVIL_ROTULO, FAIXAS, INTERESSES, OFICIO_ROTULO, SEXO_ROTULO, UFS, VINCULO_ROTULO,
-  faixaDe, idade, type Escolaridade, type EstadoCivil, type Ficha, type Oficio, type Sexo, type TipoAdmissao, type Vinculo,
+  faixaDe, faltaIngresso, idade, type Escolaridade, type EstadoCivil, type Ficha, type Oficio, type Sexo, type TipoAdmissao, type Vinculo,
 } from "@/lib/secretaria";
 import { formatarCelular } from "@/lib/membros";
 import { cn } from "@/lib/utils";
 import { Avatar, fotoQuadrada } from "../Avatar";
 import { Camada } from "../Camada";
 import { BotaoPdf, dataCurta, fotoUrl, Vazio, type Dados, type Pessoa } from "./comum";
+import { AvisoIngresso } from "./Ingresso";
 
 type Ordem = "nome" | "idade" | "ficha" | "admissao";
 
-export function Pessoas({ dados, aoAbrir, aoNova, aoLink }: { dados: Dados; aoAbrir: (id: string) => void; aoNova: () => void; aoLink: () => void }) {
+export function Pessoas({ dados, aoAbrir, aoNova, aoLink, abrirIngresso }: { dados: Dados; aoAbrir: (id: string) => void; aoNova: () => void; aoLink: () => void; abrirIngresso: () => void }) {
   const [q, setQ] = useState("");
-  const [vinc, setVinc] = useState<Vinculo | "" | "sem" | "novas">("");
+  const [vinc, setVinc] = useState<Vinculo | "" | "sem" | "novas" | "ingresso">("");
   const [sexo, setSexo] = useState<Sexo | "">("");
   const [faixa, setFaixa] = useState("");
   const [ordem, setOrdem] = useState<Ordem>("nome");
@@ -29,11 +30,13 @@ export function Pessoas({ dados, aoAbrir, aoNova, aoLink }: { dados: Dados; aoAb
 
   const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const novas = dados.pessoas.filter((p) => p.ficha?.recebidaPeloLink && !p.ficha.vistaEm);
+  const semIngresso = dados.pessoas.filter((p) => faltaIngresso(p.ficha));
+  const conta = (k: string) => k === "" ? dados.pessoas.length : k === "sem" ? dados.pessoas.filter((p) => !p.ficha).length : k === "ingresso" ? semIngresso.length : dados.pessoas.filter((p) => p.ficha?.vinculo === k).length;
   const lista = useMemo(() => {
     const t = norm(q.trim());
     return dados.pessoas
       .filter((p) => !t || norm(`${p.nome} ${p.celular} ${p.email} ${p.ficha?.endereco.bairro ?? ""} ${p.ficha?.profissao ?? ""} ${p.ficha?.numero ?? ""}`).includes(t))
-      .filter((p) => (vinc === "sem" ? !p.ficha : vinc === "novas" ? p.ficha?.recebidaPeloLink && !p.ficha.vistaEm : !vinc || p.ficha?.vinculo === vinc))
+      .filter((p) => (vinc === "sem" ? !p.ficha : vinc === "novas" ? p.ficha?.recebidaPeloLink && !p.ficha.vistaEm : vinc === "ingresso" ? faltaIngresso(p.ficha) : !vinc || p.ficha?.vinculo === vinc))
       .filter((p) => !sexo || p.ficha?.sexo === sexo)
       .filter((p) => !faixa || faixaDe(idade(p.nascimento, hoje)) === faixa)
       .sort((a, b) => {
@@ -59,38 +62,49 @@ export function Pessoas({ dados, aoAbrir, aoNova, aoLink }: { dados: Dados; aoAb
     toast.success(`${lista.length} pessoas exportadas. Abre no Excel e no Google Planilhas.`);
   };
 
-  const chip = (ativo: boolean) => cn("inline-flex h-10 items-center gap-1.5 border px-3.5 text-[13.5px] font-semibold transition-colors", ativo ? "border-p-acento bg-p-acento text-white" : "border-p-borda-forte bg-p-superficie text-p-texto-2 hover:border-p-acento hover:text-p-acento");
   const filtro = "ef-campo !h-10 !w-auto !text-[13.5px]";
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="relative min-w-[280px] flex-1">
+        <label className="relative w-full min-w-0 sm:min-w-[280px] sm:w-auto sm:flex-1">
           <Search size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-p-suave" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procure pelo nome, telefone ou bairro…" className="ef-campo !h-14 !pl-12 !text-[17px]" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Procure pelo nome, telefone ou bairro…" className="ef-campo !h-14 !rounded-full !pl-12 !text-[17px]" />
         </label>
-        <div className="flex gap-2">
-          <button onClick={aoLink} className="ef-btn ef-btn-sec !h-14 !px-5"><Link2 size={17} /> Ficha por link</button>
-          <button onClick={aoNova} className="ef-btn ef-btn-pri !h-14 !px-5"><Plus size={17} /> Cadastrar pessoa</button>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+          <button onClick={aoLink} className="ef-btn ef-btn-sec !h-14 !rounded-full !px-4 sm:!px-6"><Link2 size={17} /> <span className="truncate">Ficha por link</span></button>
+          <button onClick={aoNova} className="ef-btn ef-btn-pri !h-14 !rounded-full !px-4 sm:!px-6"><Plus size={17} /> <span className="truncate"><span className="max-sm:hidden">Cadastrar </span>pessoa</span></button>
         </div>
       </div>
 
-      {novas.length > 0 && (
-        <button onClick={() => setVinc(vinc === "novas" ? "" : "novas")} className="flex items-center gap-3 border-l-[3px] border-l-p-acento bg-p-realce px-5 py-3.5 text-left">
-          <Inbox size={20} className="shrink-0 text-p-acento" />
-          <span className="flex-1 text-[15px] text-p-texto"><strong>{novas.length} {novas.length === 1 ? "ficha nova chegou" : "fichas novas chegaram"} pelo link.</strong> {vinc === "novas" ? "Mostrando só elas." : "Toque para ver."}</span>
-        </button>
+      {(semIngresso.length > 0 || novas.length > 0) && (
+        <div className="grid gap-2.5 md:grid-cols-2">
+          {semIngresso.length > 0 && (
+            <button onClick={abrirIngresso} className="ef-peca group flex items-center gap-3.5 px-4 py-3.5 text-left">
+              <span className="sec-icone-3d grid size-11 shrink-0 place-items-center"><BadgeCheck size={20} /></span>
+              <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold text-p-texto">{semIngresso.length} {semIngresso.length === 1 ? "pessoa espera" : "pessoas esperam"} a data de ingresso</span><span className="block text-[13px] text-p-suave">Resolva todas de uma vez, numa lista só.</span></span>
+              <ChevronRight size={18} className="shrink-0 text-p-suave transition-transform group-hover:translate-x-0.5" />
+            </button>
+          )}
+          {novas.length > 0 && (
+            <button onClick={() => setVinc(vinc === "novas" ? "" : "novas")} className="ef-peca group flex items-center gap-3.5 px-4 py-3.5 text-left">
+              <span className="sec-icone-3d sec-icone-claro grid size-11 shrink-0 place-items-center"><Inbox size={20} /></span>
+              <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold text-p-texto">{novas.length} {novas.length === 1 ? "ficha nova chegou" : "fichas novas chegaram"} pelo link</span><span className="block text-[13px] text-p-suave">{vinc === "novas" ? "Mostrando só elas. Toque para ver todos." : "Toque para ver só elas."}</span></span>
+              <ChevronRight size={18} className="shrink-0 text-p-suave transition-transform group-hover:translate-x-0.5" />
+            </button>
+          )}
+        </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        {([["", "Todos"], ["membro", "Membros"], ["congregado", "Congregados"], ["sem", "Sem ficha"], ["afastado", "Afastados"]] as const).map(([k, r]) => (
-          <button key={k} onClick={() => setVinc(k)} className={chip(vinc === k)}>{r}</button>
+        {([["", "Todos"], ["membro", "Membros"], ["congregado", "Congregados"], ["ingresso", "Sem data de ingresso"], ["sem", "Sem ficha"], ["afastado", "Afastados"]] as const).filter(([k]) => k !== "ingresso" || semIngresso.length > 0).map(([k, r]) => (
+          <button key={k} onClick={() => setVinc(k)} aria-pressed={vinc === k} className={cn("sec-chip", k === "ingresso" && "sec-chip-alerta")}>{r} <span className="sec-chip-n ef-num">{conta(k)}</span></button>
         ))}
-        <button onClick={() => setMais((v) => !v)} className={cn(chip(mais || !!sexo || !!faixa), "ml-auto")}><SlidersHorizontal size={15} /> Mais filtros</button>
-        <button onClick={exportar} className={chip(false)} title="Baixar a lista (abre no Excel)"><Download size={15} /> Planilha</button>
-        <BotaoPdf tipo="pessoas" rotulo="PDF" className="!h-10" />
+        <button onClick={() => setMais((v) => !v)} aria-pressed={mais || !!sexo || !!faixa} className="sec-chip ml-auto"><SlidersHorizontal size={15} /> Mais filtros</button>
+        <button onClick={exportar} className="sec-chip" title="Baixar a lista (abre no Excel)"><Download size={15} /> Planilha</button>
+        <BotaoPdf tipo="pessoas" rotulo="PDF" className="!h-10 !rounded-full" />
       </div>
       {mais && (
-        <div className="flex flex-wrap items-center gap-2 bg-p-sutil px-4 py-3">
+        <div className="ef-peca flex flex-wrap items-center gap-2 px-4 py-3">
           <select value={sexo} onChange={(e) => setSexo(e.target.value as Sexo | "")} className={filtro} aria-label="Sexo"><option value="">Homens e mulheres</option><option value="M">Só homens</option><option value="F">Só mulheres</option></select>
           <select value={faixa} onChange={(e) => setFaixa(e.target.value)} className={filtro} aria-label="Faixa etária"><option value="">Todas as idades</option>{FAIXAS.map((f) => <option key={f.rotulo} value={f.rotulo}>{f.rotulo} anos</option>)}</select>
           <label className="relative">
@@ -109,7 +123,7 @@ export function Pessoas({ dados, aoAbrir, aoNova, aoLink }: { dados: Dados; aoAb
             const nova = p.ficha?.recebidaPeloLink && !p.ficha.vistaEm;
             return (
               <li key={p.id}>
-                <button onClick={() => aoAbrir(p.id)} className={cn("ef-peca group flex w-full items-center gap-3.5 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:border-p-acento/40", nova && "!border-p-acento")}>
+                <button onClick={() => aoAbrir(p.id)} className={cn("ef-peca group flex w-full items-center gap-3.5 px-4 py-3 text-left", nova && "!border-p-acento")}>
                   <Avatar nome={p.nome} foto={fotoUrl(p)} tamanho={48} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5 truncate text-[15.5px] font-bold text-p-texto">{p.nome}{p.usaApp && <Smartphone size={13} className="shrink-0 text-p-suave" aria-label="Usa o app" />}</span>
@@ -117,7 +131,8 @@ export function Pessoas({ dados, aoAbrir, aoNova, aoLink }: { dados: Dados; aoAb
                       {p.ficha ? VINCULO_ROTULO[p.ficha.vinculo] : "Sem ficha"}{idade(p.nascimento, hoje) !== null ? ` · ${idade(p.nascimento, hoje)} anos` : ""}{p.ficha?.endereco.bairro ? ` · ${p.ficha.endereco.bairro}` : ""}
                     </span>
                   </span>
-                  {nova ? <span className="shrink-0 bg-p-acento px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Nova</span> : !p.ficha ? <IdCard size={18} className="shrink-0 text-amber-600" aria-label="Sem ficha" /> : <ChevronRight size={18} className="shrink-0 text-p-suave transition-transform group-hover:translate-x-0.5" />}
+                  {faltaIngresso(p.ficha) && <span className="sec-selo sec-selo-aviso shrink-0" title="Falta a data de ingresso na 1ª IEC"><Clock size={11} /> Ingresso</span>}
+                  {nova ? <span className="sec-selo sec-selo-azul shrink-0">Nova</span> : !p.ficha ? <IdCard size={18} className="shrink-0 text-amber-600" aria-label="Sem ficha" /> : <ChevronRight size={18} className="shrink-0 text-p-suave transition-transform group-hover:translate-x-0.5" />}
                 </button>
               </li>
             );
@@ -151,22 +166,27 @@ export function FichaVista({ p, dados, aoFechar, aoEditar, aoLink, aoMudar }: { 
   const f = p.ficha;
   const nova = Boolean(f?.recebidaPeloLink && !f.vistaEm);
   useEffect(() => { if (nova) secFichaVista({ data: { membroId: p.id } }).then(aoMudar).catch(() => {}); }, [nova, p.id, aoMudar]);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) && !document.querySelector("[aria-label=\"Ficha de cadastro\"]")) aoFechar(); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [aoFechar]);
   const hoje = dados.hoje;
   const ministerios = dados.ministerios.filter((m) => m.membros.some((x) => x.membroId === p.id));
   return (
     <Camada>
-      <div className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-[2px]" onClick={aoFechar}>
-        <aside className="ef flex h-full w-full max-w-[640px] flex-col bg-p-superficie shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Ficha de ${p.nome}`}>
+      <div className="sec-veu fixed inset-0 z-50 flex justify-end" onClick={aoFechar}>
+        <aside className="ef sec flex h-full w-full max-w-[640px] flex-col bg-p-superficie shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`Ficha de ${p.nome}`}>
           <header className="flex items-start gap-4 border-b border-p-borda px-6 py-5">
             <Avatar nome={p.nome} foto={fotoUrl(p)} tamanho={64} />
             <div className="min-w-0 flex-1">
-              <p className="ef-sobre !text-[10.5px]">Ficha nº {f?.numero ?? "—"}{p.exemplo ? " · exemplo" : ""}</p>
+              <p className="ef-sobre !text-[10.5px]">Ficha nº {f?.numero ?? "—"}</p>
               <h2 className="mt-1 text-[21px] font-bold leading-tight text-p-texto">{p.nome}</h2>
               <p className="mt-1 text-[13px] text-p-suave">
                 {f ? VINCULO_ROTULO[f.vinculo] : "Sem ficha"} · {idade(p.nascimento, hoje) ?? "?"} anos{f?.oficio && f.oficio !== "membro" ? ` · ${OFICIO_ROTULO[f.oficio]}` : ""}
               </p>
             </div>
-            <button onClick={aoFechar} className="grid size-9 place-items-center text-p-suave hover:bg-p-hover hover:text-p-texto" aria-label="Fechar"><X size={18} /></button>
+            <button onClick={aoFechar} className="sec-fechar grid size-9 place-items-center text-p-suave hover:text-p-texto" aria-label="Fechar"><X size={18} /></button>
           </header>
           <div className="flex flex-wrap gap-2 border-b border-p-borda px-6 py-3">
             <button onClick={aoEditar} className="ef-btn ef-btn-pri !h-9"><Pencil size={14} /> {f ? "Editar ficha" : "Preencher ficha"}</button>
@@ -175,7 +195,8 @@ export function FichaVista({ p, dados, aoFechar, aoEditar, aoLink, aoMudar }: { 
           </div>
           <div className="grid flex-1 content-start gap-5 overflow-y-auto px-6 py-5">
             {!f && <Vazio>A ficha ainda não foi preenchida. Preencha você mesma ou use “Mandar link” para a pessoa preencher.</Vazio>}
-            {f?.recebidaPeloLink && <p className="flex items-center gap-2 bg-p-realce px-3 py-2.5 text-[13.5px] text-p-texto-2"><Inbox size={16} className="shrink-0 text-p-acento" /> A própria pessoa preencheu pelo link em {dataCurta(f.recebidaPeloLink)}. Confira o vínculo e a admissão em “Editar ficha”.</p>}
+            <AvisoIngresso p={p} aoMudar={aoMudar} />
+            {f?.recebidaPeloLink && <p className="sec-nota flex items-center gap-2 px-3 py-2.5 text-[13.5px] text-p-texto-2"><Inbox size={16} className="shrink-0 text-p-acento" /> A própria pessoa preencheu pelo link em {dataCurta(f.recebidaPeloLink)}.</p>}
             <Bloco titulo="Identificação">
               <Linha r="Nascimento" v={`${dataCurta(p.nascimento)}${idade(p.nascimento, hoje) !== null ? ` (${idade(p.nascimento, hoje)} anos)` : ""}`} />
               <Linha r="Sexo" v={f && SEXO_ROTULO[f.sexo]} />
@@ -196,7 +217,7 @@ export function FichaVista({ p, dados, aoFechar, aoEditar, aoLink, aoMudar }: { 
             <Bloco titulo="Família">
               <Linha r="Estado civil" v={f && ESTADO_CIVIL_ROTULO[f.estadoCivil]} />
               <Linha r="Casamento" v={f?.casamento && dataCurta(f.casamento)} />
-              <Linha largo r="Cônjuge" v={f?.conjuge && `${f.conjuge.nome}${f.conjuge.nascimento ? ` · nasc. ${dataCurta(f.conjuge.nascimento)}` : ""}`} />
+              <Linha largo r="Cônjuge" v={f?.conjuge && `${f.conjuge.nome}${f.conjuge.nascimento ? ` · nasc. ${dataCurta(f.conjuge.nascimento)}` : ""}${f.conjuge.celular ? ` · ${f.conjuge.celular}` : ""}`} />
               <Linha largo r={`Filhos${f?.filhos.length ? ` (${f.filhos.length})` : ""}`} v={f?.filhos.length ? <ul className="grid gap-0.5">{f.filhos.map((x) => <li key={x.nome}>{x.nome}{x.nascimento ? <span className="text-p-suave"> · {dataCurta(x.nascimento)} ({idade(x.nascimento, hoje)} anos)</span> : null}</li>)}</ul> : undefined} />
             </Bloco>
             <Bloco titulo="Formação e trabalho">
@@ -208,7 +229,7 @@ export function FichaVista({ p, dados, aoFechar, aoEditar, aoLink, aoMudar }: { 
             </Bloco>
             <Bloco titulo="Vida na igreja">
               <Linha r="Procedência religiosa" v={f?.procedencia} />
-              <Linha r="Admissão na 1ª IEC" v={f?.admissao && `${dataCurta(f.admissao.data)} · ${ADMISSAO_ROTULO[f.admissao.tipo]}`} />
+              <Linha r="Ingresso na 1ª IEC" v={f?.admissao && `${dataCurta(f.admissao.data)} · ${ADMISSAO_ROTULO[f.admissao.tipo]}`} />
               <Linha r="Batismo" v={f?.batismo?.data && dataCurta(f.batismo.data)} />
               <Linha r="Igreja de batismo" v={f?.batismo?.igreja} />
               <Linha r="Pastor de batismo" v={f?.batismo?.pastor} />
@@ -275,7 +296,7 @@ function inicial(p?: Pessoa): Form {
     membroId: p?.id,
     basico: { nome: p?.nome ?? "", celular: p?.celular ?? "", email: p?.email ?? "", nascimento: p?.nascimento ?? "" },
     ficha: {
-      numero: f?.numero, vinculo: f?.vinculo ?? "membro", congregaEm: f?.congregaEm ?? "Sede – SHCS SQ 415, Asa Sul", sexo: f?.sexo ?? ("" as Sexo),
+      numero: f?.numero, vinculo: f?.vinculo ?? "congregado", congregaEm: f?.congregaEm ?? "Sede – SHCS SQ 415, Asa Sul", sexo: f?.sexo ?? ("" as Sexo),
       nacionalidade: f?.nacionalidade ?? "Brasileira", naturalidade: f?.naturalidade ?? "", ufNatal: f?.ufNatal ?? "DF", pai: f?.pai ?? "", mae: f?.mae ?? "",
       endereco: f?.endereco ?? { logradouro: "", bairro: "", cidade: "Brasília", uf: "DF", cep: "" },
       telResidencial: f?.telResidencial ?? "", identidade: f?.identidade ?? "", cpf: f?.cpf ?? "",
@@ -318,14 +339,14 @@ export function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () 
 
   return (
     <Camada>
-      <div className="fixed inset-0 z-[60] flex justify-end bg-black/35 backdrop-blur-[2px]" onClick={aoFechar}>
-        <aside className="ef flex h-full w-full max-w-[860px] flex-col bg-p-superficie shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Ficha de cadastro">
+      <div className="sec-veu fixed inset-0 z-[60] flex justify-end" onClick={aoFechar}>
+        <aside className="ef sec flex h-full w-full max-w-[860px] flex-col bg-p-superficie shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Ficha de cadastro">
           <header className="flex items-center justify-between gap-3 border-b border-p-borda px-6 py-4">
             <div>
               <p className="ef-sobre !text-[10.5px]">Cadastro de membros e congregados</p>
               <h2 className="mt-1 text-[19px] font-bold text-p-texto">{p ? `Ficha de ${p.nome.split(" ")[0]}` : "Nova ficha"}</h2>
             </div>
-            <button onClick={aoFechar} className="grid size-9 place-items-center text-p-suave hover:bg-p-hover" aria-label="Fechar"><X size={18} /></button>
+            <button onClick={aoFechar} className="sec-fechar grid size-9 place-items-center text-p-suave" aria-label="Fechar"><X size={18} /></button>
           </header>
           {/* o formulário usa render direto (sem componentes internos) para os campos não perderem o foco */}
           <div className="grid flex-1 content-start gap-5 overflow-y-auto px-6 py-5">
@@ -357,6 +378,22 @@ export function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () 
               {C({ r: "Identidade / órgão expedidor", children: txt(f.identidade, (v) => m((x) => { x.ficha.identidade = v; }), { ph: "0.000.000 SSP/DF" }) })}
               {C({ r: "CPF", children: txt(f.cpf, (v) => m((x) => { x.ficha.cpf = v; }), { ph: "000.000.000-00" }) })}
             </> })}
+            <fieldset className={cn("sec-ingresso grid gap-3 p-4 sm:grid-cols-3", !f.admissao?.data && f.vinculo !== "afastado" && f.vinculo !== "transferido" && f.vinculo !== "falecido" && "sec-ingresso-falta")}>
+              <legend className="sr-only">Ingresso na 1ª IEC</legend>
+              <div className="flex items-start gap-3 sm:col-span-3">
+                <span className="sec-icone-3d grid size-10 shrink-0 place-items-center"><BadgeCheck size={19} /></span>
+                <div>
+                  <p className="text-[15px] font-bold text-p-texto">Ingresso na 1ª IEC como membro</p>
+                  <p className="text-[13px] leading-snug text-p-suave">Só a secretaria preenche (não aparece na ficha por link). Sem a data, a pessoa fica como <strong className="text-p-texto-2">congregada</strong>.</p>
+                </div>
+              </div>
+              {C({ r: "Data de ingresso", children: txt(f.admissao?.data, (v) => m((x) => { x.ficha.admissao = { tipo: x.ficha.admissao?.tipo ?? "batismo", data: v }; if (v && x.ficha.vinculo === "congregado") x.ficha.vinculo = "membro"; if (!v && x.ficha.vinculo === "membro") x.ficha.vinculo = "congregado"; }), { tipo: "date" }) })}
+              {C({ r: "Forma de ingresso", children: <select value={f.admissao?.tipo ?? "batismo"} onChange={(e) => m((x) => { x.ficha.admissao = { data: x.ficha.admissao?.data ?? "", tipo: e.target.value as TipoAdmissao }; })} className={campo}>{(Object.keys(ADMISSAO_ROTULO) as TipoAdmissao[]).map((k) => <option key={k} value={k}>{ADMISSAO_ROTULO[k]}</option>)}</select> })}
+              <div className="flex items-end">
+                <p className={cn("sec-pilula w-full justify-center", f.admissao?.data ? "sec-pilula-ok" : "sec-pilula-aviso")}>{f.admissao?.data ? <><Check size={14} /> Fica como membro</> : <><Clock size={14} /> Fica como congregado(a)</>}</p>
+              </div>
+              {f.vinculo === "membro" && !f.admissao?.data && <p className="flex items-center gap-2 text-[13px] font-semibold text-amber-800 sm:col-span-3 dark:text-amber-300"><AlertTriangle size={15} /> Está como “Membro” sem a data de ingresso. Ponha a data para não ficar na lista de pendências.</p>}
+            </fieldset>
             {Secao({ t: "Endereço e contato", children: <>
               {C({ r: "Endereço residencial", largo: 2, children: txt(f.endereco.logradouro, (v) => m((x) => { x.ficha.endereco.logradouro = v; })) })}
               {C({ r: "Bairro", children: txt(f.endereco.bairro, (v) => m((x) => { x.ficha.endereco.bairro = v; })) })}
@@ -372,7 +409,8 @@ export function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () 
               {C({ r: "Data de casamento", children: txt(f.casamento, (v) => m((x) => { x.ficha.casamento = v; }), { tipo: "date" }) })}
               <span className="hidden sm:block" />
               {C({ r: "Cônjuge", largo: 2, children: txt(f.conjuge?.nome, (v) => m((x) => { x.ficha.conjuge = { ...x.ficha.conjuge, nome: v }; })) })}
-              {C({ r: "Nascimento do cônjuge", children: txt(f.conjuge?.nascimento, (v) => m((x) => { x.ficha.conjuge = { nome: x.ficha.conjuge?.nome ?? "", nascimento: v }; }), { tipo: "date" }) })}
+              {C({ r: "Nascimento do cônjuge", children: txt(f.conjuge?.nascimento, (v) => m((x) => { x.ficha.conjuge = { ...x.ficha.conjuge, nome: x.ficha.conjuge?.nome ?? "", nascimento: v }; }), { tipo: "date" }) })}
+              {C({ r: "Celular do cônjuge", children: txt(f.conjuge?.celular, (v) => m((x) => { x.ficha.conjuge = { ...x.ficha.conjuge, nome: x.ficha.conjuge?.nome ?? "", celular: v }; }), { tipo: "tel", ph: "(61) 90000-0000" }) })}
               <div className="grid gap-2 sm:col-span-3">
                 <span className="text-[12.5px] font-bold text-p-texto-2">Filhos</span>
                 {f.filhos.map((fi, i) => (
@@ -395,8 +433,6 @@ export function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () 
             {Secao({ t: "Vida na igreja", children: <>
               {C({ r: "Procedência religiosa", largo: 2, children: txt(f.procedencia, (v) => m((x) => { x.ficha.procedencia = v; })) })}
               {C({ r: "Ofício eclesiástico", children: <select value={f.oficio} onChange={(e) => m((x) => { x.ficha.oficio = e.target.value as Oficio; })} className={campo}>{(Object.keys(OFICIO_ROTULO) as Oficio[]).map((k) => <option key={k} value={k}>{OFICIO_ROTULO[k]}</option>)}</select> })}
-              {C({ r: "Data de admissão na 1ª IEC", children: txt(f.admissao?.data, (v) => m((x) => { x.ficha.admissao = { tipo: x.ficha.admissao?.tipo ?? "batismo", data: v }; }), { tipo: "date" }) })}
-              {C({ r: "Tipo de admissão", children: <select value={f.admissao?.tipo ?? "batismo"} onChange={(e) => m((x) => { x.ficha.admissao = { data: x.ficha.admissao?.data ?? "", tipo: e.target.value as TipoAdmissao }; })} className={campo}>{(Object.keys(ADMISSAO_ROTULO) as TipoAdmissao[]).map((k) => <option key={k} value={k}>{ADMISSAO_ROTULO[k]}</option>)}</select> })}
               {C({ r: "Data de consagração", children: txt(f.consagracao, (v) => m((x) => { x.ficha.consagracao = v; }), { tipo: "date" }) })}
               {C({ r: "Data de batismo", children: txt(f.batismo?.data, (v) => m((x) => { x.ficha.batismo = { ...x.ficha.batismo, data: v }; }), { tipo: "date" }) })}
               {C({ r: "Igreja de batismo", children: txt(f.batismo?.igreja, (v) => m((x) => { x.ficha.batismo = { ...x.ficha.batismo, igreja: v }; })) })}

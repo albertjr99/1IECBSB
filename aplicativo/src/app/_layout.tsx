@@ -24,6 +24,7 @@ import { biometriaLigada } from "@/lib/biometria";
 import { Aviso } from "@/componentes/ui";
 import { Vinheta } from "@/componentes/Vinheta";
 import { sincronizarLembretesAgora } from "@/lib/escalas";
+import { baixarTudoEmSegundoPlano } from "@/lib/biblia";
 import { DialogoWeb } from "@/componentes/DialogoWeb";
 import { aplicarPaleta } from "@/componentes/escalas/Pecas";
 import { InstalarIphone, precisaInstalar } from "@/componentes/AppWeb";
@@ -86,8 +87,10 @@ export default function Raiz() {
   useEffect(() => {
     if (!ativo) return;
     sincronizarLembretesAgora();
-    const s = AppState.addEventListener("change", (e) => { if (e === "active") sincronizarLembretesAgora(); });
-    return () => s.remove();
+    // ARA e NVI inteiras no aparelho, para ler sem internet
+    const t = setTimeout(() => baixarTudoEmSegundoPlano(), 4000);
+    const s = AppState.addEventListener("change", (e) => { if (e === "active") { sincronizarLembretesAgora(); baixarTudoEmSegundoPlano(); } });
+    return () => { clearTimeout(t); s.remove(); };
   }, [ativo]);
 
   // tocar na notificação leva à tela certa

@@ -292,7 +292,7 @@
 .cal-orbe-2 { width: 380px; height: 380px; right: -80px; top: 30%; background: rgba(0, 67, 111, 0.9); animation-duration: 22s; }
 .cal-orbe-3 { width: 300px; height: 300px; left: 40%; bottom: -160px; background: rgba(217, 230, 239, 0.25); animation-duration: 26s; }
 @keyframes cal-flutua { to { transform: translate(60px, 40px) scale(1.12); } }
-.cal-vidro { background: linear-gradient(160deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05)); border: 1px solid rgba(255,255,255,0.16); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 30px 60px -30px rgba(0,0,0,0.55); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); }
+.cal-vidro { background: linear-gradient(160deg, rgba(255,255,255,0.13), rgba(255,255,255,0.05)); border: 1px solid rgba(255,255,255,0.16); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 30px 60px -30px rgba(0,0,0,0.55); backdrop-filter: blur(18px) saturate(140%); }
 .cal-botao { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color: #fff; transition: background .2s, transform .2s, border-color .2s; }
 .cal-botao:hover { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.32); }
 .cal-botao:active { transform: scale(0.97); }
@@ -369,14 +369,14 @@
 .capa-pagina p + p, .capa-pagina h1 + p { animation-delay: .18s; }
 
 /* vidro: utilitários */
-@utility vidro { background: linear-gradient(150deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06)); border: 1px solid rgba(255,255,255,0.22); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 24px 50px -28px rgba(0,0,0,0.55); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); }
-@utility vidro-claro { background: rgba(255,255,255,0.72); border: 1px solid rgba(255,255,255,0.8); box-shadow: inset 0 1px 0 #fff, 0 24px 50px -30px rgba(0,42,71,0.4); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
+@utility vidro { background: linear-gradient(150deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06)); border: 1px solid rgba(255,255,255,0.22); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 24px 50px -28px rgba(0,0,0,0.55); backdrop-filter: blur(16px) saturate(150%); }
+@utility vidro-claro { background: rgba(255,255,255,0.72); border: 1px solid rgba(255,255,255,0.8); box-shadow: inset 0 1px 0 #fff, 0 24px 50px -30px rgba(0,42,71,0.4); backdrop-filter: blur(18px) saturate(160%); }
 
 /* modais: abrem em 3D sobre fundo de vidro */
 @keyframes modal-3d { from { opacity: 0; transform: perspective(1200px) rotateX(14deg) translateY(30px) scale(.96); } }
 @keyframes fundo-vidro { from { opacity: 0; backdrop-filter: blur(0); } }
 .modal-3d { animation: modal-3d .6s cubic-bezier(.2,.8,.2,1) both; transform-origin: 50% 100%; }
-.fundo-vidro { animation: fundo-vidro .35s ease-out both; backdrop-filter: blur(10px) saturate(130%); -webkit-backdrop-filter: blur(10px) saturate(130%); }
+.fundo-vidro { animation: fundo-vidro .35s ease-out both; backdrop-filter: blur(10px) saturate(130%); }
 .menu-movel { animation: subir-entra .4s cubic-bezier(.2,.8,.2,1) both; }
 
 /* primeira dobra: monte com profundidade, horizonte que se desenha, cruz que acende */
@@ -416,7 +416,7 @@
 
 /* ─── Agenda (calendário de eventos): calendário de parede da igreja ─── */
 .agenda-cal { box-shadow: 0 1px 2px rgba(0, 42, 71, 0.06), 0 30px 60px -40px rgba(0, 42, 71, 0.45); }
-.agenda-btn-vidro { color: #fff; background: linear-gradient(150deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05)); border: 1px solid rgba(255,255,255,0.24); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: background .2s, color .2s; }
+.agenda-btn-vidro { color: #fff; background: linear-gradient(150deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05)); border: 1px solid rgba(255,255,255,0.24); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2); backdrop-filter: blur(12px); transition: background .2s, color .2s; }
 .agenda-btn-vidro:hover { background: #fff; color: #002a47; }
 .agenda-dia { transition: background-color .2s, transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s; animation: cal-dia-entra .45s cubic-bezier(.2,.8,.2,1) both; }
 .agenda-dia:hover { background: #f3f6f9; }

@@ -600,21 +600,6 @@ export const excluirMinisterioPainel = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Equipes e escalas fictícias para testar (e para tirar depois). */
-export const exemplosPainel = createServerFn({ method: "POST" })
-  .validator((d: { acao: "criar" | "remover" | "ver" }) => d)
-  .handler(async ({ data }) => {
-    const { exigirAcesso } = await import("../server/auth");
-    const { registrar } = await import("../server/armazem");
-    const { criarExemplos, removerExemplos, haExemplos } = await import("../server/exemplo");
-    const s = await exigirAcesso("escalas");
-    if (data.acao === "ver") return { existem: await haExemplos() };
-    if (data.acao === "criar") { const r = await criarExemplos(); await registrar(s.nome, "Criou dados de exemplo (escalas)", `${r.pessoas} pessoas`); return { existem: true, ...r }; }
-    const r = await removerExemplos();
-    await registrar(s.nome, "Removeu dados de exemplo (escalas)", `${r.pessoas} pessoas`);
-    return { existem: false, ...r };
-  });
-
 // ─── Preparo, preferências, trocas, grade do mês e plantão ──────────────────
 
 function limparTema(t?: TemaEscala | null): TemaEscala | undefined {

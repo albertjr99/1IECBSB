@@ -3,19 +3,20 @@
  * atenção hoje (com um botão para resolver cada coisa) e atalhos grandes.
  */
 import type { ComponentType } from "react";
-import { ArrowRight, BarChart3, CalendarClock, Cake, CheckCircle2, FileWarning, Inbox, Link2, ShieldCheck, Sparkles, UserPlus, Users, DoorOpen } from "lucide-react";
+import { ArrowRight, BadgeCheck, BarChart3, CalendarClock, Cake, CheckCircle2, FileWarning, Inbox, Link2, ShieldCheck, Sparkles, UserPlus, Users, DoorOpen } from "lucide-react";
 import { MESES, idade, situacaoCertidoes } from "@/lib/secretaria";
 import { primeiroNome } from "@/lib/membros";
 import { cn } from "@/lib/utils";
 import { Avatar } from "../Avatar";
 import { fotoUrl, type Dados } from "./comum";
+import { pendentesIngresso } from "./Ingresso";
 
 export type Aba = "inicio" | "pessoas" | "visitantes" | "aniversariantes" | "certidoes" | "calendario" | "numeros";
 type Icone = ComponentType<{ size?: number; className?: string; strokeWidth?: number }>;
 
 const SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 
-export function Inicio({ dados, ir, novaFicha, novoLink, abrirPessoa, visitas = 0 }: { dados: Dados; ir: (a: Aba) => void; novaFicha: () => void; novoLink: () => void; abrirPessoa: (id: string) => void; visitas?: number }) {
+export function Inicio({ dados, ir, novaFicha, novoLink, abrirPessoa, abrirIngresso, visitas = 0 }: { dados: Dados; ir: (a: Aba) => void; novaFicha: () => void; novoLink: () => void; abrirPessoa: (id: string) => void; abrirIngresso: () => void; visitas?: number }) {
   const hoje = dados.hoje;
   const h = new Date().getHours();
   const saudacao = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
@@ -29,9 +30,11 @@ export function Inicio({ dados, ir, novaFicha, novoLink, abrirPessoa, visitas = 
   const certVencendo = infantil.filter((id) => situacaoCertidoes(dados.certidoes, id, hoje).geral === "vencendo").length;
   const pedidos = dados.agenda.pedidos.filter((p) => p.situacao === "pendente").length;
   const semFicha = dados.pessoas.filter((p) => !p.ficha && p.situacaoApp === "ativo").length;
+  const semIngresso = pendentesIngresso(dados);
 
   const tarefas: { Icone: Icone; titulo: string; texto: string; acao: string; ir: () => void; urgente?: boolean; feito?: boolean }[] = [
-    ...(recebidas.length ? [{ Icone: Inbox, titulo: `${recebidas.length} ${recebidas.length === 1 ? "ficha chegou" : "fichas chegaram"} pelo link`, texto: "Confira e complete o que só a secretaria sabe (vínculo, admissão).", acao: "Conferir", ir: () => abrirPessoa(recebidas[0]!.id) }] : []),
+    ...(semIngresso.length ? [{ Icone: BadgeCheck, titulo: `${semIngresso.length} ${semIngresso.length === 1 ? "pessoa espera" : "pessoas esperam"} a data de ingresso`, texto: "Só a secretaria põe a data de ingresso na 1ª IEC. Sem ela, fica como congregado(a).", acao: "Resolver", ir: abrirIngresso }] : []),
+    ...(recebidas.length ? [{ Icone: Inbox, titulo: `${recebidas.length} ${recebidas.length === 1 ? "ficha chegou" : "fichas chegaram"} pelo link`, texto: "Confira os dados que a própria pessoa preencheu.", acao: "Conferir", ir: () => abrirPessoa(recebidas[0]!.id) }] : []),
     ...(visitas ? [{ Icone: DoorOpen, titulo: `${visitas} ${visitas === 1 ? "pedido novo" : "pedidos novos"} pela recepção do site`, texto: "Visitas marcadas e pessoas que pediram contato.", acao: "Ver", ir: () => ir("visitantes"), urgente: true }] : []),
     ...(aniversariantes.length ? [{ Icone: Cake, titulo: `${aniversariantes.length} ${aniversariantes.length === 1 ? "aniversariante" : "aniversariantes"} hoje`, texto: parabenizados === aniversariantes.length ? "Todos já receberam os parabéns." : "Mande os parabéns pelo WhatsApp em um toque.", acao: "Parabenizar", ir: () => ir("aniversariantes"), feito: parabenizados === aniversariantes.length }] : []),
     ...(certVencidas ? [{ Icone: FileWarning, titulo: `${certVencidas} ${certVencidas === 1 ? "pessoa do Infantil está impedida" : "pessoas do Infantil estão impedidas"}`, texto: "Certidão vencida ou faltando: não podem ser escaladas.", acao: "Ver quem", ir: () => ir("certidoes"), urgente: true }] : []),
@@ -45,7 +48,6 @@ export function Inicio({ dados, ir, novaFicha, novoLink, abrirPessoa, visitas = 
     <div className="grid gap-7">
       {/* boas-vindas */}
       <section className="ef-peca relative flex flex-wrap items-center justify-between gap-5 overflow-hidden px-6 py-6 sm:px-8">
-        <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-p-acento" />
         <div>
           <p className="text-[13px] font-semibold text-p-suave first-letter:uppercase">{dia}</p>
           <h2 className="mt-1 text-[26px] font-bold leading-tight tracking-[-0.02em] text-p-acento sm:text-[30px]">{saudacao}, {primeiroNome(dados.eu.nome)}!</h2>
@@ -54,27 +56,27 @@ export function Inicio({ dados, ir, novaFicha, novoLink, abrirPessoa, visitas = 
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button onClick={novaFicha} className="ef-btn ef-btn-pri !h-12 !px-5"><UserPlus size={17} /> Cadastrar pessoa</button>
-          <button onClick={novoLink} className="ef-btn ef-btn-sec !h-12 !px-5"><Link2 size={17} /> Enviar ficha por link</button>
+          <button onClick={novaFicha} className="ef-btn ef-btn-pri !h-12 !rounded-full !px-6"><UserPlus size={17} /> Cadastrar pessoa</button>
+          <button onClick={novoLink} className="ef-btn ef-btn-sec !h-12 !rounded-full !px-6"><Link2 size={17} /> Enviar ficha por link</button>
         </div>
       </section>
 
       {/* para hoje */}
       <section className="grid gap-3">
-        <h3 className="flex items-center gap-2 text-[18px] font-bold text-p-texto"><Sparkles size={18} className="text-p-acento" /> Para fazer hoje</h3>
+        <h3 className="flex items-center gap-2 text-[18px] font-bold text-p-texto"><Sparkles size={18} className="text-p-acento" /> Para fazer hoje{pendentes > 0 && <span className="sec-selo sec-selo-azul ml-1">{pendentes}</span>}</h3>
         {tarefas.length === 0 ? (
-          <div className="ef-peca flex items-center gap-4 px-6 py-5"><CheckCircle2 size={28} className="shrink-0 text-emerald-600" /><p className="text-[15.5px] text-p-texto-2">Nada pendente. Bom trabalho!</p></div>
+          <div className="ef-peca flex items-center gap-4 px-6 py-5"><span className="sec-icone-3d sec-icone-ok grid size-12 shrink-0 place-items-center"><CheckCircle2 size={22} /></span><p className="text-[15.5px] text-p-texto-2">Nada pendente. Bom trabalho!</p></div>
         ) : (
           <ul className="grid gap-2.5 lg:grid-cols-2">
             {tarefas.map((t) => (
               <li key={t.titulo}>
                 <button onClick={t.ir} className={cn("ef-peca group flex w-full items-center gap-4 px-5 py-4 text-left transition hover:-translate-y-0.5", t.feito && "opacity-70")}>
-                  <span className={cn("grid size-12 shrink-0 place-items-center", t.urgente ? "bg-destaque text-white" : t.feito ? "bg-emerald-50 text-emerald-700" : "bg-p-realce text-p-acento")}>{t.feito ? <CheckCircle2 size={22} /> : <t.Icone size={22} />}</span>
+                  <span className={cn("sec-icone-3d grid size-12 shrink-0 place-items-center", t.urgente ? "sec-icone-aviso" : t.feito ? "sec-icone-ok" : "")}>{t.feito ? <CheckCircle2 size={22} /> : <t.Icone size={22} />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] font-bold leading-snug text-p-texto">{t.titulo}</span>
                     <span className="block text-[13.5px] text-p-suave">{t.texto}</span>
                   </span>
-                  <span className="hidden shrink-0 items-center gap-1 text-[12px] font-bold uppercase tracking-[0.12em] text-p-acento sm:inline-flex">{t.acao} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span>
+                  <span className="hidden h-9 shrink-0 items-center gap-1 rounded-full bg-p-realce px-3.5 text-[11.5px] font-bold uppercase tracking-[0.12em] text-p-acento transition-colors group-hover:bg-p-acento group-hover:text-white sm:inline-flex">{t.acao} <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" /></span>
                 </button>
               </li>
             ))}
@@ -116,7 +118,7 @@ export function Inicio({ dados, ir, novaFicha, novoLink, abrirPessoa, visitas = 
 function Atalho({ Icone, titulo, texto, onClick }: { Icone: Icone; titulo: string; texto: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="ef-peca group flex items-start gap-4 p-5 text-left transition hover:-translate-y-0.5 hover:border-p-acento/40">
-      <span className="grid size-12 shrink-0 place-items-center bg-p-realce text-p-acento transition-colors group-hover:bg-p-acento group-hover:text-white"><Icone size={22} strokeWidth={1.8} /></span>
+      <span className="sec-icone-3d sec-icone-claro grid size-12 shrink-0 place-items-center transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105"><Icone size={22} strokeWidth={1.8} /></span>
       <span><span className="block text-[16px] font-bold text-p-texto">{titulo}</span><span className="mt-0.5 block text-[13.5px] leading-snug text-p-suave">{texto}</span></span>
     </button>
   );

@@ -6,14 +6,14 @@ import { useAlturaTeclado } from "@/lib/teclado";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams } from "expo-router";
-import { ArrowLeftRight, ArrowRight, Bookmark, ChevronDown, ChevronLeft, ChevronRight, Clock, Copy, Download, Search, Share2, Type, X } from "lucide-react-native";
+import { ArrowLeftRight, ArrowRight, Bookmark, ChevronDown, ChevronLeft, ChevronRight, Clock, CloudOff, Copy, Download, Search, Share2, Type, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Modal, PanResponder, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Carregando, T } from "@/componentes/ui";
 import { chamar } from "@/lib/api";
-import { baixarVersao, interpretar, obterIndice, obterLivro, type Indice, type LivroTexto } from "@/lib/biblia";
+import { aoMudarDownload, baixarTudoEmSegundoPlano, buscarNoAparelho, interpretar, obterIndice, obterLivro, situacaoDownload, versaoCompleta, type Indice, type LivroTexto } from "@/lib/biblia";
 import { anotarLeitura, leiturasRecentes, type Leitura } from "@/lib/historico";
 import { useMembro } from "@/lib/sessao";
 import { AZUL, F, useTema } from "@/lib/tema";
@@ -41,7 +41,6 @@ export default function Biblia() {
   const [versosCap, setVersosCap] = useState(0);
   const [serifa, setSerifa] = useState(true);
   const [comparacao, setComparacao] = useState<{ sigla: string; versos: [number, string][] } | null>(null);
-  const [baixando, setBaixando] = useState<string | null>(null);
   const [recentes, setRecentes] = useState<Leitura[]>([]);
   const [achados, setAchados] = useState<{ total: number; achados: { livro: string; capitulo: number; versiculo: number; texto: string }[] } | null>(null);
   const [procurando, setProcurando] = useState(false);
@@ -130,7 +129,16 @@ export default function Biblia() {
   const procurar = async () => {
     if (busca.trim().length < 2 || !v) return;
     setProcurando(true); setAchados(null);
-    try { setAchados(await chamar("buscarBiblia", { versao: v.id, termo: busca, testamento: testBusca || undefined })); }
+    try {
+      const t = testBusca || undefined;
+      // com a versão inteira no aparelho, a busca nem precisa de internet
+      const local = (await versaoCompleta(v.id)) ? await buscarNoAparelho(v.id, busca, t) : null;
+      if (local) setAchados(local);
+      else {
+        try { setAchados(await chamar("buscarBiblia", { versao: v.id, termo: busca, testamento: t })); }
+        catch (e) { const r = await buscarNoAparelho(v.id, busca, t); if (r) setAchados(r); else throw e; }
+      }
+    }
     catch (e) { Alert.alert("Buscar", e instanceof Error ? e.message : "Sem conexão."); }
     finally { setProcurando(false); }
   };
@@ -141,13 +149,9 @@ export default function Biblia() {
     try { const d = await obterLivro(v!.id, lv); setVersosCap(d.capitulos[n - 1]?.length ?? 0); } catch { setVersosCap(-1); }
   };
   const escolherVersiculo = (n: number) => { setLivro(rascunho.livro); setCap(rascunho.cap); alvo.current = n; setSel([n]); setFolha(null); };
-  const baixar = async () => {
-    if (!v) return;
-    setBaixando("0%");
-    await baixarVersao(v, (f, t) => setBaixando(`${Math.round((f / t) * 100)}%`));
-    setBaixando(null);
-    Alert.alert("Bíblia", `${v.sigla} disponível sem internet.`);
-  };
+  const [, setTique] = useState(0);
+  useEffect(() => aoMudarDownload(() => setTique((x) => x + 1)), []);
+  const dl = v ? situacaoDownload()[v.id] : undefined;
 
   const tam = 18 * letra;
   const fonte = serifa ? F.leitura : F.regular;
@@ -378,10 +382,14 @@ export default function Biblia() {
                     </Pressable>
                   ))}
                 </View>
-                <Pressable onPress={baixar} disabled={!!baixando} style={{ marginTop: 6, height: 50, borderWidth: 1.5, borderColor: AZUL, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderRadius: 14 }}>
-                  <Download size={18} color={c.azul} />
-                  <T f={F.negrito} s={12} cor={c.azul} style={{ letterSpacing: 1.1, textTransform: "uppercase" }}>{baixando ? `Baixando… ${baixando}` : `Baixar ${v?.sigla} para ler sem internet`}</T>
-                </Pressable>
+                <View style={{ marginTop: 6, minHeight: 50, borderWidth: 1, borderColor: c.borda, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 }}>
+                  {dl?.completa ? <CloudOff size={18} color={c.azul} /> : <Download size={18} color={c.azul} />}
+                  <View style={{ flex: 1 }}>
+                    <T f={F.semi} s={13.5}>{dl?.completa ? `${v?.sigla} guardada no aparelho` : dl ? `Guardando ${v?.sigla} no aparelho… ${dl.feitos} de ${dl.total} livros` : `Guardando a Bíblia no aparelho…`}</T>
+                    <T s={12} cor={c.suave}>{dl?.completa ? "Lê e procura palavras mesmo sem internet." : "Acontece sozinho depois do login. Quando terminar, funciona sem internet."}</T>
+                  </View>
+                  {!dl?.completa && dl && dl.feitos >= dl.total ? <Pressable onPress={() => baixarTudoEmSegundoPlano()} hitSlop={8}><T f={F.negrito} s={12} cor={c.azul}>TENTAR</T></Pressable> : null}
+                </View>
                 {v ? <T s={11.5} cor={c.suave}>{v.credito}</T> : null}
               </>
             ) : folha === "comparar" && comparacao ? (

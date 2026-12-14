@@ -58,7 +58,7 @@ export function Visitantes({ aoMudar }: { aoMudar?: () => void }) {
 
   return (
     <div className="grid gap-6">
-      <div className="grid gap-px border border-p-borda bg-p-borda sm:grid-cols-3">
+      <div className="ef-peca grid gap-px overflow-hidden !bg-p-borda/60 sm:grid-cols-3">
         {[
           { rotulo: "Novos pedidos", valor: novas, dica: "aguardando alguém da igreja" },
           { rotulo: "Visitas marcadas", valor: proximas, dica: "a partir de hoje" },
@@ -108,7 +108,7 @@ function Cartao({ v, mudar }: { v: Visita; mudar: (d: { situacao?: SituacaoVisit
   const [obs, setObs] = useState(v.obs);
   const w = zap(v.celular);
   return (
-    <li className={cn("flex flex-col border bg-p-superficie", v.situacao === "nova" ? "border-p-acento" : "border-p-borda")}>
+    <li className={cn("sec-cartao sec-cartao-vivo flex flex-col overflow-hidden", v.situacao === "nova" && "!border-p-acento")}>
       <div className="flex items-start gap-3 border-b border-p-borda px-5 py-4">
         <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", v.tipo === "visita" ? "bg-p-acento text-p-superficie" : "bg-p-realce text-p-acento")}>
           {v.tipo === "visita" ? <CalendarCheck size={18} /> : <MessageSquareText size={18} />}
@@ -131,7 +131,7 @@ function Cartao({ v, mudar }: { v: Visita; mudar: (d: { situacao?: SituacaoVisit
         {v.tipo === "contato" && (v.para || v.forma) && (
           <p className="flex flex-wrap items-center gap-2"><UserRound size={15} className="text-p-suave" />
             <span>Com: <b className="font-semibold text-p-texto">{v.para ?? "qualquer pessoa"}</b></span>
-            {v.forma && <span className="border border-p-acento/30 px-1.5 py-0.5 text-[12px] font-semibold text-p-acento">{v.forma}</span>}
+            {v.forma && <span className="rounded-full border border-p-acento/30 px-2 py-0.5 text-[12px] font-semibold text-p-acento">{v.forma}</span>}
           </p>
         )}
         {v.assunto && <p className="flex items-center gap-2"><MessageSquareText size={15} className="text-p-suave" /> {v.assunto}</p>}
@@ -165,7 +165,7 @@ function ConfigAvisos({ d, aoSalvar }: { d: DadosV; aoSalvar: () => void }) {
     finally { setSalvando(false); }
   }
   return (
-    <div className="border border-p-borda bg-p-superficie p-5">
+    <div className="ef-peca p-5">
       <p className="text-[15px] font-bold text-p-texto">Quem recebe o aviso no celular</p>
       <p className="mt-1 text-[13.5px] text-p-suave">Escolha os pastores e a secretaria entre os membros do app. Só recebe quem tem o app instalado (marcado com “app”).</p>
       <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar membro…" className="ef-campo mt-4 max-w-sm" />
@@ -174,7 +174,7 @@ function ConfigAvisos({ d, aoSalvar }: { d: DadosV; aoSalvar: () => void }) {
           <label key={m.id} className="flex cursor-pointer items-center gap-2.5 px-2 py-1.5 text-[14px] text-p-texto-2 hover:bg-p-hover">
             <input type="checkbox" checked={sel.includes(m.id)} onChange={(e) => setSel((s) => (e.target.checked ? [...s, m.id] : s.filter((x) => x !== m.id)))} className="size-4" />
             <span className="min-w-0 flex-1 truncate">{m.nome}</span>
-            {m.temApp && <span className="border border-p-borda px-1.5 text-[10.5px] font-bold uppercase text-p-suave">app</span>}
+            {m.temApp && <span className="rounded-full border border-p-borda px-2 text-[10.5px] font-bold uppercase text-p-suave">app</span>}
           </label>
         ))}
       </div>

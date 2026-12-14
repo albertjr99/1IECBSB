@@ -54,7 +54,6 @@ export function ModuloMembros() {
   const gerarSenha = async (m: MembroPublico) => {
     try { setSenha(await senhaProvisoriaMembro({ data: { id: m.id } })); carregar(); } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); }
   };
-  const convite = `A 1ª IEC Brasília tem um aplicativo para os membros: Bíblia, hinário, boletim, ofertas e votações.\n\nAbra ${enderecoApp()} no celular, toque em “Criar cadastro” e depois, no menu do navegador, em “Adicionar à tela inicial”.`;
 
   return (
     <div className="mx-auto grid max-w-6xl gap-7 p-4 sm:p-8">
@@ -64,17 +63,6 @@ export function ModuloMembros() {
         texto="Quem pede cadastro no app aparece aqui para a aprovação da secretaria. Também dá para cadastrar alguém direto e enviar a senha provisória pelo WhatsApp."
         acao={<button onClick={() => setForm({ nome: "", celular: "", email: "", nascimento: "" })} className="ef-btn ef-btn-pri !h-12"><Plus size={17} /> Cadastrar membro</button>}
       />
-
-      <section className="ef-peca ef-peca-filete grid gap-4 px-6 py-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-        <div>
-          <p className="ef-h2">Convide os membros</p>
-          <p className="mt-1.5 text-[14px] text-p-suave">Endereço do aplicativo: <strong className="font-semibold text-p-texto">{enderecoApp()}</strong>. Funciona no iPhone e no Android, instalado na tela inicial como um app.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => navigator.clipboard?.writeText(convite).then(() => toast.success("Convite copiado."))} className="ef-btn ef-btn-sec"><Copy size={15} /> Copiar convite</button>
-          <a href="/app" target="_blank" rel="noopener" className="ef-btn ef-btn-sec"><Smartphone size={15} /> Abrir o app</a>
-        </div>
-      </section>
 
       <EnviarAviso />
       <BibliaDoApp />
@@ -92,14 +80,14 @@ export function ModuloMembros() {
       </div>
 
       {!lista ? <Loader2 className="mx-auto animate-spin text-p-suave" /> : visiveis.length === 0 ? (
-        <p className="border border-dashed border-p-borda-forte px-6 py-10 text-center text-[14.5px] text-p-suave">{lista.length ? "Ninguém nesta lista." : "Nenhum membro ainda. Envie o convite ou cadastre alguém."}</p>
+        <p className="border border-dashed border-p-borda-forte px-6 py-10 text-center text-[14.5px] text-p-suave">{lista.length ? "Ninguém nesta lista." : "Nenhum membro ainda. Cadastre alguém ou aprove quem pedir cadastro no app."}</p>
       ) : (
         <ul className="ef-peca">
           {visiveis.map((m) => (
             <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-p-borda px-4 py-3.5 last:border-0">
               <Avatar nome={m.nome} foto={m.foto} tamanho={42} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14.5px] font-bold text-p-texto">{m.nome}{m.exemplo && <span className="ml-2 border border-dashed border-p-borda-forte px-1.5 py-0.5 align-middle text-[10.5px] font-semibold uppercase tracking-[0.1em] text-p-suave">Exemplo</span>}</p>
+                <p className="truncate text-[14.5px] font-bold text-p-texto">{m.nome}</p>
                 <p className="mt-0.5 flex flex-wrap gap-x-3 text-[12.5px] text-p-suave">
                   <span>{m.celular}</span>{m.email && <span>{m.email}</span>}{m.nascimento && <span>nasc. {dataBR(m.nascimento)}</span>}
                   <span className="inline-flex items-center gap-1.5"><span className={cn("size-1.5 rounded-full", m.situacao === "ativo" ? (m.trocarSenha ? "bg-amber-400" : "bg-emerald-500") : m.situacao === "pendente" ? "bg-red-500" : "bg-p-borda-forte")} />{m.situacao === "ativo" && m.trocarSenha ? "Aguardando o primeiro acesso" : SITUACAO_MEMBRO_ROTULO[m.situacao]}</span>

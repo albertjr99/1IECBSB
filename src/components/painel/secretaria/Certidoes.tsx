@@ -150,8 +150,8 @@ function EnviarCertidao({ membroId, tipo: tipoInicial, nome, hoje, aoFechar, aoE
   const campo = "ef-campo !h-10 !text-[14.5px]";
   return (
     <Camada>
-      <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={aoFechar}>
-        <div className="ef ef-folha w-full max-w-[520px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Enviar certidão">
+      <div className="sec-veu fixed inset-0 z-[60] grid place-items-center p-4" onClick={aoFechar}>
+        <div className="ef sec sec-janela ef-folha w-full max-w-[520px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Enviar certidão">
           <header className="flex items-start justify-between gap-3 border-b border-p-borda px-6 py-4">
             <div><p className="ef-sobre !text-[10.5px]">Certidão de antecedentes</p><h2 className="mt-1 text-[18px] font-bold text-p-texto">{nome}</h2></div>
             <button onClick={aoFechar} className="grid size-9 place-items-center text-p-suave hover:bg-p-hover" aria-label="Fechar"><X size={18} /></button>
@@ -160,7 +160,7 @@ function EnviarCertidao({ membroId, tipo: tipoInicial, nome, hoje, aoFechar, aoE
             <div className="ef-chaves !flex">
               {CERTIDOES.map((c) => <button key={c.tipo} aria-pressed={tipo === c.tipo} onClick={() => setTipo(c.tipo)} className="flex-1">{c.curto}</button>)}
             </div>
-            <button onClick={() => entrada.current?.click()} className={cn("flex items-center gap-3 border-2 border-dashed px-4 py-5 text-left transition-colors", arquivo ? "border-p-acento bg-p-realce" : "border-p-borda-forte hover:border-p-acento")}>
+            <button onClick={() => entrada.current?.click()} className={cn("flex items-center gap-3 rounded-2xl border-2 border-dashed px-4 py-5 text-left transition-colors", arquivo ? "border-p-acento bg-p-realce" : "border-p-borda-forte hover:border-p-acento")}>
               <FileText size={26} className="shrink-0 text-p-acento" />
               <span className="min-w-0">
                 <span className="block truncate text-[14px] font-bold text-p-texto">{arquivo ? arquivo.name : "Escolher o PDF da certidão"}</span>

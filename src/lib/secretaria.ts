@@ -16,7 +16,7 @@ export type Escolaridade = "fundamental" | "medio" | "tecnico" | "superior" | "p
 export type TipoAdmissao = "batismo" | "profissao" | "transferencia" | "aclamacao" | "reconciliacao";
 export type Oficio = "membro" | "diacono" | "presbitero" | "evangelista" | "missionario" | "pastor";
 
-export type Pessoa = { nome: string; nascimento?: string };
+export type Pessoa = { nome: string; nascimento?: string; celular?: string };
 
 export type Ficha = {
   membroId: string;
@@ -55,10 +55,23 @@ export type Ficha = {
   /** a própria pessoa preencheu pelo link (some do aviso quando a secretaria abre) */
   recebidaPeloLink?: string;
   vistaEm?: string;
+  /** a secretaria já decidiu o ingresso (pôs a data ou confirmou que é congregado) */
+  ingressoConferido?: string;
   /** parabéns já dados: "2026" → quando e por quem */
   parabens?: Record<string, { em: string; por: string; meio: string }>;
   exemplo?: boolean;
 };
+
+/**
+ * Falta a data de ingresso na 1ª IEC? Só a secretaria preenche (nunca pelo link).
+ * Sem ela a pessoa é congregada. Pendente quando: está como membro sem a data,
+ * ou mandou a ficha pelo link e a secretaria ainda não decidiu.
+ */
+export function faltaIngresso(f?: Pick<Ficha, "admissao" | "vinculo" | "recebidaPeloLink" | "ingressoConferido">) {
+  if (!f || f.admissao?.data) return false;
+  if (f.vinculo === "membro") return true;
+  return Boolean(f.vinculo === "congregado" && f.recebidaPeloLink && !f.ingressoConferido);
+}
 
 export const VINCULO_ROTULO: Record<Vinculo, string> = { membro: "Membro", congregado: "Congregado", afastado: "Afastado", transferido: "Transferido", falecido: "Falecido" };
 export const ESTADO_CIVIL_ROTULO: Record<EstadoCivil, string> = { solteiro: "Solteiro(a)", casado: "Casado(a)", uniao: "União estável", divorciado: "Divorciado(a)", viuvo: "Viúvo(a)" };

@@ -32,7 +32,7 @@
 .tema-escuro .ef-mesa::before { opacity: 0.05; filter: invert(1); }
 
 /* ── barra de vidro ── */
-.ef-vidro { background: color-mix(in srgb, var(--p-superficie) 86%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--p-borda) 80%, transparent); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.5), 0 12px 32px -28px rgba(0, 42, 71, 0.55); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%); }
+.ef-vidro { background: color-mix(in srgb, var(--p-superficie) 86%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--p-borda) 80%, transparent); box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.5), 0 12px 32px -28px rgba(0, 42, 71, 0.55); backdrop-filter: blur(20px) saturate(170%); }
 .tema-escuro .ef-vidro { box-shadow: 0 12px 32px -26px rgba(0, 0, 0, 0.9); }
 
 /* ── tipografia ── */
@@ -84,7 +84,7 @@ textarea.ef-campo { height: auto; padding: 12px 14px; line-height: 1.6; resize: 
 .tema-escuro .ef-btn-perigo { color: #f97066; }
 .ef-btn-branco { color: var(--ef-noite); background: #fff; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 14px 30px -14px rgba(0, 0, 0, 0.6); }
 .ef-btn-branco:hover { transform: translateY(-1px); background: var(--ef-nevoa); }
-.ef-btn-vidro { color: #fff; background: linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)); border: 1px solid rgba(255, 255, 255, 0.24); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.ef-btn-vidro { color: #fff; background: linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)); border: 1px solid rgba(255, 255, 255, 0.24); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22); backdrop-filter: blur(12px); }
 .ef-btn-vidro:hover { background: rgba(255, 255, 255, 0.2); }
 .ef-adicionar { display: flex; height: 52px; width: 100%; align-items: center; justify-content: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--p-acento); border: 1px dashed color-mix(in srgb, var(--p-acento) 45%, var(--p-borda-forte)); background: color-mix(in srgb, var(--p-superficie) 60%, transparent); transition: background-color .15s, border-color .15s; }
 .ef-adicionar:hover { border-style: solid; border-color: var(--p-acento); background: var(--p-realce); }
@@ -123,7 +123,7 @@ textarea.ef-campo { height: auto; padding: 12px 14px; line-height: 1.6; resize: 
 /* ── palco da prévia: azul-noite, grafismo, folhas em profundidade ── */
 .ef-palco { isolation: isolate; background: radial-gradient(120% 80% at 30% 0%, #0b4a78 0%, #013455 45%, #001d33 100%); color: #fff; }
 .ef-palco::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url("/marca/grafismo-monte-transparente-branco.svg") right -340px bottom -120px / 1200px auto no-repeat; opacity: 0.08; }
-.ef-palco-barra { background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)); border-bottom: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); }
+.ef-palco-barra { background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03)); border-bottom: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(16px) saturate(150%); }
 .ef-palco-cena { perspective: 2200px; perspective-origin: 50% 20%; }
 .ef-palco-folhas { transform: rotateX(var(--ef-rx, 0deg)) rotateY(var(--ef-ry, 0deg)); transform-style: preserve-3d; transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
 .ef-palco-selo { font-size: 10.5px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
@@ -137,7 +137,7 @@ textarea.ef-campo { height: auto; padding: 12px 14px; line-height: 1.6; resize: 
 .ef-vitrine:hover .ef-capa3d { transform: rotateY(-8deg) rotateX(3deg) rotateZ(0deg) translateZ(20px); }
 .ef-folha-atras { transform: rotateY(-18deg) rotateX(6deg) rotateZ(1deg) translate3d(14px, 10px, -40px); background: #f3f6f9; box-shadow: 20px 30px 50px -20px rgba(0, 0, 0, 0.6); transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
 .ef-vitrine:hover .ef-folha-atras { transform: rotateY(-8deg) rotateX(3deg) translate3d(22px, 14px, -30px); }
-.ef-chip-vidro { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #fff; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.ef-chip-vidro { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #fff; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px); }
 .ef-ponto { width: 7px; height: 7px; border-radius: 9999px; background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.2); }
 .ef-ponto-rascunho { background: #fbbf24; box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2); }
 
@@ -150,8 +150,8 @@ textarea.ef-campo { height: auto; padding: 12px 14px; line-height: 1.6; resize: 
 .ef-data small { margin-top: 3px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--p-suave); }
 
 /* janelas (conflito): vidro + entrada 3D */
-.ef-janela-fundo { background: rgba(0, 29, 51, 0.45); backdrop-filter: blur(8px) saturate(120%); -webkit-backdrop-filter: blur(8px) saturate(120%); animation: janela-fundo .2s ease-out both; }
-.ef-janela { background: color-mix(in srgb, var(--p-superficie) 92%, transparent); border: 1px solid color-mix(in srgb, #fff 60%, var(--p-borda)); border-top: 3px solid var(--ef-azul); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 40px 90px -30px rgba(0, 29, 51, 0.7); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); animation: modal-3d .55s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 100%; }
+.ef-janela-fundo { background: rgba(0, 29, 51, 0.45); backdrop-filter: blur(8px) saturate(120%); animation: janela-fundo .2s ease-out both; }
+.ef-janela { background: color-mix(in srgb, var(--p-superficie) 92%, transparent); border: 1px solid color-mix(in srgb, #fff 60%, var(--p-borda)); border-top: 3px solid var(--ef-azul); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 40px 90px -30px rgba(0, 29, 51, 0.7); backdrop-filter: blur(24px); animation: modal-3d .55s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 100%; }
 
 /* painel de publicação */
 .ef-publicar { position: relative; isolation: isolate; overflow: hidden; background: radial-gradient(120% 120% at 100% 0%, #0b4a78, #013455 50%, #002a47); color: #fff; box-shadow: 0 30px 60px -36px rgba(0, 29, 51, 0.9); }

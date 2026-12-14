@@ -97,7 +97,7 @@ export function Aniversariantes({ dados, aoMudar }: { dados: Dados; aoMudar: () 
       )}
 
       {deHoje.length > 0 && (
-        <section className="relative overflow-hidden bg-marca px-6 py-5 text-white">
+        <section className="sec-capa relative overflow-hidden rounded-[24px] bg-marca px-6 py-5 text-white">
           <img src="/marca/grafismo-monte-transparente-branco.svg" alt="" className="pointer-events-none absolute -right-16 -bottom-24 w-[420px] opacity-[0.08]" />
           <p className="text-[11.5px] font-bold uppercase tracking-[0.2em] text-white/70">{tipo === "bodas" ? "Bodas hoje" : "Aniversariantes de hoje"}</p>
           <ul className="relative mt-3 grid gap-3 md:grid-cols-2">
@@ -138,7 +138,7 @@ function Cartao({ l, tipo, texto, feito, aoMarcar, escuro, apagado }: { l: Linha
   const wa = linkWhatsApp(l.p.celular, texto);
   const em = linkEmail(l.p.email, tipo === "bodas" ? "Feliz aniversário de casamento!" : "Feliz aniversário!", texto);
   const nome = tipo === "bodas" && l.p.ficha?.conjuge ? `${l.p.nome.split(" ").slice(0, 2).join(" ")} e ${l.p.ficha.conjuge.nome.split(" ")[0]}` : l.p.nome;
-  const botao = escuro ? "bg-white/12 text-white hover:bg-white/20" : "border border-p-borda text-p-texto-2 hover:border-p-acento hover:text-p-acento";
+  const botao = escuro ? "bg-white/12 text-white hover:bg-white/20" : "rounded-full border border-p-borda text-p-texto-2 hover:border-p-acento hover:text-p-acento";
   return (
     <li className={cn("flex items-center gap-3 p-3", escuro ? "bg-white/[0.07]" : "ef-peca", apagado && !escuro && "opacity-75")}>
       <Avatar nome={l.p.nome} foto={fotoUrl(l.p)} tamanho={46} className={escuro ? "ring-2 ring-white/30" : undefined} />

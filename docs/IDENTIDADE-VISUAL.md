@@ -67,3 +67,14 @@ versículo "Martelando a Palavra" (Lora Itálico); páginas internas com cabeça
 (símbolo + data) e rodapé com filete vermelho e número da página; pastoral com capitular
 azul e assinatura com filete; tabelas com faixas azuis e linhas em névoa; expediente em
 azul-noite. Fontes embutidas em public/fontes (Montserrat e Lora) para o PDF sair igual.
+
+## Painel: área da Secretaria (desde 14/12/2026)
+
+A pedido da igreja, a Secretaria do painel usa um visual mais suave: cantos
+arredondados (cartões de 20px, janelas de 26px, botões e filtros em pílula),
+vidro fosco e sombras em camadas, ícones em relevo. As regras de cor e de fonte
+não mudam: só Montserrat, só os azuis da marca, e o vermelho fica em detalhes.
+O site continua com cantos retos. A logo nunca recebe sombra, brilho ou 3D.
+Os estilos ficam em `src/components/painel/secretaria/secretaria.css`, dentro
+de `.sec`.
+

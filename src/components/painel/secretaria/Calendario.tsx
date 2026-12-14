@@ -71,7 +71,7 @@ export function Calendario({ dados, aoMudar }: { dados: Dados; aoMudar: () => vo
   return (
     <div className="grid gap-5">
       <section className="flex flex-wrap items-center justify-between gap-3">
-        <div className={cn("flex items-center gap-3 border px-4 py-2.5", aberto ? "border-p-acento/40 bg-p-realce" : "border-p-borda bg-p-superficie")}>
+        <div className={cn("flex items-center gap-3 rounded-full border px-4 py-2.5", aberto ? "border-p-acento/40 bg-p-realce" : "border-p-borda bg-p-superficie")}>
           {aberto ? <Unlock size={16} className="text-p-acento" /> : <Lock size={16} className="text-p-suave" />}
           <span className="text-[13.5px] text-p-texto-2">
             {aberto ? <>Líderes podem pedir datas até <strong className="text-p-texto">{dataCurta(ag.pedidosAte)}</strong></> : "Pedidos dos líderes fechados"}
@@ -230,8 +230,8 @@ function DiaAberto({ dia, info, aoFechar, aoNovo, aoEditar, aoDecidir }: {
 }) {
   return (
     <Camada>
-      <div className="fixed inset-0 z-50 grid place-items-center bg-black/35 p-4 backdrop-blur-[2px]" onClick={aoFechar}>
-        <div className="ef ef-folha max-h-[92vh] w-full max-w-[520px] overflow-y-auto" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={dataLonga(dia)}>
+      <div className="sec-veu fixed inset-0 z-50 grid place-items-center p-4" onClick={aoFechar}>
+        <div className="ef sec sec-janela ef-folha max-h-[92vh] w-full max-w-[520px] overflow-y-auto" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={dataLonga(dia)}>
           <header className="flex items-start justify-between gap-3 border-b border-p-borda px-5 py-4">
             <div><p className="ef-sobre !text-[10.5px]">{dia.slice(0, 4)}</p><h2 className="mt-1 text-[18px] font-bold capitalize text-p-texto">{dataLonga(dia)}</h2></div>
             <button onClick={aoFechar} className="grid size-9 place-items-center text-p-suave hover:bg-p-hover" aria-label="Fechar"><X size={18} /></button>
@@ -253,7 +253,7 @@ function DiaAberto({ dia, info, aoFechar, aoNovo, aoEditar, aoDecidir }: {
               </div>
             ))}
             {info?.pedidos.map((p) => (
-              <div key={p.id} className="grid gap-2 border border-dashed border-p-acento px-3 py-2">
+              <div key={p.id} className="grid gap-2 rounded-xl border border-dashed border-p-acento px-3 py-2">
                 <div><p className="text-[14px] font-bold text-p-texto">{p.titulo}</p><p className="text-[12.5px] text-p-suave">Pedido de {p.departamento} · {p.solicitante}{p.hora ? ` · ${p.hora}` : ""}</p></div>
                 <div className="flex gap-2"><button onClick={() => aoDecidir(p, true)} className="ef-btn ef-btn-pri !h-8"><Check size={13} /> Aprovar</button><button onClick={() => aoDecidir(p, false)} className="ef-btn ef-btn-sec !h-8"><X size={13} /> Não aprovar</button></div>
               </div>
@@ -281,8 +281,8 @@ function EditarEvento({ ev, ano, aoFechar, aoSalvar }: { ev: Edicao; ano: number
   };
   return (
     <Camada>
-      <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={aoFechar}>
-        <div className="ef ef-folha max-h-[92vh] w-full max-w-[560px] overflow-y-auto" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Compromisso">
+      <div className="sec-veu fixed inset-0 z-[60] grid place-items-center p-4" onClick={aoFechar}>
+        <div className="ef sec sec-janela ef-folha max-h-[92vh] w-full max-w-[560px] overflow-y-auto" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Compromisso">
           <header className="flex items-center justify-between border-b border-p-borda px-6 py-4">
             <h2 className="text-[18px] font-bold text-p-texto">{ev.id ? "Editar compromisso" : "Novo compromisso"}</h2>
             <button onClick={aoFechar} className="grid size-9 place-items-center text-p-suave hover:bg-p-hover" aria-label="Fechar"><X size={18} /></button>
@@ -326,8 +326,8 @@ function Recusar({ p, aoFechar, aoConfirmar }: { p: PedidoAgenda; aoFechar: () =
   const sugestoes = ["Neste dia já há um compromisso da igreja.", `Que tal ${dataCurta(somarDias(p.data, 7)).slice(0, 5)}?`, "Vamos conversar para ajustar a programação."];
   return (
     <Camada>
-      <div className="fixed inset-0 z-[60] grid place-items-center bg-black/40 p-4 backdrop-blur-[2px]" onClick={aoFechar}>
-        <div className="ef ef-folha w-full max-w-[480px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Não aprovar">
+      <div className="sec-veu fixed inset-0 z-[60] grid place-items-center p-4" onClick={aoFechar}>
+        <div className="ef sec sec-janela ef-folha w-full max-w-[480px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Não aprovar">
           <header className="border-b border-p-borda px-6 py-4"><p className="ef-sobre !text-[10.5px]">Não aprovar</p><h2 className="mt-1 text-[17px] font-bold text-p-texto">{p.titulo}</h2><p className="text-[12.5px] text-p-suave">{p.departamento} · {dataLonga(p.data)}</p></header>
           <div className="grid gap-2 px-6 py-5">
             <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Motivo (opcional)</span><textarea rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="O líder recebe este texto no celular." className="ef-campo !text-[14.5px]" /></label>

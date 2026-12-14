@@ -23,19 +23,19 @@ export function SeloCertidao({ s, curto, className }: { s: SituacaoCertidao; cur
     ausente: { Icone: FileX2, cls: "text-red-700 bg-red-50 border-red-200" },
   }[s];
   return (
-    <span className={cn("inline-flex items-center gap-1 border px-1.5 py-0.5 text-[11.5px] font-semibold whitespace-nowrap", cfg.cls, className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap", cfg.cls, className)}>
       <cfg.Icone size={12} aria-hidden /> {curto && s === "ausente" ? "Falta" : SITUACAO_CERTIDAO_ROTULO[s]}
     </span>
   );
 }
 
 export function Vazio({ children }: { children: ReactNode }) {
-  return <p className="border border-dashed border-p-borda-forte px-6 py-10 text-center text-[14px] text-p-suave">{children}</p>;
+  return <p className="rounded-[20px] border border-dashed border-p-borda-forte bg-p-superficie/50 px-6 py-10 text-center text-[14px] text-p-suave">{children}</p>;
 }
 
 export function Abas<T extends string>({ abas, atual, aoMudar }: { abas: { id: T; rotulo: string; selo?: number }[]; atual: T; aoMudar: (t: T) => void }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-p-borda [scrollbar-width:none]" role="tablist">
+    <nav className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-p-borda bg-p-superficie/70 p-1 [scrollbar-width:none]" role="tablist">
       {abas.map((a) => (
         <button
           key={a.id}
@@ -43,8 +43,8 @@ export function Abas<T extends string>({ abas, atual, aoMudar }: { abas: { id: T
           aria-selected={atual === a.id}
           onClick={() => aoMudar(a.id)}
           className={cn(
-            "relative -mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3.5 text-[13.5px] font-semibold transition-colors",
-            atual === a.id ? "border-p-acento text-p-acento" : "border-transparent text-p-suave hover:text-p-texto",
+            "relative inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[13.5px] font-semibold transition-colors",
+            atual === a.id ? "bg-p-acento text-white shadow-[0_8px_18px_-10px_rgba(0,67,111,0.9)]" : "text-p-suave hover:bg-p-hover hover:text-p-texto",
           )}
         >
           {a.rotulo}

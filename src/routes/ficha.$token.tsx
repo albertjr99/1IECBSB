@@ -138,6 +138,7 @@ function Formulario({ token, inicial, aoEnviar }: { token: string; inicial: Form
       if (fi.sexo !== "M" && fi.sexo !== "F") return "Marque masculino ou feminino.";
     }
     if (passo === 1 && f.basico.celular.replace(/\D/g, "").length < 10) return "Informe o celular com DDD.";
+    if (passo === 2 && casado && (fi.conjuge?.nome ?? "").trim().split(/\s+/).length < 2) return "Escreva o nome completo do cônjuge.";
     return "";
   };
   const avancar = () => { const e = faltando(); setErro(e); if (!e) { setPasso((p) => p + 1); window.scrollTo({ top: 0, behavior: "smooth" }); } };
@@ -180,7 +181,6 @@ function Formulario({ token, inicial, aoEnviar }: { token: string; inicial: Form
               {(["M", "F"] as Sexo[]).map((s) => <button key={s} type="button" onClick={() => m((x) => { x.ficha.sexo = s; })} className={cn("text-[14.5px] font-semibold transition-colors", fi.sexo === s ? "bg-marca text-white" : "text-tinta-suave hover:bg-nevoa")}>{s === "M" ? "Masculino" : "Feminino"}</button>)}
             </div>
           </C>
-          <C r="Estado civil">{sel<EstadoCivil>(fi.estadoCivil, Object.entries(ESTADO_CIVIL_ROTULO) as [EstadoCivil, string][], (v) => m((x) => { x.ficha.estadoCivil = v; }))}</C>
           <C r="Nacionalidade">{txt(fi.nacionalidade, (v) => m((x) => { x.ficha.nacionalidade = v; }))}</C>
           <C r="Cidade onde nasceu">{txt(fi.naturalidade, (v) => m((x) => { x.ficha.naturalidade = v; }))}</C>
           <C r="Estado onde nasceu">{sel(fi.ufNatal, UFS.map((u) => [u, u] as [string, string]), (v) => m((x) => { x.ficha.ufNatal = v; }))}</C>
@@ -200,11 +200,14 @@ function Formulario({ token, inicial, aoEnviar }: { token: string; inicial: Form
         {passo === 2 && <>
           <C r="Nome do pai">{txt(fi.pai, (v) => m((x) => { x.ficha.pai = v; }))}</C>
           <C r="Nome da mãe">{txt(fi.mae, (v) => m((x) => { x.ficha.mae = v; }))}</C>
-          {casado && <>
-            <C r="Nome do cônjuge" largo>{txt(fi.conjuge?.nome, (v) => m((x) => { x.ficha.conjuge = { ...x.ficha.conjuge, nome: v }; }))}</C>
-            <C r="Nascimento do cônjuge">{txt(fi.conjuge?.nascimento, (v) => m((x) => { x.ficha.conjuge = { nome: x.ficha.conjuge?.nome ?? "", nascimento: v }; }), { tipo: "date" })}</C>
+          <C r="Estado civil" largo dica="Casado(a) ou em união estável? Aparecem os campos do cônjuge.">{sel<EstadoCivil>(fi.estadoCivil, Object.entries(ESTADO_CIVIL_ROTULO) as [EstadoCivil, string][], (v) => m((x) => { x.ficha.estadoCivil = v; }))}</C>
+          {casado && <div className="grid gap-4 border-l-[3px] border-marca bg-nevoa p-4 sm:col-span-2 sm:grid-cols-2">
+            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-marca sm:col-span-2">Dados do cônjuge</p>
+            <C r="Nome completo do cônjuge" largo>{txt(fi.conjuge?.nome, (v) => m((x) => { x.ficha.conjuge = { ...x.ficha.conjuge, nome: v }; }))}</C>
+            <C r="Nascimento do cônjuge">{txt(fi.conjuge?.nascimento, (v) => m((x) => { x.ficha.conjuge = { ...x.ficha.conjuge, nome: x.ficha.conjuge?.nome ?? "", nascimento: v }; }), { tipo: "date" })}</C>
+            <C r="Celular do cônjuge (opcional)">{txt(fi.conjuge?.celular, (v) => m((x) => { x.ficha.conjuge = { ...x.ficha.conjuge, nome: x.ficha.conjuge?.nome ?? "", celular: v }; }), { tipo: "tel", ph: "(61) 9 0000-0000" })}</C>
             <C r="Data do casamento">{txt(fi.casamento, (v) => m((x) => { x.ficha.casamento = v; }), { tipo: "date" })}</C>
-          </>}
+          </div>}
           <div className="grid gap-2 sm:col-span-2">
             <span className="text-[13.5px] font-semibold text-tinta">Filhos</span>
             {fi.filhos.map((x, i) => (
@@ -248,6 +251,7 @@ function Formulario({ token, inicial, aoEnviar }: { token: string; inicial: Form
             <div><p className="text-[17px] font-bold text-marca">{f.basico.nome}</p><p className="text-[14px] text-tinta-suave">{f.basico.celular}{f.basico.email ? ` · ${f.basico.email}` : ""}</p></div>
           </div>
           <p className="text-[14.5px] leading-relaxed text-tinta-suave">Confira se está tudo certo. Pode voltar aos passos anteriores para corrigir.</p>
+          <p className="border-l-[3px] border-marca bg-nevoa px-4 py-3 text-[14px] leading-relaxed text-tinta">Se você já é membro da 1ª IEC, a secretaria coloca a sua <strong>data de ingresso</strong> depois. Até lá, a ficha fica como congregado(a).</p>
           <label className="flex cursor-pointer items-start gap-3 border border-linha p-4">
             <input type="checkbox" checked={consentimento} onChange={(e) => setConsentimento(e.target.checked)} className="mt-1 size-5 accent-[#00436f]" />
             <span className="text-[14px] leading-relaxed text-tinta">Autorizo a 1ª Igreja Evangélica Congregacional de Brasília a guardar estes dados para o cadastro de membros e congregados, conforme a <a href="/privacidade" target="_blank" className="font-semibold text-marca underline">política de privacidade</a>. Eles não são compartilhados com terceiros.</span>

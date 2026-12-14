@@ -6,7 +6,7 @@
  * App (líderes): calendário e pedidos de datas; certidões da equipe infantil.
  */
 import { createServerFn } from "@tanstack/react-start";
-import type { Certidao, EstadoCivil, Ficha, PedidoAgenda, TipoCertidao, TipoEvento } from "./secretaria";
+import type { Certidao, EstadoCivil, Ficha, PedidoAgenda, TipoAdmissao, TipoCertidao, TipoEvento } from "./secretaria";
 
 export type PessoaVista = {
   id: string; nome: string; celular: string; email: string; nascimento: string; foto?: string;
@@ -47,23 +47,15 @@ async function dadosSecretaria(eu: { nome: string; papel: string }) {
     certidoes: await lerCertidoes(),
     agenda: await lerAgenda(),
     eu: { nome: s.nome, papel: s.papel },
-    exemplos: membros.some((m) => m.exemplo && fichas.get(m.id)?.exemplo),
   };
 }
 
 export const secDados = createServerFn({ method: "GET" }).handler(async () => {
   const { exigirAcesso } = await import("../server/auth");
-  const { lerFichas } = await import("../server/secretaria");
   const s = await exigirAcesso("secretaria");
-  // primeira vez: a área já abre com os 100 exemplos (uma vez só; removidos, não voltam)
-  const { ler, gravar } = await import("../server/armazem");
-  if (!(await ler<boolean>("secretaria:exemplo:auto"))) {
-    await gravar("secretaria:exemplo:auto", true);
-    if (!(await lerFichas()).length) {
-      const { criarExemplosSecretaria } = await import("../server/exemplo-secretaria");
-      await criarExemplosSecretaria().catch(() => null);
-    }
-  }
+  // sobras dos antigos dados de exemplo saem uma vez (a igreja já usa com pessoas reais)
+  const { removerSobrasDeExemplo } = await import("../server/exemplos-sobras");
+  await removerSobrasDeExemplo().catch(() => null);
   return dadosSecretaria(s);
 });
 
@@ -80,8 +72,11 @@ export const secAlertas = createServerFn({ method: "GET" }).handler(async () => 
   const certidoes = [...ids].filter((id) => situacaoCertidoes(certs, id, hoje).geral !== "valida").length;
   const pedidos = (await lerAgenda()).pedidos.filter((p) => p.situacao === "pendente").length;
   const { lerFichas } = await import("../server/secretaria");
-  const fichas = (await lerFichas()).filter((f) => f.recebidaPeloLink && !f.vistaEm).length;
-  return { certidoes, pedidos, fichas, total: certidoes + pedidos + fichas };
+  const { faltaIngresso } = await import("./secretaria");
+  const todas = await lerFichas();
+  const fichas = todas.filter((f) => f.recebidaPeloLink && !f.vistaEm).length;
+  const ingresso = todas.filter((f) => faltaIngresso(f)).length;
+  return { certidoes, pedidos, fichas, ingresso, total: certidoes + pedidos + Math.max(fichas, ingresso) };
 });
 
 // ─── Fichas ─────────────────────────────────────────────────────────────────
@@ -89,7 +84,7 @@ export const secAlertas = createServerFn({ method: "GET" }).handler(async () => 
 export type FichaEntrada = {
   membroId?: string;
   basico: { nome: string; celular: string; email: string; nascimento: string };
-  ficha: Omit<Ficha, "membroId" | "numero" | "atualizadoEm" | "atualizadoPor" | "parabens" | "exemplo"> & { numero?: number };
+  ficha: Omit<Ficha, "membroId" | "numero" | "atualizadoEm" | "atualizadoPor" | "parabens" | "exemplo" | "ingressoConferido"> & { numero?: number };
 };
 
 const limpa = (t: string | undefined, max = 120) => (t ?? "").trim().slice(0, max) || undefined;
@@ -129,7 +124,7 @@ async function aplicarFicha(data: FichaEntrada & { foto?: string | null }, autor
       endereco: { logradouro: limpa(f.endereco?.logradouro, 120) ?? "", bairro: limpa(f.endereco?.bairro, 60) ?? "", cidade: limpa(f.endereco?.cidade, 60) ?? "", uf: limpa(f.endereco?.uf, 2) ?? "", cep: limpa(f.endereco?.cep, 10) ?? "" },
       telResidencial: limpa(f.telResidencial, 20), identidade: limpa(f.identidade, 30), cpf: limpa(f.cpf, 14),
       estadoCivil: f.estadoCivil as EstadoCivil, casamento: dataOk(f.casamento),
-      conjuge: f.conjuge?.nome?.trim() ? { nome: f.conjuge.nome.trim().slice(0, 80), nascimento: dataOk(f.conjuge.nascimento) } : undefined,
+      conjuge: f.conjuge?.nome?.trim() ? { nome: f.conjuge.nome.trim().slice(0, 80), nascimento: dataOk(f.conjuge.nascimento), celular: limpa(f.conjuge.celular, 30) } : undefined,
       filhos: (f.filhos ?? []).filter((x) => x.nome.trim()).map((x) => ({ nome: x.nome.trim().slice(0, 80), nascimento: dataOk(x.nascimento) })),
       escolaridade: f.escolaridade, area: limpa(f.area, 60), profissao: limpa(f.profissao, 60), localTrabalho: limpa(f.localTrabalho, 80), telTrabalho: limpa(f.telTrabalho, 20),
       procedencia: limpa(f.procedencia, 80),
@@ -137,7 +132,9 @@ async function aplicarFicha(data: FichaEntrada & { foto?: string | null }, autor
       batismo: f.batismo && (dataOk(f.batismo.data) || f.batismo.igreja || f.batismo.pastor) ? { data: dataOk(f.batismo.data), igreja: limpa(f.batismo.igreja, 80), pastor: limpa(f.batismo.pastor, 80) } : undefined,
       oficio: f.oficio ?? "membro", consagracao: dataOk(f.consagracao),
       ministeriosAntes: limpa(f.ministeriosAntes, 400), interesses: (f.interesses ?? []).slice(0, 20).map((x) => x.slice(0, 40)), observacoes: limpa(f.observacoes, 2000),
-      atualizadoEm: agora, atualizadoPor: s.nome, parabens: atual?.parabens, exemplo: atual?.exemplo,
+      atualizadoEm: agora, atualizadoPor: s.nome, parabens: atual?.parabens,
+      // pela secretaria: pôr a data de ingresso (ou salvar como congregado) já resolve a pendência
+      ingressoConferido: opcoes.pelo === "link" ? atual?.ingressoConferido : (atual?.ingressoConferido ?? (dataOk(f.admissao?.data) || f.vinculo !== "congregado" ? agora : undefined)),
       ...(opcoes.pelo === "link" ? { recebidaPeloLink: agora } : atual?.recebidaPeloLink ? { recebidaPeloLink: atual.recebidaPeloLink } : {}),
     };
     if (atual) Object.assign(atual, nova); else fichas.push(nova);
@@ -161,6 +158,33 @@ export const secSalvarFicha = createServerFn({ method: "POST" })
     const { exigirAcesso } = await import("../server/auth");
     const s = await exigirAcesso("secretaria");
     return aplicarFicha(data, s.nome);
+  });
+
+/** Data de ingresso na 1ª IEC (vira membro) ou "é congregado(a) mesmo". Só a secretaria. */
+export const secIngresso = createServerFn({ method: "POST" })
+  .validator((d: { membroId: string; data?: string; tipo?: TipoAdmissao; congregado?: boolean }) => {
+    if (!d?.congregado && !dataOk(d?.data)) throw new Error("Escolha a data de ingresso.");
+    if (d.data && d.data > new Date().toISOString().slice(0, 10)) throw new Error("A data de ingresso não pode ser no futuro.");
+    if (d.tipo && !["batismo", "profissao", "transferencia", "aclamacao", "reconciliacao"].includes(d.tipo)) throw new Error("Forma de ingresso inválida.");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { exigirAcesso } = await import("../server/auth");
+    const { registrar } = await import("../server/armazem");
+    const { lerFichas, gravarFichas } = await import("../server/secretaria");
+    const { lerMembros } = await import("../server/membros");
+    const s = await exigirAcesso("secretaria");
+    const fichas = await lerFichas();
+    const f = fichas.find((x) => x.membroId === data.membroId);
+    if (!f) throw new Error("Esta pessoa ainda não tem ficha.");
+    const agora = new Date().toISOString();
+    if (data.congregado) { f.vinculo = "congregado"; delete f.admissao; }
+    else { f.admissao = { data: data.data!, tipo: data.tipo ?? "batismo" }; if (f.vinculo === "congregado") f.vinculo = "membro"; }
+    Object.assign(f, { ingressoConferido: agora, vistaEm: f.vistaEm ?? agora, atualizadoEm: agora, atualizadoPor: s.nome });
+    await gravarFichas(fichas);
+    const nome = (await lerMembros()).find((m) => m.id === f.membroId)?.nome ?? "";
+    await registrar(s.nome, data.congregado ? "Confirmou como congregado(a)" : "Pôs a data de ingresso na 1ª IEC", `Nº ${f.numero} · ${nome}${data.data ? ` · ${data.data.split("-").reverse().join("/")}` : ""}`);
+    return { ok: true };
   });
 
 /** Marca que a pessoa (ou o casal) já recebeu os parabéns deste ano. */
@@ -326,25 +350,6 @@ export const secAgendaConfig = createServerFn({ method: "POST" })
     await gravarAgenda(a);
     await registrar(s.nome, a.pedidosAte ? "Abriu pedidos de datas" : "Fechou pedidos de datas", a.pedidosAte ?? "");
     return { ok: true };
-  });
-
-// ─── Exemplos ───────────────────────────────────────────────────────────────
-
-export const secExemplos = createServerFn({ method: "POST" })
-  .validator((d: { acao: "criar" | "remover" }) => d)
-  .handler(async ({ data }) => {
-    const { exigirAcesso } = await import("../server/auth");
-    const { registrar } = await import("../server/armazem");
-    const { criarExemplosSecretaria, removerExemplosSecretaria } = await import("../server/exemplo-secretaria");
-    const s = await exigirAcesso("secretaria");
-    if (data.acao === "criar") {
-      const r = await criarExemplosSecretaria();
-      await registrar(s.nome, "Criou dados de exemplo (secretaria)", `${r.pessoas} pessoas`);
-      return r;
-    }
-    const r = await removerExemplosSecretaria();
-    await registrar(s.nome, "Removeu dados de exemplo (secretaria)", `${r.pessoas} pessoas`);
-    return r;
   });
 
 // ─── App: líderes ───────────────────────────────────────────────────────────
@@ -594,7 +599,7 @@ export const fichaEntrar = createServerFn({ method: "POST" })
     return {
       basico: { nome: m?.nome ?? c.nome ?? "", celular: m?.celular ?? c.celular ?? "", email: m?.email ?? "", nascimento: m?.nascimento ?? "" },
       foto: m?.foto ?? null,
-      ficha: f ? (({ parabens: _p, exemplo: _e, atualizadoEm: _a, atualizadoPor: _b, membroId: _m, recebidaPeloLink: _r, vistaEm: _v, ...x }) => x)(f) : null,
+      ficha: f ? (({ parabens: _p, exemplo: _e, atualizadoEm: _a, atualizadoPor: _b, membroId: _m, recebidaPeloLink: _r, vistaEm: _v, ingressoConferido: _i, ...x }) => x)(f) : null,
     };
   });
 
