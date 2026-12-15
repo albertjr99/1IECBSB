@@ -37,8 +37,8 @@ export function pode(papel: string | undefined, area: Area) {
 
 /** Área de cada item do menu do painel. */
 export function areaDoItem(id: string): Area {
-  // cores, fontes e o menu fazem parte da identidade da igreja: só a administração
-  if (id === "aparencia" || id === "menu") return "marca";
+  // o menu faz parte da identidade da igreja: só a administração (cores e fontes são fixas)
+  if (id === "menu") return "marca";
   if (["boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "atividades"].includes(id)) return id as Area;
   return "site";
 }

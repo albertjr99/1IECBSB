@@ -3,7 +3,7 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import {
   CalendarCheck,
   AlertTriangle, Check, ChevronDown, ChevronsLeft, ChevronsRight, CircleDot, Command, ExternalLink, Eye, EyeOff, Gavel, History, Loader2,
-  Activity, BookHeart, BookUser, KeyRound, MousePointerClick, LifeBuoy, Lock, LogOut, PenTool, Menu, Monitor, Moon, Newspaper, RotateCw, Search, Smartphone, Sun, Tablet, Undo2, Upload, Users, X, type LucideIcon,
+  Activity, BookHeart, BookUser, CalendarHeart, CalendarClock, Building2, House, Images, ImagePlus, Users as UsersIcon, KeyRound, MousePointerClick, LifeBuoy, Lock, LogOut, PenTool, Menu, Monitor, Moon, Newspaper, RotateCw, Search, Smartphone, Sun, Tablet, Undo2, Upload, Users, X, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Conteudo } from "@/lib/conteudo";
@@ -26,6 +26,8 @@ import { ModuloSecretaria } from "@/components/painel/secretaria/ModuloSecretari
 import { secAlertas } from "@/lib/api-secretaria";
 import { EscolherVisao, ROTULO_VISAO, type Visao } from "@/components/painel/EscolherVisao";
 import "@/components/painel/boletim/editor.css";
+import "@/components/painel/secretaria/secretaria.css";
+import { ModuloMidias } from "@/components/painel/Midias";
 
 export const Route = createFileRoute("/admin/")({
   ssr: false,
@@ -56,6 +58,7 @@ const CRIACAO: ItemNav[] = [
 ];
 /** Edição visual do site: clicar na prévia e editar ali o bloco. */
 const EDITAR_SITE: ItemNav = { id: "editar-site", rotulo: "Editar o site", Icone: MousePointerClick, descricao: "Clique em qualquer parte do site para editar." };
+const MIDIAS: ItemNav = { id: "midias", rotulo: "Fotos e mídias", Icone: Images, descricao: "Todas as fotos do site: enviar, procurar e reaproveitar." };
 
 /** Páginas do site e as partes que dá para editar em cada uma. */
 const PAGINAS_SITE: { rotulo: string; caminho: string; partes: string[] }[] = [
@@ -68,6 +71,17 @@ const PAGINAS_SITE: { rotulo: string; caminho: string; partes: string[] }[] = [
   { rotulo: "Contribua", caminho: "/contribua", partes: ["contribua", "contato"] },
   { rotulo: "Contato", caminho: "/contato", partes: ["contato", "geral"] },
   { rotulo: "Galeria", caminho: "/galeria", partes: ["galeria"] },
+];
+
+/** Atalhos do que a comunicação mais faz no site. */
+const TAREFAS: { rotulo: string; texto: string; Icone: LucideIcon; bloco?: string; pagina?: string; ir?: string; claro?: boolean }[] = [
+  { rotulo: "Pôr um evento", texto: "Congresso, conferência, data especial", Icone: CalendarHeart, bloco: "eventos", pagina: "/programacao" },
+  { rotulo: "Trocar o destaque do topo", texto: "Foto, título e botões da página inicial", Icone: House, bloco: "inicio", pagina: "/" },
+  { rotulo: "Pôr fotos na galeria", texto: "Álbuns e fotos do carrossel", Icone: ImagePlus, bloco: "galeria", pagina: "/galeria" },
+  { rotulo: "Mudar dias e horários", texto: "Agenda semanal de cultos", Icone: CalendarClock, bloco: "programacao", pagina: "/programacao", claro: true },
+  { rotulo: "Atualizar a liderança", texto: "Pastores, diretoria e fotos", Icone: UsersIcon, bloco: "lideranca", pagina: "/lideranca", claro: true },
+  { rotulo: "Contatos e endereço", texto: "Telefone, WhatsApp, redes e mapa", Icone: Building2, bloco: "geral", pagina: "/contato", claro: true },
+  { rotulo: "Fotos e mídias", texto: "Enviar e reaproveitar fotos", Icone: Images, ir: "midias", claro: true },
 ];
 
 /** Itens que aparecem no menu, apagados, para todos: ainda não abrem. */
@@ -249,12 +263,12 @@ function Painel() {
   }, [enviarPrevia]);
 
   const def = SECOES.find((s) => s.id === secao);
-  const itemAtual: ItemNav | undefined = def ?? [EDITAR_SITE, ...MODULOS, ...CRIACAO, ...SISTEMA].find((m) => m.id === secao);
-  const grupoAtual = def || secao === "editar-site" ? "Site" : MODULOS.some((m) => m.id === secao) ? "Igreja" : CRIACAO.some((m) => m.id === secao) ? "Criação" : "Sistema";
+  const itemAtual: ItemNav | undefined = def ?? [EDITAR_SITE, MIDIAS, ...MODULOS, ...CRIACAO, ...SISTEMA].find((m) => m.id === secao);
+  const grupoAtual = def || secao === "editar-site" || secao === "midias" ? "Site" : MODULOS.some((m) => m.id === secao) ? "Igreja" : CRIACAO.some((m) => m.id === secao) ? "Criação" : "Sistema";
   const caminhoPrevia = def?.previa ?? "/";
   const [base, ancora] = caminhoPrevia.split("#");
   const srcPrevia = `${base}?previa=1${ancora ? `#${ancora}` : ""}`;
-  const ehModulo = [...MODULOS, ...CRIACAO].some((m) => m.id === secao) || secao === "suporte" || secao === "atividades";
+  const ehModulo = [...MODULOS, ...CRIACAO].some((m) => m.id === secao) || secao === "suporte" || secao === "atividades" || secao === "midias";
 
   // sinal de presença: a área aberta agora e, de minuto em minuto, que o painel segue aberto
   const rotuloArea = itemAtual?.rotulo ?? (secao === "inicio" ? "Início" : secao);
@@ -383,8 +397,8 @@ function Painel() {
                     <Undo2 size={14} /> Descartar
                   </button>
                 )}
-                <button disabled={!pendentes} onClick={() => setDialogo(true)} className="ef-btn ef-btn-pri !h-9 !px-4" title={pendentes ? "Colocar as alterações no ar" : "Nada para publicar"}>
-                  <Upload size={14} /> Publicar
+                <button disabled={!pendentes} onClick={() => setDialogo(true)} className="ef-btn ef-btn-pri !h-9 !rounded-full !px-5" title={pendentes ? "Colocar as alterações no ar" : "Nada para publicar"}>
+                  <Upload size={14} /> {pendentes ? `Publicar (${alteradas.size - (alteradas.has("editar-site") ? 1 : 0)})` : "Publicar"}
                 </button>
               </>
             )}
@@ -413,6 +427,7 @@ function Painel() {
               {secao === "deliberacao" && liberado("deliberacao") && <Contorno><ModuloDeliberacao /></Contorno>}
               {secao === "secretaria" && liberado("secretaria") && <ModuloSecretaria />}
               {secao === "atividades" && liberado("atividades") && <Contorno><PainelAtividades /></Contorno>}
+              {secao === "midias" && liberado("midias") && <ModuloMidias />}
             </main>
           ) : secao === "editar-site" && liberado("editar-site") ? (
             <EditorVisual c={c} mudar={mudar} liberado={liberado} formulario={formulario} foco={foco} alteradas={alteradas} irPara={ir} />
@@ -471,14 +486,15 @@ function Painel() {
       {dados.sessao.trocarSenha && <CriarSenha nome={dados.sessao.nome} aoConcluir={() => router.invalidate()} />}
 
       {dialogo && (
-        <div className="ef-janela-fundo fixed inset-0 z-50 grid place-items-center p-4" onClick={() => !publicando && setDialogo(false)}>
-          <div className="ef-janela w-full max-w-md p-7" onClick={(e) => e.stopPropagation()}>
+        <div className="sec-veu fixed inset-0 z-50 grid place-items-center p-4" onClick={() => !publicando && setDialogo(false)}>
+          <div className="ef sec sec-janela w-full max-w-md p-7" onClick={(e) => e.stopPropagation()}>
             <p className="ef-sobre">Site</p>
             <h2 className="mt-3 text-[21px] font-bold tracking-[-0.015em]">Publicar alterações</h2>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-p-texto-2">O site passa a mostrar o que está na prévia. A versão anterior fica guardada no controle de alterações.</p>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-p-texto-2">O site passa a mostrar o que está na prévia. A versão anterior fica guardada e dá para voltar em Controle de alterações.</p>
+            <p className="mt-3 text-[12px] font-bold uppercase tracking-[0.12em] text-p-suave">O que muda</p>
             <ul className="mt-4 flex flex-wrap gap-1.5">
               {SECOES.filter((s) => alteradas.has(s.id)).map((s) => (
-                <li key={s.id} className="inline-flex items-center gap-1.5 border border-p-borda bg-p-sutil px-2 py-1 text-[12.5px] font-semibold text-p-texto-2"><s.Icone size={13} /> {s.rotulo}</li>
+                <li key={s.id} className="inline-flex items-center gap-1.5 rounded-full bg-p-realce px-3 py-1.5 text-[12.5px] font-semibold text-p-acento"><s.Icone size={13} /> {s.rotulo}</li>
               ))}
             </ul>
             <label className="mt-5 grid gap-1.5 text-[12.5px] font-medium text-p-texto-2">
@@ -523,7 +539,7 @@ function Lateral({
     { titulo: "Igreja", itens: MODULOS },
     { titulo: "Criação", itens: CRIACAO },
     // uma entrada só para o conteúdo; cores e menu (só administração) à parte
-    { titulo: "Site", itens: [EDITAR_SITE, ...SECOES.filter((x) => x.id === "galeria" || x.id === "aparencia" || x.id === "menu")] },
+    { titulo: "Site", itens: [EDITAR_SITE, MIDIAS, ...SECOES.filter((x) => x.id === "galeria" || x.id === "menu")] },
     { titulo: "Sistema", itens: SISTEMA },
   ];
   // "em breve" aparece no grupo para quem teria acesso; o resto fora do perfil vai para "Outras áreas"
@@ -708,6 +724,7 @@ function PaletaBusca({ aoFechar, ir, alteradas, liberado }: { aoFechar: () => vo
     ...MODULOS.map((m) => ({ ...m, grupo: "Igreja" })),
     ...CRIACAO.map((m) => ({ ...m, grupo: "Criação" })),
     { ...EDITAR_SITE, grupo: "Site" },
+    { ...MIDIAS, grupo: "Site" },
     ...SECOES.map((s) => ({ ...s, grupo: "Site" })),
     ...SISTEMA.map((s) => ({ ...s, grupo: "Sistema" })),
   ];
@@ -730,7 +747,7 @@ function PaletaBusca({ aoFechar, ir, alteradas, liberado }: { aoFechar: () => vo
               if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
               if (e.key === "Enter" && lista[sel]) ir(lista[sel]!.id);
             }}
-            placeholder="Ir para… (ex.: eventos, boletim, cores)"
+            placeholder="Ir para… (ex.: eventos, boletim, fotos)"
             className="h-12 flex-1 bg-transparent text-[14.5px] text-p-texto outline-none placeholder:text-p-suave"
           />
           <kbd className="rounded border border-p-borda px-1.5 text-[11px] text-p-suave">Esc</kbd>
@@ -826,17 +843,17 @@ function EditorVisual({ c, mudar, liberado, formulario, foco, alteradas, irPara 
         {/* páginas do site */}
         <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 px-3 py-2 [scrollbar-width:none]">
           {PAGINAS_SITE.map((p) => (
-            <button key={p.caminho} onClick={() => { setPagina(p); setBloco(null); }} className={cn("h-9 shrink-0 px-3.5 text-[12.5px] font-semibold transition-colors", pagina.caminho === p.caminho ? "bg-white text-[#002a47]" : "text-white/70 hover:bg-white/10 hover:text-white")}>{p.rotulo}</button>
+            <button key={p.caminho} onClick={() => { setPagina(p); setBloco(null); }} className={cn("h-9 shrink-0 rounded-full px-4 text-[12.5px] font-semibold transition-colors", pagina.caminho === p.caminho ? "bg-white text-[#002a47] shadow-[0_6px_16px_-6px_rgba(0,0,0,0.5)]" : "text-white/70 hover:bg-white/10 hover:text-white")}>{p.rotulo}</button>
           ))}
         </div>
         <BarraPrevia caminho={pagina.caminho} dispositivo={dispositivo} setDispositivo={setDispositivo} aoRecarregar={() => setChave((k) => k + 1)} />
         <Previa key={`${src}-${chave}-${dispositivo}`} src={src} dispositivo={dispositivo} foco={def ? foco : null} />
       </section>
 
-      <aside ref={formulario as React.RefObject<HTMLElement>} className="ef-mesa @container w-full shrink-0 overflow-y-auto border-l border-p-borda lg:w-[460px] 2xl:w-[540px]">
+      <aside ref={formulario as React.RefObject<HTMLElement>} className="ef-mesa sec sec-editor @container w-full shrink-0 overflow-y-auto border-l border-p-borda lg:w-[480px] xl:w-[540px] 2xl:w-[600px]">
         {def ? (
-          <div className="grid gap-5 p-5 sm:p-6">
-            <button onClick={() => setBloco(null)} className="inline-flex w-fit items-center gap-1.5 text-[12.5px] font-bold uppercase tracking-[0.12em] text-p-suave hover:text-p-acento"><ChevronsLeft size={15} /> Partes desta página</button>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 p-5 sm:p-6">
+            <button onClick={() => setBloco(null)} className="inline-flex h-9 w-fit items-center gap-1.5 rounded-full bg-p-realce px-3.5 text-[12px] font-bold uppercase tracking-[0.1em] text-p-acento hover:bg-p-acento hover:text-white"><ChevronsLeft size={15} /> Voltar às opções</button>
             <header>
               <p className="ef-sobre">Editando</p>
               <h2 className="ef-titulo mt-2 flex items-center gap-2.5"><def.Icone size={22} strokeWidth={1.8} /> {def.rotulo}</h2>
@@ -845,28 +862,37 @@ function EditorVisual({ c, mudar, liberado, formulario, foco, alteradas, irPara 
             <def.Editor c={c} mudar={mudar} />
           </div>
         ) : (
-          <div className="grid gap-5 p-5 sm:p-6">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 p-5 sm:p-6">
             <header>
               <p className="ef-sobre">Site</p>
-              <h2 className="ef-titulo mt-2">Editar o site</h2>
-              <p className="ef-sub mt-1.5 !text-[15px]">Passe o mouse sobre o site ao lado e <strong className="text-p-texto">clique na parte que quer mudar</strong>. Os campos daquela parte abrem aqui.</p>
+              <h2 className="ef-titulo mt-2">O que você quer mudar hoje?</h2>
+              <p className="ef-sub mt-1.5 !text-[15px]">Escolha abaixo, ou <strong className="text-p-texto">clique direto na parte do site</strong> ao lado. Tudo aparece na prévia na hora e só vai ao ar quando você clicar em <strong className="text-p-texto">Publicar</strong>.</p>
             </header>
+            <div className="grid grid-cols-2 gap-2.5">
+              {TAREFAS.filter((t) => (t.ir ? liberado(t.ir) : liberado(t.bloco!))).map((t) => (
+                <button key={t.rotulo} onClick={() => { if (t.ir) { irPara(t.ir); return; } const pg = PAGINAS_SITE.find((p) => p.caminho === t.pagina) ?? PAGINAS_SITE[0]!; setPagina(pg); setBloco(t.bloco!); }}
+                  className="ef-peca group grid content-start gap-2.5 p-4 text-left">
+                  <span className={cn("sec-icone-3d grid size-11 place-items-center transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105", t.claro && "sec-icone-claro")}><t.Icone size={20} /></span>
+                  <span className="block text-[14.5px] font-bold leading-snug text-p-texto">{t.rotulo}</span>
+                  <span className="block text-[12.5px] leading-snug text-p-suave">{t.texto}</span>
+                  {t.bloco && alteradas.has(t.bloco) && <span className="text-[11px] font-bold text-amber-700">• alterado, falta publicar</span>}
+                </button>
+              ))}
+            </div>
             <div className="grid gap-2">
-              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-p-suave">Ou escolha uma parte de “{pagina.rotulo}”</p>
+              <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-p-suave">Todas as partes de “{pagina.rotulo}”</p>
               {pagina.partes.map((id) => SECOES.find((x) => x.id === id)).filter(Boolean).map((x) => {
                 const livre = liberado(x!.id);
                 return (
-                  <button key={x!.id} disabled={!livre} onClick={() => setBloco(x!.id)} className="ef-peca group flex items-center gap-3.5 px-4 py-3.5 text-left transition hover:-translate-y-0.5 hover:border-p-acento/40 disabled:opacity-50">
-                    <span className="grid size-10 shrink-0 place-items-center bg-p-realce text-p-acento transition-colors group-hover:bg-p-acento group-hover:text-white">{x && <x.Icone size={19} />}</span>
-                    <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold text-p-texto">{x!.rotulo}</span><span className="block truncate text-[12.5px] text-p-suave">{x!.descricao}</span></span>
-                    {alteradas.has(x!.id) && <span className="size-2 shrink-0 rounded-full bg-amber-400" title="Alterações ainda não publicadas" />}
+                  <button key={x!.id} disabled={!livre} onClick={() => setBloco(x!.id)} className="ef-peca group flex items-center gap-3.5 px-4 py-3 text-left disabled:opacity-50">
+                    <span className="sec-icone-3d sec-icone-claro grid size-10 shrink-0 place-items-center">{x && <x.Icone size={18} />}</span>
+                    <span className="min-w-0 flex-1"><span className="block text-[14.5px] font-bold text-p-texto">{x!.rotulo}</span><span className="block truncate text-[12.5px] text-p-suave">{x!.descricao}</span></span>
+                    {alteradas.has(x!.id) ? <span className="size-2.5 shrink-0 rounded-full bg-amber-400" title="Alterações ainda não publicadas" /> : <ChevronsRight size={16} className="shrink-0 text-p-suave transition-transform group-hover:translate-x-0.5" />}
                   </button>
                 );
               })}
             </div>
-            {liberado("aparencia") && (
-              <p className="text-[13px] text-p-suave">Cores, fontes e o menu ficam em <button onClick={() => irPara("aparencia")} className="font-semibold text-p-acento underline underline-offset-2">Identidade visual</button> e <button onClick={() => irPara("menu")} className="font-semibold text-p-acento underline underline-offset-2">Menu</button>.</p>
-            )}
+            <p className="text-[13px] text-p-suave">As cores e as fontes seguem o Manual da Marca e são fixas.{liberado("menu") ? <> O menu do site fica em <button onClick={() => irPara("menu")} className="font-semibold text-p-acento underline underline-offset-2">Menu</button>.</> : null}</p>
           </div>
         )}
       </aside>

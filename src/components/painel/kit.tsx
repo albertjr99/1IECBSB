@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp, ChevronDown, Copy, ImagePlus, Loader2, Plus, Trash2
 import { toast } from "sonner";
 import { enviarImagem } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { BibliotecaMidias } from "./Midias";
 
 export function Secao({ titulo, descricao, children, acao }: { titulo: string; descricao?: string; children: ReactNode; acao?: ReactNode }) {
   return (
@@ -82,19 +83,6 @@ export function Interruptor({ rotulo, valor, onChange, dica }: { rotulo: string;
   );
 }
 
-export function CampoCor({ rotulo, valor, onChange, dica }: { rotulo: string; valor: string; onChange: (v: string) => void; dica?: string }) {
-  return (
-    <div className="grid min-w-0 gap-2">
-      <span className={estiloRotulo}>{rotulo}</span>
-      <div className="flex items-center gap-2">
-        <input type="color" value={valor} onChange={(e) => onChange(e.target.value)} className="h-11 w-12 shrink-0 cursor-pointer border border-p-borda-forte bg-p-superficie p-1" />
-        <input value={valor} onChange={(e) => onChange(e.target.value)} className={cn(estiloCampo, "font-mono uppercase")} />
-      </div>
-      {dica && <p className={estiloDica}>{dica}</p>}
-    </div>
-  );
-}
-
 /** Reduz a foto no próprio navegador antes de enviar (máx. 2000 px, JPEG/WebP). */
 export async function comprimir(arquivo: File, max = 2000): Promise<{ base64: string; tipo: string; largura?: number; altura?: number }> {
   if (arquivo.type === "image/svg+xml" || arquivo.type === "image/gif") {
@@ -114,49 +102,68 @@ export async function comprimir(arquivo: File, max = 2000): Promise<{ base64: st
   return { base64: url.split(",")[1] ?? "", tipo, largura: cv.width, altura: cv.height };
 }
 
+/** Reduz e envia uma foto; devolve o endereço dela. */
+export async function enviarFoto(f: File) {
+  if (!f.type.startsWith("image/")) throw new Error("Escolha um arquivo de imagem (JPG, PNG ou WebP).");
+  const { base64, tipo } = await comprimir(f);
+  const r = await enviarImagem({ data: { nome: f.name, tipo, base64 } });
+  window.dispatchEvent(new Event("iecb:midias"));
+  return r.url;
+}
+
+/** Foto de um campo: clique, arraste, cole (Ctrl+V) ou escolha das fotos já enviadas. */
 export function CampoImagem({ rotulo, valor, onChange, dica, proporcao = "aspect-video", inteira = false }: { rotulo: string; valor: string; onChange: (v: string) => void; dica?: string; proporcao?: string; /** mostra a imagem inteira (cartazes), sem cortar */ inteira?: boolean }) {
   const entrada = useRef<HTMLInputElement>(null);
   const [enviando, setEnviando] = useState(false);
   const [link, setLink] = useState(false);
+  const [biblioteca, setBiblioteca] = useState(false);
+  const [arrastando, setArrastando] = useState(false);
 
-  const escolher = async (f: File | undefined) => {
+  const escolher = async (f: File | undefined | null) => {
     if (!f) return;
-    if (!f.type.startsWith("image/")) return toast.error("Escolha um arquivo de imagem.");
     setEnviando(true);
-    try {
-      const { base64, tipo } = await comprimir(f);
-      const r = await enviarImagem({ data: { nome: f.name, tipo, base64 } });
-      onChange(r.url);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível enviar a imagem.");
-    } finally {
-      setEnviando(false);
-      if (entrada.current) entrada.current.value = "";
-    }
+    try { onChange(await enviarFoto(f)); toast.success("Foto pronta. Ela já aparece na prévia."); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível enviar a imagem."); }
+    finally { setEnviando(false); if (entrada.current) entrada.current.value = ""; }
+  };
+  const colar = (e: React.ClipboardEvent) => {
+    const f = [...e.clipboardData.files].find((x) => x.type.startsWith("image/"));
+    if (f) { e.preventDefault(); escolher(f); }
   };
 
   return (
     <div className="grid min-w-0 gap-2">
       <span className={estiloRotulo}>{rotulo}</span>
       <div
+        tabIndex={0}
+        onPaste={colar}
         data-imagem-campo={valor ? (valor.startsWith("data:") ? valor.slice(0, 200) : valor) : undefined}
-        className={cn("group relative overflow-hidden border border-dashed border-p-borda-forte bg-p-sutil transition hover:border-p-acento", proporcao, valor && "border-solid border-p-borda shadow-sm")}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => { e.preventDefault(); escolher(e.dataTransfer.files[0]); }}
+        className={cn("group relative overflow-hidden rounded-2xl border-2 border-dashed border-p-borda-forte bg-p-sutil outline-none transition focus-visible:ring-2 focus-visible:ring-p-acento/40 hover:border-p-acento", proporcao, valor && "border border-solid border-p-borda shadow-[0_10px_24px_-16px_rgba(0,42,71,0.45)]", arrastando && "!border-p-acento bg-p-realce")}
+        onDragOver={(e) => { e.preventDefault(); setArrastando(true); }}
+        onDragLeave={() => setArrastando(false)}
+        onDrop={(e) => { e.preventDefault(); setArrastando(false); escolher(e.dataTransfer.files[0]); }}
       >
         {valor ? (
           <>
             <img src={valor} alt="" className={cn("size-full", inteira ? "object-contain" : "object-cover")} />
-            <div className="absolute inset-0 flex items-center justify-center gap-2 bg-[#001d33]/55 opacity-0 backdrop-blur-[2px] transition-opacity group-hover:opacity-100">
-              <button type="button" onClick={() => entrada.current?.click()} className="ef-btn ef-btn-branco !h-9 !px-3.5">Trocar</button>
-              <button type="button" onClick={() => onChange("")} className="ef-btn ef-btn-vidro !h-9 !px-3.5">Remover</button>
+            <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-2 bg-[#001d33]/55 p-3 opacity-0 backdrop-blur-[2px] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+              <button type="button" onClick={() => entrada.current?.click()} className="ef-btn ef-btn-branco !h-9 !rounded-full !px-4">Trocar</button>
+              <button type="button" onClick={() => setBiblioteca(true)} className="ef-btn ef-btn-vidro !h-9 !rounded-full !px-4">Das fotos enviadas</button>
+              <button type="button" onClick={() => onChange("")} className="ef-btn ef-btn-vidro !h-9 !rounded-full !px-4">Remover</button>
             </div>
           </>
         ) : (
-          <button type="button" onClick={() => entrada.current?.click()} className="flex size-full flex-col items-center justify-center gap-2 p-4 text-p-suave hover:text-p-acento">
-            {enviando ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-            <span className="text-[13.5px] font-semibold">{enviando ? "Enviando…" : "Clique, arraste ou cole (Ctrl+V) uma foto"}</span>
-          </button>
+          <div className="flex size-full flex-col items-center justify-center gap-2.5 p-4 text-center text-p-suave">
+            {enviando ? <Loader2 className="animate-spin text-p-acento" /> : <span className="grid size-11 place-items-center rounded-2xl bg-p-superficie text-p-acento shadow-sm"><ImagePlus size={20} /></span>}
+            <span className="text-[13.5px] font-semibold text-p-texto-2">{enviando ? "Enviando a foto…" : arrastando ? "Solte a foto aqui" : "Arraste uma foto para cá"}</span>
+            {!enviando && (
+              <span className="flex flex-wrap justify-center gap-1.5">
+                <button type="button" onClick={() => entrada.current?.click()} className="ef-btn ef-btn-pri !h-8 !rounded-full !px-3.5 !text-[11.5px]">Escolher do computador</button>
+                <button type="button" onClick={() => setBiblioteca(true)} className="ef-btn ef-btn-sec !h-8 !rounded-full !px-3.5 !text-[11.5px]">Das fotos enviadas</button>
+              </span>
+            )}
+            {!enviando && <span className="text-[11.5px]">ou clique aqui e cole com Ctrl+V</span>}
+          </div>
         )}
         {enviando && valor && <div className="absolute inset-0 grid place-items-center bg-p-superficie/70"><Loader2 className="animate-spin text-p-acento" /></div>}
       </div>
@@ -168,6 +175,7 @@ export function CampoImagem({ rotulo, valor, onChange, dica, proporcao = "aspect
         </button>
       </div>
       {link && <input value={valor.startsWith("data:") ? "" : valor} placeholder="https://…" onChange={(e) => onChange(e.target.value)} className={estiloCampo} />}
+      {biblioteca && <BibliotecaMidias aoFechar={() => setBiblioteca(false)} aoEscolher={(url) => { onChange(url); setBiblioteca(false); }} />}
     </div>
   );
 }

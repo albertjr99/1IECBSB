@@ -3,7 +3,7 @@
  * `mudar` que altera uma cópia — o painel cuida de salvar e da prévia.
  */
 import type { ReactNode } from "react";
-import { Images, Building2, CalendarClock, CalendarHeart, Church, Eye, EyeOff, HandCoins, HeartHandshake, House, ListTree, Mail, MonitorPlay, Palette, Users, type LucideIcon } from "lucide-react";
+import { Images, Building2, CalendarClock, CalendarHeart, Church, Eye, EyeOff, HandCoins, HeartHandshake, House, ListTree, Mail, MonitorPlay, Users, type LucideIcon } from "lucide-react";
 import { ICONES_MARCA, iconeMinisterio, novoId, type Conteudo } from "@/lib/conteudo";
 import { EditorGaleria } from "./EditorGaleria";
 import { Campo, CampoDestino, CampoImagem, Grade, Interruptor, ListaEditavel, ListaTextos, PAGINAS_SITE, Secao, Selecao } from "./kit";
@@ -51,48 +51,6 @@ export function EditorGeral({ c, mudar }: P) {
           <Campo rotulo="Facebook" valor={g.redes.facebook} onChange={(v) => mudar((d) => { d.geral.redes.facebook = v; })} />
           <Campo rotulo="Spotify" valor={g.redes.spotify} onChange={(v) => mudar((d) => { d.geral.redes.spotify = v; })} />
         </Grade>
-      </Secao>
-    </>
-  );
-}
-
-const PALETA = [
-  { nome: "Branco", hex: "#FFFFFF", uso: "Base · 60%" },
-  { nome: "Névoa", hex: "#F3F6F9", uso: "Fundos de apoio" },
-  { nome: "Azul Congregacional", hex: "#00436F", uso: "Principal · 30–35%" },
-  { nome: "Azul Noite", hex: "#002A47", uso: "Fundos escuros" },
-  { nome: "Azul Céu", hex: "#D9E6EF", uso: "Linhas e tons claros" },
-  { nome: "Azul Médio", hex: "#5B7F99", uso: "Texto secundário" },
-  { nome: "Grafite", hex: "#1D2B36", uso: "Texto corrido" },
-  { nome: "Vermelho Cruz", hex: "#CC2127", uso: "Só detalhes · até 5%" },
-];
-
-/** As cores e fontes seguem o Manual da Marca e ficam fixas — aqui só são exibidas. */
-export function EditorAparencia(_: P) {
-  return (
-    <>
-      <Secao titulo="Cores da marca" descricao="Definidas pelo Manual da Marca da igreja. Ficam fixas para o site nunca sair da identidade visual.">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {PALETA.map((c) => (
-            <div key={c.hex} className="overflow-hidden rounded-md border border-p-borda">
-              <div className="h-12 border-b border-p-borda" style={{ background: c.hex }} />
-              <div className="p-2">
-                <p className="text-[12px] font-semibold text-p-texto">{c.nome}</p>
-                <p className="font-mono text-[11px] text-p-suave">{c.hex}</p>
-                <p className="text-[11px] text-p-suave">{c.uso}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Secao>
-      <Secao titulo="Regras de uso" descricao="O que o site já aplica automaticamente.">
-        <ul className="grid gap-1.5 text-[13px] leading-relaxed text-p-texto-2 [&_strong]:text-p-texto">
-          <li>• <strong>Montserrat</strong> em títulos e textos; <strong>Lora Itálico</strong> só em versículos e citações.</li>
-          <li>• <strong>Vermelho só em detalhes:</strong> a cruz, a cruzinha antes dos sobretítulos, o traço acima dos nomes e o selo “ao vivo”.</li>
-          <li>• <strong>Cantos retos</strong> e botões azuis em maiúsculas espaçadas.</li>
-          <li>• <strong>Fotos:</strong> a foto principal da página inicial aparece recortada no formato do monte.</li>
-          <li>• Logos, grafismos e ícones oficiais ficam em <span className="font-mono">/marca</span>.</li>
-        </ul>
       </Secao>
     </>
   );
@@ -499,7 +457,6 @@ export type DefSecao = {
 
 export const SECOES: DefSecao[] = [
   { id: "geral", rotulo: "Dados da igreja", descricao: "Nome, contatos, endereço, mapa e redes sociais.", grupo: "Site", previa: "/contato", Icone: Building2, chaves: ["geral"], Editor: EditorGeral },
-  { id: "aparencia", rotulo: "Identidade visual", descricao: "Cores, fontes e regras do Manual da Marca.", grupo: "Site", previa: "/", Icone: Palette, chaves: ["aparencia"], Editor: EditorAparencia },
   { id: "menu", rotulo: "Menu", descricao: "Itens, ordem e visibilidade do menu do site.", grupo: "Site", previa: "/", Icone: ListTree, chaves: ["menu"], Editor: EditorMenu },
   { id: "inicio", rotulo: "Página inicial", descricao: "Destaque do topo, seções e textos da página inicial.", grupo: "Páginas", previa: "/", Icone: House, chaves: ["inicio"], Editor: EditorInicio },
   { id: "programacao", rotulo: "Agenda semanal", descricao: "Os dias e horários do carrossel da agenda.", grupo: "Páginas", previa: "/programacao", Icone: CalendarClock, chaves: ["programacao"], Editor: EditorProgramacao },

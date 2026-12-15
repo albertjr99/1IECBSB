@@ -213,6 +213,69 @@ export const enviarImagem = createServerFn({ method: "POST" })
     return { url: `data:${data.tipo};base64,${data.base64}` };
   });
 
+// ─── Fotos e mídias do site ─────────────────────────────────────────────────
+
+export type Midia = { url: string; nome: string; tamanho?: number; enviadaEm?: string; usos: string[] };
+
+const ROTULO_PARTE: Record<string, string> = {
+  geral: "Dados da igreja", inicio: "Página inicial", programacao: "Agenda", eventos: "Eventos", sobre: "A Igreja", lideranca: "Liderança",
+  ministerios: "Ministérios", mensagens: "Mensagens", contribua: "Contribua", galeria: "Galeria", contato: "Contato", rodape: "Rodapé",
+};
+
+/** Todas as fotos: as enviadas pelo painel e as que o site usa (no rascunho ou no ar). */
+export const listarMidias = createServerFn({ method: "GET" }).handler(async () => {
+  const { exigirAcesso } = await import("../server/auth");
+  await exigirAcesso("site");
+  const { ler, tokenBlob } = await import("../server/armazem");
+  const pub = await ler<Record<string, unknown>>("conteudo:publicado");
+  const ras = (await ler<{ conteudo: Record<string, unknown> }>("conteudo:rascunho"))?.conteudo;
+  const usos = new Map<string, Set<string>>();
+  const varrer = (v: unknown, parte: string) => {
+    if (typeof v === "string") {
+      if (/^https?:\/\/\S+\.(jpe?g|png|webp|gif|svg|avif)(\?|$)/i.test(v) || /blob\.vercel-storage\.com\//.test(v) || (/^\/(fotos|marca|imagens)\//.test(v) && /\.(jpe?g|png|webp|svg)$/i.test(v))) {
+        const k = usos.get(v) ?? new Set<string>(); k.add(ROTULO_PARTE[parte] ?? parte); usos.set(v, k);
+      }
+    } else if (Array.isArray(v)) v.forEach((x) => varrer(x, parte));
+    else if (v && typeof v === "object") Object.values(v).forEach((x) => varrer(x, parte));
+  };
+  for (const c of [pub, ras]) if (c) for (const [k, v] of Object.entries(c)) if (k !== "aparencia") varrer(v, k);
+  const lista = new Map<string, Midia>();
+  const token = tokenBlob();
+  if (token) {
+    const { list } = await import("@vercel/blob");
+    let cursor: string | undefined;
+    for (let i = 0; i < 10; i++) {
+      const r = await list({ prefix: "site/", token, limit: 1000, cursor });
+      for (const b of r.blobs) lista.set(b.url, { url: b.url, nome: b.pathname.replace(/^site\//, ""), tamanho: b.size, enviadaEm: new Date(b.uploadedAt).toISOString(), usos: [] });
+      if (!r.hasMore) break;
+      cursor = r.cursor;
+    }
+  }
+  for (const [url, u] of usos) {
+    const m = lista.get(url) ?? { url, nome: decodeURIComponent(url.split("/").pop()?.split("?")[0] ?? url), usos: [] };
+    m.usos = [...u];
+    lista.set(url, m);
+  }
+  return [...lista.values()].sort((a, b) => (b.enviadaEm ?? "").localeCompare(a.enviadaEm ?? "") || a.nome.localeCompare(b.nome));
+});
+
+/** Apaga uma foto enviada que o site não usa mais. */
+export const apagarMidia = createServerFn({ method: "POST" })
+  .validator((d: { url: string }) => { if (!/^https:\/\/[\w.-]+\.blob\.vercel-storage\.com\/site\//.test(d?.url ?? "")) throw new Error("Só dá para apagar fotos enviadas pelo painel."); return d; })
+  .handler(async ({ data }) => {
+    const { exigirAcesso } = await import("../server/auth");
+    const s = await exigirAcesso("site");
+    const { ler, tokenBlob, registrar } = await import("../server/armazem");
+    const emUso = [await ler("conteudo:publicado"), (await ler<{ conteudo: unknown }>("conteudo:rascunho"))?.conteudo].some((c) => JSON.stringify(c ?? "").includes(data.url));
+    if (emUso) throw new Error("Esta foto ainda aparece no site. Troque-a antes de apagar.");
+    const token = tokenBlob();
+    if (!token) throw new Error("Armazenamento de fotos indisponível.");
+    const { del } = await import("@vercel/blob");
+    await del(data.url, { token });
+    await registrar(s.nome, "Apagou uma foto do site", decodeURIComponent(data.url.split("/").pop() ?? ""));
+    return { ok: true };
+  });
+
 // ─── Usuários ───────────────────────────────────────────────────────────────
 
 export const listarUsuarios = createServerFn({ method: "GET" }).handler(async () => {
