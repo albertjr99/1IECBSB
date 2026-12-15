@@ -11,11 +11,17 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Aviso, Carregando, Tela } from "@/componentes/ui";
 import { carregarCifra, excluirMusica, listaGuardada, type CifraRep, type MusicaRepLista } from "@/lib/repertorio";
-import { ajustarCifra, larguraCifra, linhaDeAcordes, semCabecalho, semitons, tomMais, transporCifra } from "@/lib/repertorio-regras";
+import { ajustarRico, linhaDeAcordes, linhasDe, semCabecalhoRico, semitons, tomMais, transporRico, type EstiloRep, type LinhaRica } from "@/lib/repertorio-regras";
 import { AZUL, F, RAIO, useTema } from "@/lib/tema";
 
 const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "ui-monospace, Menlo, Consolas, 'Courier New', monospace" });
 const TONS = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+
+function clarear(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (v: number) => Math.round(v + (255 - v) * 0.45);
+  return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+}
 
 function tempo(s: number) { const m = Math.floor(s / 60); return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`; }
 
@@ -41,13 +47,21 @@ export default function MusicaRepertorio() {
   const original = cifra?.tom ?? info?.tom;
   const menor = /m$/.test(original ?? "");
   const d = semitons(original, tom);
-  const bruto = useMemo(() => (cifra?.texto ? transporCifra(semCabecalho(cifra.texto, cifra.titulo, cifra.artista), d, tom) : ""), [cifra, d, tom]);
+  const bruto = useMemo<LinhaRica[]>(() => (cifra?.texto ? transporRico(semCabecalhoRico(linhasDe({ texto: cifra.texto, cores: cifra.cores }), cifra.titulo, cifra.artista), d, tom) : []), [cifra, d, tom]);
   // enquadra: escolhe a letra que faz a maior linha caber; se ficar pequena demais, quebra as linhas
   const colunasEm = (tam: number) => (largura ? Math.floor(largura / (proporcao * tam)) : 999);
-  const maior = useMemo(() => larguraCifra(bruto), [bruto]);
+  const maior = useMemo(() => bruto.reduce((m, l) => Math.max(m, l.t.trimEnd().length), 0), [bruto]);
   const auto = largura ? Math.max(13, Math.min(17, Math.floor((largura / (proporcao * Math.max(maior, 1))) * 10) / 10)) : 14;
   const letra = letraEscolhida ?? auto;
-  const texto = useMemo(() => ajustarCifra(bruto, colunasEm(letra)), [bruto, letra, largura, proporcao]); // eslint-disable-line react-hooks/exhaustive-deps
+  const linhas = useMemo(() => ajustarRico(bruto, colunasEm(letra)), [bruto, letra, largura, proporcao]); // eslint-disable-line react-hooks/exhaustive-deps
+  const texto = linhas.length > 0;
+  const paleta = cifra?.paleta;
+  /** cores do Word original; no modo escuro ficam mais claras para dar leitura */
+  const estiloDe = (k: string, acorde: boolean): { color: string; fontWeight: "400" | "700" } => {
+    if (!paleta) return { color: acorde ? c.azul : c.texto, fontWeight: acorde ? "700" : "400" };
+    const p: EstiloRep | undefined = paleta[k.charCodeAt(0) - 48];
+    return { color: p?.c ? (c.escuro ? clarear(p.c) : p.c) : c.texto, fontWeight: p?.b ? "700" : "400" };
+  };
   const zoom = (passo: number) => setLetraEscolhida(Math.max(11, Math.min(26, Math.round((letra + passo) * 2) / 2)));
 
   // áudio: um tocador só, troca a faixa
@@ -86,6 +100,11 @@ export default function MusicaRepertorio() {
       <View style={{ gap: 4 }}>
         <Text style={{ fontFamily: F.extra, fontSize: 24, letterSpacing: -0.3, color: c.escuro ? c.texto : AZUL }}>{titulo}</Text>
         {cifra?.artista || info?.artista ? <Text style={{ fontFamily: F.semi, fontSize: 14, color: c.suave }}>{cifra?.artista ?? info?.artista}</Text> : null}
+        {pdf ? (
+          <Pressable onPress={() => Linking.openURL(pdf)} accessibilityRole="link" accessibilityLabel="Abrir a cifra em PDF" style={({ pressed }) => ({ marginTop: 8, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: c.realce, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <FileText size={16} color={c.azul} /><Text style={{ fontFamily: F.negrito, fontSize: 13, color: c.azul }}>Ver em PDF</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {/* áudios */}
@@ -161,24 +180,28 @@ export default function MusicaRepertorio() {
             <Text style={{ fontFamily: MONO, fontSize: 20 }} numberOfLines={1}>{"M".repeat(20)}</Text>
           </View>
           <View accessible accessibilityLabel={`Cifra de ${titulo}`}>
-            {texto.split("\n").map((l, i) => {
-              const acorde = linhaDeAcordes(l);
-              return <Text key={i} selectable style={{ fontFamily: MONO, fontSize: letra, lineHeight: Math.round(letra * (acorde ? 1.3 : 1.5)), color: acorde ? c.azul : c.texto, fontWeight: acorde ? "700" : "400" }}>{l || " "}</Text>;
+            {linhas.map((l, i) => {
+              const acorde = linhaDeAcordes(l.t);
+              const base = { fontFamily: MONO, fontSize: letra, lineHeight: Math.round(letra * (acorde ? 1.3 : 1.5)) };
+              if (!l.t) return <Text key={i} style={base}> </Text>;
+              // junta os pedaços com o mesmo estilo
+              const partes: { t: string; k: string }[] = [];
+              for (let j = 0; j < l.t.length; j++) { const k = l.e[j] ?? "0"; const u = partes.at(-1); if (u && u.k === k) u.t += l.t[j]; else partes.push({ t: l.t[j]!, k }); }
+              return (
+                <Text key={i} selectable style={[base, estiloDe("0", acorde)]}>
+                  {partes.map((p, j) => <Text key={j} style={estiloDe(p.k, acorde)}>{p.t}</Text>)}
+                </Text>
+              );
             })}
           </View>
         </View>
       ) : (
         <View style={{ borderRadius: RAIO, backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, padding: 16, gap: 6 }}>
           <Text style={{ fontFamily: F.semi, fontSize: 14.5, color: c.texto }}>{pdf ? "Esta cifra está em PDF." : "Esta música ainda não tem cifra."}</Text>
-          <Text style={{ fontFamily: F.regular, fontSize: 13, color: c.suave }}>{pdf ? "Abra o PDF abaixo." : info?.podeEditar ? "Toque no lápis para colar a cifra." : "Quem adicionou pode colar a cifra depois."}</Text>
+          <Text style={{ fontFamily: F.regular, fontSize: 13, color: c.suave }}>{pdf ? "Toque em “Ver em PDF”, lá em cima." : info?.podeEditar ? "Toque no lápis para colar a cifra." : "Quem adicionou pode colar a cifra depois."}</Text>
         </View>
       )}
 
-      {pdf ? (
-        <Pressable onPress={() => Linking.openURL(pdf)} accessibilityRole="link" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 48, borderRadius: 24, borderWidth: 1, borderColor: c.borda, backgroundColor: c.sup, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-          <FileText size={17} color={c.azul} /><Text style={{ fontFamily: F.negrito, fontSize: 14, color: c.azul }}>Abrir o PDF da cifra</Text>
-        </Pressable>
-      ) : null}
     </Tela>
   );
 }

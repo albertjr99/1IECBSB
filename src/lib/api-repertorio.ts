@@ -42,12 +42,12 @@ export async function repLista() {
 
 export async function repCifra(d: { id: string }) {
   await acesso();
-  const { lerRepertorio, textoDaCifra } = await import("../server/repertorio");
+  const { lerRepertorio, cifraDaMusica } = await import("../server/repertorio");
   const m = (await lerRepertorio()).find((x) => x.id === d?.id);
   if (!m) throw new Error("Esta música não está mais no repertório.");
-  const texto = await textoDaCifra(m);
+  const c = await cifraDaMusica(m);
   const { pdf } = arquivoCifra(m);
-  return { texto, pdf: pdf ? urlVer(pdf) : undefined, tom: m.tom, titulo: m.titulo, artista: m.artista };
+  return { texto: c?.texto ?? null, cores: c?.cores, paleta: c?.paleta, pdf: pdf ? urlVer(pdf) : undefined, tom: m.tom, titulo: m.titulo, artista: m.artista };
 }
 
 type Entrada = { id?: string; titulo: string; artista?: string; tom?: string; cifra?: string; link?: string };

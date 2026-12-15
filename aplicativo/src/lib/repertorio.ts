@@ -7,11 +7,11 @@ import { Linking } from "react-native";
 import { router } from "expo-router";
 import { chamar } from "./api";
 import { gravarCache, lerCache } from "./cache";
-import { chaveTexto, type MusicaRepLista } from "./repertorio-regras";
+import { chaveTexto, type EstiloRep, type MusicaRepLista } from "./repertorio-regras";
 
 export type { MusicaRepLista };
 export type ListaRep = { musicas: MusicaRepLista[]; lider: boolean };
-export type CifraRep = { texto: string | null; pdf?: string; tom?: string; titulo: string; artista?: string };
+export type CifraRep = { texto: string | null; cores?: string[]; paleta?: EstiloRep[]; pdf?: string; tom?: string; titulo: string; artista?: string };
 
 export const listaGuardada = () => lerCache<ListaRep>("repertorio:lista");
 
@@ -22,7 +22,7 @@ export async function carregarRepertorio() {
 }
 
 export async function carregarCifra(id: string, guardadaPrimeiro = true): Promise<CifraRep> {
-  const chave = `repertorio:cifra:${id}`;
+  const chave = `repertorio:cifra2:${id}`;
   const g = guardadaPrimeiro ? await lerCache<CifraRep>(chave) : null;
   if (g?.texto) return g;
   try {
@@ -38,7 +38,7 @@ export async function carregarCifra(id: string, guardadaPrimeiro = true): Promis
 
 export async function salvarMusica(d: { id?: string; titulo: string; artista?: string; tom?: string; cifra?: string; link?: string }) {
   const r = await chamar<{ id: string }>("repertorioSalvar", d);
-  if (d.id) gravarCache(`repertorio:cifra:${d.id}`, null);
+  if (d.id) gravarCache(`repertorio:cifra2:${d.id}`, null);
   return r;
 }
 

@@ -155,74 +155,113 @@ export function tomMais(tom: string, d: number) {
   return `${bemol ? NOTAS_B[(IDX[m[1]!]! + d + 120) % 12] : alvoS}${menor ? "m" : ""}`;
 }
 
-/** Muda o tom de uma cifra inteira mantendo os acordes alinhados sobre a letra. */
-export function transporCifra(texto: string, d: number, tomAlvo?: string) {
-  if (!d) return texto;
-  const bemol = tomAlvo ? BEMOL.has(tomAlvo) : false;
-  return texto.split("\n").map((l) => {
-    if (!linhaDeAcordes(l)) return l.replace(/^(\s*tom\s*:\s*)([A-G](?:#|b)?m?)/i, (_, a: string, t: string) => a + tomMais(t, d));
-    // troca cada acorde mantendo a coluna onde começa o próximo
-    let saida = "", sobra = 0;
-    for (const p of l.split(/(\s+)/)) {
-      if (!p) continue;
-      if (/^\s+$/.test(p)) { const n = Math.max(1, p.length - sobra); saida += " ".repeat(p.length - sobra > 0 ? n : 1); sobra = Math.max(0, sobra - p.length + 1); continue; }
-      const nova = p.split("|").map((t) => (ehAcorde(t) ? transporAcorde(t, d, bemol) : t)).join("|");
-      sobra += nova.length - p.length;
-      saida += nova;
-    }
-    return saida;
-  }).join("\n");
+// ─── Cifra "rica": cada linha com o texto e o estilo de cada caractere ──────
+// Estilo: um caractere por letra do texto, índice na paleta ("0" = padrão).
+// A paleta vem do Word original (cor e negrito), para a cifra ficar com as
+// mesmas cores da pasta do Drive.
+
+export type EstiloRep = { c?: string; b?: boolean };
+export type LinhaRica = { t: string; e: string };
+export type CifraRica = { texto: string; cores?: string[]; paleta?: EstiloRep[] };
+
+export function linhasDe(c: CifraRica): LinhaRica[] {
+  return c.texto.split("\n").map((t, i) => {
+    const e = c.cores?.[i] ?? "";
+    return { t, e: e.length === t.length ? e : e.slice(0, t.length).padEnd(t.length, e.at(-1) ?? "0") };
+  });
 }
 
-// ─── Enquadrar a cifra na largura da tela ───────────────────────────────────
+const fatia = (l: LinhaRica, a: number, b?: number): LinhaRica => ({ t: l.t.slice(a, b), e: l.e.slice(a, b) });
+const semFim = (l: LinhaRica): LinhaRica => fatia(l, 0, l.t.trimEnd().length);
+
+/** Muda o tom mantendo os acordes alinhados sobre a letra (e as cores). */
+export function transporRico(linhas: LinhaRica[], d: number, tomAlvo?: string): LinhaRica[] {
+  if (!d) return linhas;
+  const bemol = tomAlvo ? BEMOL.has(tomAlvo) : false;
+  return linhas.map((l) => {
+    if (!linhaDeAcordes(l.t)) {
+      const m = l.t.match(/^(\s*tom\s*:\s*)([A-G](?:#|b)?m?)/i);
+      if (!m) return l;
+      const novo = tomMais(m[2]!, d), fim = m[0].length, ch = l.e[fim - 1] ?? "0";
+      return { t: m[1] + novo + l.t.slice(fim), e: l.e.slice(0, m[1]!.length) + ch.repeat(novo.length) + l.e.slice(fim) };
+    }
+    // troca cada acorde mantendo a coluna onde começa o próximo
+    let t = "", e = "", sobra = 0, pos = 0;
+    for (const p of l.t.split(/(\s+)/)) {
+      if (!p) continue;
+      const ch = l.e[pos] ?? "0";
+      if (/^\s+$/.test(p)) {
+        const n = Math.max(1, p.length - sobra);
+        t += " ".repeat(n); e += ch.repeat(n);
+        sobra = Math.max(0, sobra - p.length + 1);
+      } else {
+        const nova = p.split("|").map((x) => (ehAcorde(x) ? transporAcorde(x, d, bemol) : x)).join("|");
+        sobra += nova.length - p.length;
+        t += nova; e += ch.repeat(nova.length);
+      }
+      pos += p.length;
+    }
+    return { t, e };
+  });
+}
+
+export function transporCifra(texto: string, d: number, tomAlvo?: string) {
+  return transporRico(linhasDe({ texto }), d, tomAlvo).map((l) => l.t).join("\n");
+}
 
 /** Tira do começo as linhas com título, artista e "Tom:" (já aparecem no cabeçalho). */
-export function semCabecalho(texto: string, titulo?: string, artista?: string) {
-  const l = texto.split("\n");
+export function semCabecalhoRico(linhas: LinhaRica[], titulo?: string, artista?: string) {
   const t = chaveTexto(titulo ?? ""), a = chaveTexto(artista ?? "");
   let i = 0;
-  while (i < l.length && i < 8) {
-    const k = chaveTexto(l[i]!);
-    if (!k || (t && (k === t || k.startsWith(t))) || (a && k === a) || /^\s*tom\s*:/i.test(l[i]!)) { i++; continue; }
+  while (i < linhas.length && i < 8) {
+    const k = chaveTexto(linhas[i]!.t);
+    if (!k || (t && (k === t || k.startsWith(t))) || (a && k === a) || /^\s*tom\s*:/i.test(linhas[i]!.t)) { i++; continue; }
     break;
   }
-  return l.slice(i).join("\n");
+  return linhas.slice(i);
 }
+export const semCabecalho = (texto: string, titulo?: string, artista?: string) => semCabecalhoRico(linhasDe({ texto }), titulo, artista).map((l) => l.t).join("\n");
 
 /**
  * Quebra as linhas compridas para caber em `cols` colunas. Linha de acordes e
  * a letra logo abaixo quebram juntas, no mesmo ponto, para os acordes
  * continuarem em cima da sílaba certa.
  */
-export function ajustarCifra(texto: string, cols: number) {
-  if (cols < 12) return texto;
-  const linhas = texto.split("\n");
-  const saida: string[] = [];
+export function ajustarRico(linhas: LinhaRica[], cols: number): LinhaRica[] {
+  if (cols < 12) return linhas;
+  const saida: LinhaRica[] = [];
   const corte = (s: string, max: number) => { if (s.length <= max) return s.length; const i = s.lastIndexOf(" ", max); return i > max * 0.4 ? i : max; };
+  const pad = (l: LinhaRica, n: number): LinhaRica => (l.t.length >= n ? l : { t: l.t.padEnd(n), e: l.e.padEnd(n, "0") });
   for (let i = 0; i < linhas.length; i++) {
     let a = linhas[i]!;
     const prox = linhas[i + 1];
-    if (linhaDeAcordes(a) && prox !== undefined && prox.trim() && !linhaDeAcordes(prox) && Math.max(a.length, prox.length) > cols) {
+    if (linhaDeAcordes(a.t) && prox && prox.t.trim() && !linhaDeAcordes(prox.t) && Math.max(a.t.length, prox.t.length) > cols) {
       let b = prox;
       i++;
-      while (Math.max(a.trimEnd().length, b.trimEnd().length) > cols) {
-        let p = corte(b.padEnd(a.length), cols);
+      while (Math.max(a.t.trimEnd().length, b.t.trimEnd().length) > cols) {
+        let p = corte(pad(b, a.t.length).t, cols);
         // não corta no meio de um acorde
-        while (p > 0 && a[p - 1] && a[p - 1] !== " " && a[p] && a[p] !== " ") p--;
+        while (p > 0 && a.t[p - 1] && a.t[p - 1] !== " " && a.t[p] && a.t[p] !== " ") p--;
         if (p <= 0) p = cols;
-        saida.push(a.slice(0, p).trimEnd(), b.slice(0, p).trimEnd());
-        a = a.slice(p); b = b.slice(p);
-        const tira = Math.min(a.length - a.trimStart().length, b.length - b.trimStart().length);
-        a = a.slice(tira); b = b.slice(tira);
+        saida.push(semFim(fatia(a, 0, p)), semFim(fatia(b, 0, p)));
+        a = fatia(a, p); b = fatia(b, p);
+        const tira = Math.min(a.t.length - a.t.trimStart().length, b.t.length - b.t.trimStart().length);
+        a = fatia(a, tira); b = fatia(b, tira);
       }
-      saida.push(a.trimEnd(), b.trimEnd());
+      saida.push(semFim(a), semFim(b));
       continue;
     }
-    while (a.trimEnd().length > cols) { const p = corte(a, cols); saida.push(a.slice(0, p).trimEnd()); a = a.slice(p).trimStart(); }
+    while (a.t.trimEnd().length > cols) {
+      const p = corte(a.t, cols);
+      saida.push(semFim(fatia(a, 0, p)));
+      a = fatia(a, p);
+      a = fatia(a, a.t.length - a.t.trimStart().length);
+    }
     saida.push(a);
   }
-  return saida.join("\n");
+  return saida;
 }
+export const ajustarCifra = (texto: string, cols: number) => ajustarRico(linhasDe({ texto }), cols).map((l) => l.t).join("\n");
 
 /** Maior linha (em colunas) da cifra. */
 export const larguraCifra = (texto: string) => texto.split("\n").reduce((m, l) => Math.max(m, l.trimEnd().length), 0);
