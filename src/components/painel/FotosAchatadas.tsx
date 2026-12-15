@@ -4,15 +4,16 @@
  * as marcadas. A foto antiga fica guardada e dá para desfazer.
  */
 import { useCallback, useEffect, useState } from "react";
-import { Check, Loader2, RotateCcw, Wand2, X } from "lucide-react";
+import { Check, Loader2, RotateCcw, SlidersHorizontal, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
 import { ajustarFotosAchatadas, desfazerAjusteFoto, fotosAchatadas } from "@/lib/api-membros";
 import { cn } from "@/lib/utils";
+import { AjusteProporcao } from "./AjusteProporcao";
 import { desachatar } from "./Avatar";
 import { Camada } from "./Camada";
 
 type Dados = Awaited<ReturnType<typeof fotosAchatadas>>;
-type Item = { id: string; nome: string; foto: string; onde: string; nova?: string; direcao: "altura" | "largura"; marcar: boolean };
+type Item = { id: string; nome: string; foto: string; onde: string; nova?: string; marcar: boolean };
 
 export function FotosAchatadas({ aoMudar }: { aoMudar?: () => void }) {
   const [d, setD] = useState<Dados | null>(null);
@@ -36,36 +37,39 @@ export function FotosAchatadas({ aoMudar }: { aoMudar?: () => void }) {
 }
 
 function Janela({ d, aoFechar, aoMudar }: { d: Dados; aoFechar: () => void; aoMudar: () => void }) {
-  const [itens, setItens] = useState<Item[]>(() => d.candidatos.map((c) => ({ ...c, direcao: "altura", marcar: true })));
+  const [itens, setItens] = useState<Item[]>(() => d.candidatos.map((c) => ({ ...c, marcar: true })));
+  const [editando, setEditando] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
-  // monta a versão ajustada de cada foto (no navegador)
+  // prévia com a proporção mais comum (3:4); "Ajustar à mão" acerta caso a caso
   useEffect(() => {
     let vivo = true;
     (async () => {
       for (const it of itens) {
         if (it.nova) continue;
-        const nova = await desachatar(it.foto, it.direcao, 320).catch(() => "");
+        const nova = await desachatar(it.foto, "altura", 320).catch(() => "");
         if (!vivo) return;
-        setItens((l) => l.map((x) => (x.id === it.id && x.direcao === it.direcao ? { ...x, nova } : x)));
+        setItens((l) => l.map((x) => (x.id === it.id && !x.nova ? { ...x, nova } : x)));
       }
     })();
     return () => { vivo = false; };
   }, [itens]);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") aoFechar(); };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { if (editando) setEditando(null); else aoFechar(); } };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [aoFechar]);
+  }, [aoFechar, editando]);
 
-  const marcados = itens.filter((x) => x.marcar && x.nova);
-  const salvar = async () => {
+  const gravar = async (lista: { id: string; foto: string }[]) => {
     setSalvando(true);
     try {
-      const r = await ajustarFotosAchatadas({ data: { itens: marcados.map((x) => ({ id: x.id, foto: x.nova! })) } });
+      const r = await ajustarFotosAchatadas({ data: { itens: lista } });
       toast.success(`${r.ajustadas} ${r.ajustadas === 1 ? "foto ajustada" : "fotos ajustadas"}. No app, aparece em poucos minutos.`);
-      aoMudar(); aoFechar();
-    } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setSalvando(false); }
+      return true;
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); return false; } finally { setSalvando(false); }
   };
+  const marcados = itens.filter((x) => x.marcar && x.nova);
+  const salvar = async () => { if (await gravar(marcados.map((x) => ({ id: x.id, foto: x.nova! })))) { aoMudar(); aoFechar(); } };
+  const refazer = async (id: string, foto: string) => { if (await gravar([{ id, foto }])) { setEditando(null); aoMudar(); } };
   const desfazer = async (id: string) => {
     try { await desfazerAjusteFoto({ data: { id } }); toast.success("Foto anterior de volta."); aoMudar(); } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); }
   };
@@ -78,35 +82,48 @@ function Janela({ d, aoFechar, aoMudar }: { d: Dados; aoFechar: () => void; aoMu
             <span className="sec-icone-3d grid size-12 shrink-0 place-items-center"><Wand2 size={22} /></span>
             <div className="min-w-0 flex-1">
               <h2 className="text-[20px] font-bold text-p-texto">Ajustar fotos achatadas</h2>
-              <p className="mt-1 text-[13.5px] text-p-suave">À esquerda, a foto como está; à direita, ajustada. Se alguma ficar esticada demais, toque em “A foto era deitada”. Só as marcadas são gravadas.</p>
+              <p className="mt-1 text-[13.5px] text-p-suave">Cada foto foi espremida num quadrado, e quanto ela foi espremida muda de pessoa para pessoa. Use “Ajustar à mão” e mexa até o rosto ficar natural. A foto original fica guardada.</p>
             </div>
             <button onClick={aoFechar} className="sec-fechar grid size-9 shrink-0 place-items-center text-p-suave" aria-label="Fechar"><X size={18} /></button>
           </header>
           <div className="grid content-start gap-3 overflow-y-auto p-5">
             {itens.map((it) => (
-              <div key={it.id} className={cn("sec-cartao grid items-center gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_auto]", !it.marcar && "opacity-60")}>
-                <div className="flex min-w-0 items-center gap-4">
-                  <img src={it.foto} alt="" className="size-20 shrink-0 rounded-full object-cover ring-1 ring-black/10" />
-                  <span className="text-[20px] text-p-suave">→</span>
-                  {it.nova ? <img src={it.nova} alt="" className="size-20 shrink-0 rounded-full object-cover ring-2 ring-p-acento" /> : <span className="grid size-20 place-items-center"><Loader2 className="animate-spin text-p-suave" /></span>}
-                  <div className="min-w-0">
-                    <p className="truncate text-[15px] font-bold text-p-texto">{it.nome}</p>
-                    <p className="truncate text-[12.5px] text-p-suave">{it.onde}</p>
+              <div key={it.id} className={cn("sec-cartao grid gap-4 p-4", !it.marcar && "opacity-60")}>
+                <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <img src={it.foto} alt="" className="size-20 shrink-0 rounded-full object-cover ring-1 ring-black/10" />
+                    <span className="text-[20px] text-p-suave">→</span>
+                    {it.nova ? <img src={it.nova} alt="" className="size-20 shrink-0 rounded-full object-cover ring-2 ring-p-acento" /> : <span className="grid size-20 place-items-center"><Loader2 className="animate-spin text-p-suave" /></span>}
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-bold text-p-texto">{it.nome}</p>
+                      <p className="truncate text-[12.5px] text-p-suave">{it.onde}</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => setEditando(editando === it.id ? null : it.id)} className="ef-btn ef-btn-sec !h-9 !rounded-full !px-3.5 !text-[11.5px]"><SlidersHorizontal size={14} /> Ajustar à mão</button>
+                    <button type="button" aria-pressed={it.marcar} onClick={() => setItens((l) => l.map((x) => (x.id === it.id ? { ...x, marcar: !x.marcar } : x)))} className={cn("ef-btn !h-9 !rounded-full !px-3.5 !text-[11.5px]", it.marcar ? "ef-btn-pri" : "ef-btn-sec")}>{it.marcar ? <><Check size={14} /> Ajustar</> : "Deixar como está"}</button>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" onClick={() => setItens((l) => l.map((x) => (x.id === it.id ? { ...x, direcao: x.direcao === "altura" ? "largura" : "altura", nova: undefined } : x)))} className="ef-btn ef-btn-sec !h-9 !rounded-full !px-3.5 !text-[11.5px]">{it.direcao === "altura" ? "A foto era deitada" : "A foto era em pé"}</button>
-                  <button type="button" aria-pressed={it.marcar} onClick={() => setItens((l) => l.map((x) => (x.id === it.id ? { ...x, marcar: !x.marcar } : x)))} className={cn("ef-btn !h-9 !rounded-full !px-3.5 !text-[11.5px]", it.marcar ? "ef-btn-pri" : "ef-btn-sec")}>{it.marcar ? <><Check size={14} /> Ajustar</> : "Deixar como está"}</button>
-                </div>
+                {editando === it.id && (
+                  <AjusteProporcao foto={it.foto} rotuloUsar="Usar esta" aoCancelar={() => setEditando(null)}
+                    aoUsar={(nova) => { setItens((l) => l.map((x) => (x.id === it.id ? { ...x, nova, marcar: true } : x))); setEditando(null); }} />
+                )}
               </div>
             ))}
             {d.ajustadas.length > 0 && (
               <div className="grid gap-2 pt-2">
                 <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-p-suave">Já ajustadas</p>
                 {d.ajustadas.map((a) => (
-                  <div key={a.id} className="flex items-center justify-between gap-3 rounded-2xl bg-p-realce px-4 py-2.5">
-                    <span className="truncate text-[14px] font-semibold text-p-texto">{a.nome}</span>
-                    <button type="button" onClick={() => desfazer(a.id)} className="ef-btn ef-btn-sec !h-8 !rounded-full !px-3 !text-[11px]"><RotateCcw size={13} /> Desfazer</button>
+                  <div key={a.id} className="grid gap-3 rounded-2xl bg-p-realce px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      {a.atual && <img src={a.atual} alt="" className="size-12 shrink-0 rounded-full object-cover ring-1 ring-black/10" />}
+                      <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-p-texto">{a.nome}</span>
+                      <button type="button" onClick={() => setEditando(editando === a.id ? null : a.id)} className="ef-btn ef-btn-sec !h-8 !rounded-full !px-3 !text-[11px]"><SlidersHorizontal size={13} /> Refazer</button>
+                      <button type="button" onClick={() => desfazer(a.id)} className="ef-btn ef-btn-sec !h-8 !rounded-full !px-3 !text-[11px]"><RotateCcw size={13} /> Desfazer</button>
+                    </div>
+                    {editando === a.id && (
+                      <AjusteProporcao foto={a.original} salvando={salvando} rotuloUsar="Salvar esta foto" aoCancelar={() => setEditando(null)} aoUsar={(nova) => refazer(a.id, nova)} />
+                    )}
                   </div>
                 ))}
               </div>

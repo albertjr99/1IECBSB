@@ -248,7 +248,7 @@ export const fotosAchatadas = createServerFn({ method: "GET" }).handler(async ()
   const nomes = new Map(todos.map((m) => [m.id, m.nome]));
   return {
     candidatos: candidatos.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
-    ajustadas: Object.entries(backup).map(([id, b]) => ({ id, nome: nomes.get(id) ?? "Membro removido", em: b.em })),
+    ajustadas: Object.entries(backup).map(([id, b]) => ({ id, nome: nomes.get(id) ?? "Membro removido", em: b.em, original: b.foto, atual: todos.find((m) => m.id === id)?.foto ?? "" })),
   };
 });
 

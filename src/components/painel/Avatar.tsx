@@ -27,18 +27,31 @@ export async function fotoQuadrada(arquivo: File, lado = 320): Promise<string> {
   return cv.toDataURL("image/jpeg", 0.85);
 }
 
+/** Abre uma imagem (data: ou URL) para desenhar num canvas. */
+export function carregarImagem(url: string): Promise<HTMLImageElement> {
+  return new Promise((ok, erro) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => erro(new Error("Não deu para abrir a foto.")); i.src = url; });
+}
+
 /**
- * Desfaz o achatado das fotos de perfil enviadas pelo app antes da correção de
- * 14/12/2026: a foto retangular (em geral 3:4) foi espremida num quadrado.
- * "altura": a foto original era em pé; "largura": era deitada.
+ * Redesenha uma foto quadrada mudando a proporção. fator > 1 estica na altura
+ * (a foto original era em pé e foi espremida no quadrado); fator < 1 estica na
+ * largura (era deitada). posY escolhe que faixa da altura fica (0 = topo).
  */
-export async function desachatar(url: string, direcao: "altura" | "largura", lado = 480): Promise<string> {
-  const img = await new Promise<HTMLImageElement>((ok, erro) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => erro(new Error("Não deu para abrir a foto.")); i.src = url; });
+export function desenharProporcao(img: HTMLImageElement, fator: number, posY = 0.5, lado = 320): string {
   const w = img.naturalWidth, h = img.naturalHeight;
   const cv = document.createElement("canvas");
   cv.width = lado; cv.height = lado;
   const ctx = cv.getContext("2d")!;
-  if (direcao === "altura") ctx.drawImage(img, 0, h * 0.125, w, h * 0.75, 0, 0, lado, lado);
-  else ctx.drawImage(img, w * 0.125, 0, w * 0.75, h, 0, 0, lado, lado);
-  return cv.toDataURL("image/jpeg", 0.88);
+  ctx.imageSmoothingQuality = "high";
+  if (fator >= 1) { const sh = h / fator; ctx.drawImage(img, 0, (h - sh) * posY, w, sh, 0, 0, lado, lado); }
+  else { const sw = w * fator; ctx.drawImage(img, (w - sw) / 2, 0, sw, h, 0, 0, lado, lado); }
+  return cv.toDataURL("image/jpeg", 0.9);
+}
+
+/**
+ * Desfaz o achatado das fotos de perfil enviadas pelo app antes da correção de
+ * 14/12/2026 com a proporção mais comum (3:4). Para acertar à mão, use AjusteProporcao.
+ */
+export async function desachatar(url: string, direcao: "altura" | "largura", lado = 480): Promise<string> {
+  return desenharProporcao(await carregarImagem(url), direcao === "altura" ? 4 / 3 : 3 / 4, 0.5, lado);
 }
