@@ -164,17 +164,27 @@ export function BibliotecaMidias({ aoFechar, aoEscolher, aoEscolherVarias }: { a
   );
 }
 
-/** Tela "Fotos e mídias" do menu do painel. */
-export function ModuloMidias() {
+/** Tela "Fotos" do menu do painel: os álbuns da galeria e a biblioteca com todas as fotos. */
+export function ModuloMidias({ albuns }: { albuns?: React.ReactNode }) {
+  const [aba, setAba] = useState<"albuns" | "todas">(albuns ? "albuns" : "todas");
   return (
-    <div className="ef sec sec-mesa mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)] gap-6 p-4 sm:p-8">
-      <header className="sec-capa relative isolate overflow-hidden px-6 py-7 text-white sm:px-8" style={{ background: "linear-gradient(135deg,#00436f,#002a47)" }}>
+    <div className="ef sec sec-mesa sec-editor @container mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)] gap-6 p-4 sm:p-8">
+      <header className="sec-capa relative isolate overflow-hidden px-6 pt-7 text-white sm:px-8">
         <img src="/marca/grafismo-monte-transparente-branco.svg" alt="" className="pointer-events-none absolute -right-24 -top-24 -z-10 w-[560px] opacity-[0.08]" />
         <p className="sec-sobre">Site</p>
-        <h1 className="mt-2 text-[32px] font-bold leading-none tracking-[-0.025em]">Fotos e mídias</h1>
-        <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-white/75">Todas as fotos do site num lugar só. Envie aqui e depois escolha em qualquer parte do site com “Das fotos enviadas”.</p>
+        <h1 className="mt-2 text-[32px] font-bold leading-none tracking-[-0.025em]">Fotos</h1>
+        <p className="mt-3 max-w-[70ch] text-[15px] leading-relaxed text-white/75">
+          {aba === "albuns" ? "Os álbuns que aparecem na página Galeria do site e as fotos que passam no topo da página inicial." : "Todas as fotos que o site usa e as que foram enviadas. Envie aqui e reaproveite em qualquer parte com “Das fotos enviadas”."}
+        </p>
+        {albuns ? (
+          <nav className="sec-abas mt-5 mb-4 inline-flex gap-1" role="tablist">
+            {([["albuns", "Álbuns da galeria"], ["todas", "Todas as fotos"]] as const).map(([k, r]) => (
+              <button key={k} role="tab" aria-selected={aba === k} onClick={() => setAba(k)} className={cn("sec-aba2 relative h-10 px-5 text-[14px] font-semibold", aba !== k && "text-white/75 hover:bg-white/10 hover:text-white")}>{r}</button>
+            ))}
+          </nav>
+        ) : <div className="h-6" />}
       </header>
-      <GradeMidias />
+      {aba === "albuns" && albuns ? <div className="grid gap-5">{albuns}</div> : <GradeMidias />}
     </div>
   );
 }

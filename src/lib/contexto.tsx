@@ -41,5 +41,6 @@ export function useConteudo(): Conteudo {
 }
 
 export function emPrevia() {
-  return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("previa") === "1";
+  // a prévia do painel é um iframe com name="iecb-previa": continua prévia mesmo depois de navegar dentro dela
+  return typeof window !== "undefined" && (new URLSearchParams(window.location.search).get("previa") === "1" || window.name === "iecb-previa");
 }
