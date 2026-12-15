@@ -189,3 +189,112 @@ export const resumoAparelhosPainel = createServerFn({ method: "GET" }).handler(a
   const l = (await lerMembros()).filter((m) => m.situacao === "ativo");
   return { ativos: l.length, comApp: l.filter((m) => m.aparelhos?.length).length };
 });
+
+// ─── Fotos de perfil achatadas (iPhone/navegador, antes de 14/12/2026 22h42) ─
+// O app pela tela inicial do iPhone não recortava a foto: a imagem retangular
+// era espremida num quadrado de 320×320. Aqui o painel lista quem parece ter
+// sido afetado; a correção é feita no navegador de quem revisa (canvas) e só
+// é gravada depois de conferida. A foto antiga fica guardada para desfazer.
+
+const CORRECAO_FOTO = "2026-12-15T01:42:19.000Z";
+const BACKUP_FOTOS = "backup-fotos-achatadas";
+
+/** Largura e altura de um JPEG (lendo o cabeçalho). */
+function tamanhoJpeg(dataUrl: string): { w: number; h: number } | null {
+  const b = Buffer.from(dataUrl.slice(dataUrl.indexOf(",") + 1), "base64");
+  let i = 2;
+  while (i + 9 < b.length) {
+    if (b[i] !== 0xff) return null;
+    const marca = b[i + 1]!;
+    const tam = b.readUInt16BE(i + 2);
+    if (marca >= 0xc0 && marca <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marca)) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+    i += 2 + tam;
+  }
+  return null;
+}
+
+async function acessoFotos() {
+  const { exigirAcesso } = await import("../server/auth");
+  try { return await exigirAcesso("membros"); } catch { return exigirAcesso("secretaria"); }
+}
+
+export const fotosAchatadas = createServerFn({ method: "GET" }).handler(async () => {
+  await acessoFotos();
+  const { lerMembros } = await import("../server/membros");
+  const { ler, listarAuditoria } = await import("../server/armazem");
+  const { lerPresencaApp } = await import("../server/atividades-app");
+  const { lerFichas } = await import("../server/secretaria");
+  const backup = (await ler<Record<string, { foto: string; em: string }>>(BACKUP_FOTOS)) ?? {};
+  const presenca = await lerPresencaApp();
+  const fichas = new Map((await lerFichas()).map((f) => [f.membroId, f]));
+  const app = (await listarAuditoria({ desde: "2026-11-01T00:00:00Z", limite: 5000 })).filter((a) => a.acao.startsWith("[app] "));
+  const candidatos: { id: string; nome: string; foto: string; onde: string }[] = [];
+  const todos = await lerMembros();
+  for (const m of todos) {
+    if (!m.foto?.startsWith("data:image/jpeg") || backup[m.id]) continue;
+    const t = tamanhoJpeg(m.foto);
+    if (!t || t.w !== 320 || t.h !== 320) continue; // foto do app (o painel grava 480×480)
+    const meus = app.filter((a) => a.autor === m.nome);
+    const plataformas = new Set<string>([presenca[m.id]?.plataforma ?? "", ...(m.aparelhos ?? []).map((a) => a.plataforma), ...meus.filter((a) => /Entrou no app/.test(a.acao)).map((a) => a.detalhe)].filter(Boolean));
+    const apple = [...plataformas].some((p) => /iphone|ios|navegador|web/i.test(p));
+    if (!apple) continue; // no Android o recorte quadrado sempre funcionou
+    // mudou o perfil depois da correção: a foto já deve estar certa
+    if (meus.some((a) => /Atualizou o perfil/.test(a.acao) && a.criadoEm > CORRECAO_FOTO)) continue;
+    // foto que veio da ficha por link (já recortada) e nunca trocada pelo app
+    const f = fichas.get(m.id);
+    if (f?.recebidaPeloLink && !meus.some((a) => /Atualizou o perfil/.test(a.acao) && a.criadoEm > f.recebidaPeloLink!)) continue;
+    candidatos.push({ id: m.id, nome: m.nome, foto: m.foto, onde: [...plataformas].filter((p) => /iphone|ios|navegador|web/i.test(p)).join(", ") });
+  }
+  const nomes = new Map(todos.map((m) => [m.id, m.nome]));
+  return {
+    candidatos: candidatos.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+    ajustadas: Object.entries(backup).map(([id, b]) => ({ id, nome: nomes.get(id) ?? "Membro removido", em: b.em })),
+  };
+});
+
+export const ajustarFotosAchatadas = createServerFn({ method: "POST" })
+  .validator((d: { itens: { id: string; foto: string }[] }) => {
+    if (!Array.isArray(d?.itens) || !d.itens.length) throw new Error("Nada para ajustar.");
+    for (const x of d.itens) if (!/^data:image\/jpeg;base64,/.test(x.foto) || x.foto.length > 400_000) throw new Error("Foto inválida.");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const s = await acessoFotos();
+    const { lerMembros, gravarMembros } = await import("../server/membros");
+    const { ler, gravar, registrar } = await import("../server/armazem");
+    const backup = (await ler<Record<string, { foto: string; em: string }>>(BACKUP_FOTOS)) ?? {};
+    const l = await lerMembros();
+    const agora = new Date().toISOString();
+    const nomes: string[] = [];
+    for (const x of data.itens) {
+      const m = l.find((y) => y.id === x.id);
+      if (!m?.foto) continue;
+      backup[m.id] ??= { foto: m.foto, em: agora };
+      m.foto = x.foto;
+      nomes.push(m.nome);
+    }
+    await gravar(BACKUP_FOTOS, backup);
+    await gravarMembros(l);
+    await registrar(s.nome, "Ajustou fotos de perfil achatadas", nomes.join(", ").slice(0, 300));
+    return { ajustadas: nomes.length };
+  });
+
+export const desfazerAjusteFoto = createServerFn({ method: "POST" })
+  .validator((d: { id: string }) => d)
+  .handler(async ({ data }) => {
+    const s = await acessoFotos();
+    const { lerMembros, gravarMembros } = await import("../server/membros");
+    const { ler, gravar, registrar } = await import("../server/armazem");
+    const backup = (await ler<Record<string, { foto: string; em: string }>>(BACKUP_FOTOS)) ?? {};
+    const b = backup[data.id];
+    if (!b) throw new Error("Não há foto anterior guardada.");
+    const l = await lerMembros();
+    const m = l.find((y) => y.id === data.id);
+    if (!m) throw new Error("Membro não encontrado.");
+    m.foto = b.foto;
+    delete backup[data.id];
+    await gravarMembros(l);
+    await gravar(BACKUP_FOTOS, backup);
+    await registrar(s.nome, "Desfez o ajuste da foto", m.nome);
+    return { ok: true };
+  });

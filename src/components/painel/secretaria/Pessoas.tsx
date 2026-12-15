@@ -16,6 +16,7 @@ import { Avatar, desachatar, fotoQuadrada } from "../Avatar";
 import { Camada } from "../Camada";
 import { BotaoPdf, dataCurta, fotoUrl, Vazio, type Dados, type Pessoa } from "./comum";
 import { AvisoIngresso } from "./Ingresso";
+import { FotosAchatadas } from "../FotosAchatadas";
 
 type Ordem = "nome" | "idade" | "ficha" | "admissao";
 
@@ -76,6 +77,7 @@ export function Pessoas({ dados, aoAbrir, aoNova, aoLink, abrirIngresso }: { dad
         </div>
       </div>
 
+      <FotosAchatadas />
       {(semIngresso.length > 0 || novas.length > 0) && (
         <div className="grid gap-2.5 md:grid-cols-2">
           {semIngresso.length > 0 && (

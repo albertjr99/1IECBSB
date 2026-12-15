@@ -2,6 +2,7 @@
  * Painel ⇄ aplicativo dos membros: Membros, Hinário, Contribuições e
  * Reuniões online. Tudo o que é decidido aqui aparece no app na hora.
  */
+import { FotosAchatadas } from "./FotosAchatadas";
 import { useEffect, useMemo, useState } from "react";
 import { Bell, BookOpen, Check, Copy, Download, KeyRound, Loader2, Music, Pencil, Plus, Search, Send, Smartphone, Trash2, UserCheck, UserX, Users, Video, X } from "lucide-react";
 import { toast } from "sonner";
@@ -64,6 +65,7 @@ export function ModuloMembros() {
         acao={<button onClick={() => setForm({ nome: "", celular: "", email: "", nascimento: "" })} className="ef-btn ef-btn-pri !h-12"><Plus size={17} /> Cadastrar membro</button>}
       />
 
+      <FotosAchatadas />
       <EnviarAviso />
       <BibliaDoApp />
 
