@@ -12,7 +12,7 @@ import {
 } from "@/lib/secretaria";
 import { formatarCelular } from "@/lib/membros";
 import { cn } from "@/lib/utils";
-import { Avatar, fotoQuadrada } from "../Avatar";
+import { Avatar, desachatar, fotoQuadrada } from "../Avatar";
 import { Camada } from "../Camada";
 import { BotaoPdf, dataCurta, fotoUrl, Vazio, type Dados, type Pessoa } from "./comum";
 import { AvisoIngresso } from "./Ingresso";
@@ -361,6 +361,7 @@ export function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () 
                   <button type="button" onClick={() => entradaFoto.current?.click()} className="text-p-acento underline underline-offset-2">Escolher foto</button>
                   {(foto || (foto === undefined && p?.foto)) && <button type="button" onClick={() => setFoto(null)} className="text-p-suave">Tirar a foto</button>}
                 </div>
+                {(foto || (foto === undefined && p && fotoUrl(p))) && <AjustarAchatada url={(foto || fotoUrl(p!))!} aoUsar={setFoto} />}
               </div>
               <input ref={entradaFoto} type="file" accept="image/*" className="hidden" onChange={async (e) => { const a = e.target.files?.[0]; if (a) setFoto(await fotoQuadrada(a, 480)); }} />
             </div>
@@ -462,3 +463,28 @@ export function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () 
     </Camada>
   );
 }
+
+/** Foto achatada (enviada pelo app antes da correção)? Mostra as duas correções possíveis para escolher. */
+function AjustarAchatada({ url, aoUsar }: { url: string; aoUsar: (v: string) => void }) {
+  const [opcoes, setOpcoes] = useState<{ altura: string; largura: string } | null>(null);
+  const [abrindo, setAbrindo] = useState(false);
+  if (!opcoes) return (
+    <button type="button" disabled={abrindo} onClick={async () => { setAbrindo(true); try { setOpcoes({ altura: await desachatar(url, "altura"), largura: await desachatar(url, "largura") }); } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setAbrindo(false); } }} className="w-fit text-left text-[12.5px] font-semibold text-p-suave underline underline-offset-2 hover:text-p-acento">
+      {abrindo ? "Preparando…" : "Foto achatada ou esticada? Ajustar"}
+    </button>
+  );
+  return (
+    <div className="mt-1 grid gap-2 rounded-2xl bg-p-realce p-3">
+      <p className="text-[12.5px] font-semibold text-p-texto-2">Qual ficou certa? Toque nela e depois salve a ficha.</p>
+      <div className="flex flex-wrap gap-3">
+        {([["altura", "A foto era em pé"], ["largura", "A foto era deitada"]] as const).map(([k, r]) => (
+          <button key={k} type="button" onClick={() => { aoUsar(opcoes[k]); setOpcoes(null); toast.success("Foto ajustada. Salve a ficha para valer no app."); }} className="grid justify-items-center gap-1.5 rounded-xl bg-p-superficie p-2 text-[12px] font-semibold text-p-texto-2 shadow-sm hover:ring-2 hover:ring-p-acento">
+            <img src={opcoes[k]} alt="" className="size-20 rounded-full object-cover" />{r}
+          </button>
+        ))}
+        <button type="button" onClick={() => setOpcoes(null)} className="self-center text-[12px] text-p-suave underline">Deixar como está</button>
+      </div>
+    </div>
+  );
+}
+

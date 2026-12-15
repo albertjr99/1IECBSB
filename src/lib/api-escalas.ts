@@ -254,6 +254,25 @@ export const escAusenciaRemover = createServerFn({ method: "POST" })
 // ─── Liderança ──────────────────────────────────────────────────────────────
 
 /** Tudo que a liderança precisa para cuidar do ministério. */
+/** Equipe do ministério só para ver (foto, nome e funções). Qualquer integrante; editar continua só com o líder. */
+export const escEquipeVer = createServerFn({ method: "GET" })
+  .validator((d: { id: string }) => d)
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { lerMinisterios } = await import("../server/escalas");
+    const eu = await exigirMembro();
+    const m = (await lerMinisterios()).find((x) => x.id === data?.id);
+    if (!m) throw new Error("Ministério não encontrado.");
+    if (!m.membros.some((x) => x.membroId === eu.id)) throw new Error("Só quem faz parte do ministério vê a equipe.");
+    const nomes = await nomesDosMembros();
+    const fn = new Map(m.funcoes.map((f) => [f.id, f.nome]));
+    const pessoas = m.membros
+      .filter((x) => nomes[x.membroId])
+      .map((x) => ({ membroId: x.membroId, nome: nomes[x.membroId]!, foto: fotosAtuais[x.membroId], lider: Boolean(x.lider), eu: x.membroId === eu.id, funcoes: x.funcoes.map((f) => fn.get(f)).filter(Boolean) as string[] }))
+      .sort((a, b) => Number(b.lider) - Number(a.lider) || a.nome.localeCompare(b.nome, "pt-BR"));
+    return { ministerio: { id: m.id, nome: m.nome, icone: m.icone }, funcoes: m.funcoes.map((f) => f.nome), pessoas, souLider: pessoas.some((x) => x.eu && x.lider) };
+  });
+
 export const escMinisterio = createServerFn({ method: "GET" })
   .validator((d: { id: string }) => d)
   .handler(async ({ data }) => {

@@ -48,6 +48,8 @@ export const responderEscala = (id: string, vagaId: string, resposta: Resposta, 
 export const marcarAusencia = (de: string, ate: string, motivo?: string) => chamar<{ ok: true }>("ausencia", { de, ate, motivo });
 export const removerAusencia = (id: string) => chamar<{ ok: true }>("ausenciaRemover", { id });
 export const carregarMinisterio = (id: string) => chamar<DadosMinisterio>("ministerio", { id });
+export type EquipeVer = { ministerio: { id: string; nome: string; icone: string }; funcoes: string[]; pessoas: { membroId: string; nome: string; foto?: string; lider: boolean; eu: boolean; funcoes: string[] }[]; souLider: boolean };
+export const carregarEquipeVer = (id: string) => chamar<EquipeVer>("equipeVer", { id });
 export const salvarEscala = (d: unknown) => chamar<{ id: string; situacao: "rascunho" | "publicada" }>("escalaSalvar", d);
 export const excluirEscala = (id: string) => chamar<{ ok: true }>("escalaExcluir", { id });
 export const salvarSerie = (d: unknown) => chamar<{ id: string }>("serieSalvar", d);

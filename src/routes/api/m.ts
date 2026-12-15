@@ -51,6 +51,7 @@ const ACOES: Record<string, Acao> = {
   async serieSalvar(d) { const { escSerieSalvar } = await import("@/lib/api-escalas"); return escSerieSalvar({ data: d }); },
   async serieExcluir(d) { const { escSerieExcluir } = await import("@/lib/api-escalas"); return escSerieExcluir({ data: d }); },
   async equipe(d) { const { escEquipe } = await import("@/lib/api-escalas"); return escEquipe({ data: d }); },
+  async equipeVer(d) { const { escEquipeVer } = await import("@/lib/api-escalas"); return escEquipeVer({ data: d }); },
   async escalaPrefs(d) { const { escPrefs } = await import("@/lib/api-escalas"); return escPrefs({ data: d }); },
   async escalaDias(d) { const { escDias } = await import("@/lib/api-escalas"); return escDias({ data: d }); },
   async trocaCandidatos(d) { const { escTrocaCandidatos } = await import("@/lib/api-escalas"); return escTrocaCandidatos({ data: d }); },

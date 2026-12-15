@@ -104,7 +104,7 @@ export function MinhasEscalas({ d, recarregar }: { d: InicioEscalas; recarregar:
             <ItemLista
               key={m.id}
               primeiro={i === 0}
-              onPress={m.lider ? () => router.push(`/ministerio/${m.id}`) : undefined}
+              onPress={() => router.push(m.lider ? `/ministerio/${m.id}` : `/equipe/${m.id}`)}
               esquerda={<IconeCirculo><IconeMinisterio chave={m.icone} size={20} color={c.azul} /></IconeCirculo>}
               titulo={m.nome}
               sub={[m.lider ? "Você lidera" : null, m.funcoes.join(", ") || null].filter(Boolean).join(" · ") || `${m.pessoas} pessoas`}

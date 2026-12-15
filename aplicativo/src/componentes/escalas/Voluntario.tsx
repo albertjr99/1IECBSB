@@ -327,9 +327,9 @@ function Ministerios({ d }: { d: InicioEscalas }) {
         {d.ministerios.map((m, i) => {
           const { g, bg } = gc(m.nome);
           const n = m.recusas + m.rascunhos;
-          return linha(m.id, m.lider ? () => router.push(`/ministerio/${m.id}`) : undefined,
+          return linha(m.id, () => router.push(m.lider ? `/ministerio/${m.id}` : `/equipe/${m.id}`),
             <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><IconeMinisterio chave={m.icone} size={19} color={g} /></View>,
-            m.nome, [m.lider ? "Você lidera · grade do mês" : null, m.funcoes.join(", ") || null].filter(Boolean).join(" · ") || `${m.pessoas} pessoas`,
+            m.nome, [m.lider ? "Você lidera · grade do mês" : null, m.funcoes.join(", ") || null, m.lider ? null : "ver a equipe"].filter(Boolean).join(" · ") || `${m.pessoas} pessoas`,
             m.lider && n ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: m.recusas ? M.nao : M.ceu, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 11, color: m.recusas ? "#fff" : M.azul }}>{n}</Text></View> : undefined, i);
         })}
       </View>

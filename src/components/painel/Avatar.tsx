@@ -26,3 +26,19 @@ export async function fotoQuadrada(arquivo: File, lado = 320): Promise<string> {
   cv.getContext("2d")!.drawImage(bmp, (bmp.width - menor) / 2, (bmp.height - menor) / 2, menor, menor, 0, 0, lado, lado);
   return cv.toDataURL("image/jpeg", 0.85);
 }
+
+/**
+ * Desfaz o achatado das fotos de perfil enviadas pelo app antes da correção de
+ * 14/12/2026: a foto retangular (em geral 3:4) foi espremida num quadrado.
+ * "altura": a foto original era em pé; "largura": era deitada.
+ */
+export async function desachatar(url: string, direcao: "altura" | "largura", lado = 480): Promise<string> {
+  const img = await new Promise<HTMLImageElement>((ok, erro) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = () => erro(new Error("Não deu para abrir a foto.")); i.src = url; });
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const cv = document.createElement("canvas");
+  cv.width = lado; cv.height = lado;
+  const ctx = cv.getContext("2d")!;
+  if (direcao === "altura") ctx.drawImage(img, 0, h * 0.125, w, h * 0.75, 0, 0, lado, lado);
+  else ctx.drawImage(img, w * 0.125, 0, w * 0.75, h, 0, 0, lado, lado);
+  return cv.toDataURL("image/jpeg", 0.88);
+}
