@@ -102,7 +102,7 @@ export type FotoGaleria = { id: string; src: string; mini: string; largura: numb
 export type AlbumGaleria = { id: string; titulo: string; data: string; descricao: string; publicado: boolean; capa: string; fotos: FotoGaleria[] };
 /** Fotos de fundo do topo de cada página (vazio = só o azul da marca). */
 export type CapasPaginas = { sobre: string; lideranca: string; ministerios: string; programacao: string; mensagens: string; contribua: string; contato: string; galeria: string };
-export type Galeria = { titulo: string; texto: string; capas: CapasPaginas; albuns: AlbumGaleria[] };
+export type Galeria = { titulo: string; texto: string; capas: CapasPaginas; albuns: AlbumGaleria[]; /** título da faixa de fotos na página inicial */ tituloInicio?: string };
 
 export type Conteudo = {
   geral: {
@@ -186,6 +186,9 @@ export type Conteudo = {
   mensagens: {
     titulo: string;
     subtitulo: string;
+    /** faixa "Últimas mensagens" da página inicial */
+    tituloInicio?: string;
+    textoInicio?: string;
     canal: string;
     esconderCurtos: boolean;
     filtros: FiltroVideo[];

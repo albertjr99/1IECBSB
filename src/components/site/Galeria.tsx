@@ -131,7 +131,7 @@ export function Momentos({ galeria }: { galeria: Galeria }) {
       <div className="container-site flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="rotulo-secao !text-[#D9E6EF]">Momentos</p>
-          <h2 className="mt-3 max-w-2xl text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] sm:text-[2.6rem]">A vida da nossa igreja, em fotos</h2>
+          <h2 className="mt-3 max-w-2xl text-[2rem] font-bold leading-[1.08] tracking-[-0.025em] sm:text-[2.6rem]">{galeria.tituloInicio || "A vida da nossa igreja, em fotos"}</h2>
         </div>
         <LinkSite para="/galeria" className="btn-claro"><Images size={17} /> Ver a galeria</LinkSite>
       </div>

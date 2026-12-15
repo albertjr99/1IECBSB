@@ -25,7 +25,8 @@ export function Secao({ titulo, descricao, children, acao }: { titulo: string; d
 }
 
 export function Grade({ children, cols = 2 }: { children: ReactNode; cols?: 2 | 3 }) {
-  return <div className={cn("grid gap-5", cols === 2 ? "@xl:grid-cols-2 sm:grid-cols-2" : "sm:grid-cols-3")}>{children}</div>;
+  // 3 colunas só quando o formulário tem espaço (no painel estreito ao lado da prévia ficam 2)
+  return <div className={cn("grid gap-5", cols === 2 ? "sm:grid-cols-2" : "sm:grid-cols-2 @2xl:grid-cols-3")}>{children}</div>;
 }
 
 const estiloCampo = "ef-campo !h-11 !text-[15px]";

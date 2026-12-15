@@ -384,6 +384,10 @@ export function EditorMensagens({ c, mudar }: P) {
         <Campo rotulo="Canal do YouTube" valor={m.canal} onChange={(v) => mudar((d) => { d.mensagens.canal = v.replace(/^.*@/, ""); })} dica="O identificador depois do @ (ex.: iecbsb). Os vídeos e as transmissões ao vivo vêm dele." />
         <Interruptor rotulo="Esconder vídeos curtos (Shorts)" valor={m.esconderCurtos} onChange={(v) => mudar((d) => { d.mensagens.esconderCurtos = v; })} dica="Esconde vídeos com até 3 minutos." />
       </Secao>
+      <Secao titulo="Na página inicial" descricao="A faixa com os últimos vídeos, na página inicial.">
+        <Campo rotulo="Título" valor={m.tituloInicio ?? ""} placeholder="Últimas mensagens" onChange={(v) => mudar((d) => { d.mensagens.tituloInicio = v; })} />
+        <Campo rotulo="Texto" valor={m.textoInicio ?? "Cultos e estudos bíblicos da igreja."} onChange={(v) => mudar((d) => { d.mensagens.textoInicio = v; })} />
+      </Secao>
     </>
   );
 }

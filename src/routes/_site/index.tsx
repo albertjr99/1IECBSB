@@ -290,7 +290,7 @@ function UltimasMensagens() {
   return (
     <section className="grafismo-monte-escuro overflow-hidden bg-marca-funda text-white">
       <div className="container-site py-20 sm:py-24">
-        <CabecalhoSecao rotulo="Assista" titulo="Últimas mensagens" texto="Cultos e estudos bíblicos da igreja." link="/mensagens" rotuloLink="Todas as mensagens" claro />
+        <CabecalhoSecao rotulo="Assista" titulo={m.tituloInicio || "Últimas mensagens"} texto={m.textoInicio ?? "Cultos e estudos bíblicos da igreja."} link="/mensagens" rotuloLink="Todas as mensagens" claro />
         {!videos ? (
           <div className="mt-10 grid gap-8 md:grid-cols-3 [&_h3]:!text-white [&_p]:!text-white/60"><EsqueletoVideos /></div>
         ) : (

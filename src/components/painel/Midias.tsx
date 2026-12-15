@@ -28,7 +28,14 @@ function useMidias() {
 }
 
 /** Grade de fotos com envio, busca e filtros. `aoEscolher` transforma em seletor. */
-export function GradeMidias({ aoEscolher, compacta }: { aoEscolher?: (url: string) => void; compacta?: boolean }) {
+export function GradeMidias({ aoEscolher, aoEscolherVarias, compacta }: { aoEscolher?: (url: string) => void; aoEscolherVarias?: (urls: string[]) => void; compacta?: boolean }) {
+  const [marcadas, setMarcadas] = useState<string[]>([]);
+  const escolhendo = !!(aoEscolher || aoEscolherVarias);
+  const tocar = (url: string) => {
+    if (aoEscolherVarias) setMarcadas((m) => (m.includes(url) ? m.filter((x) => x !== url) : [...m, url]));
+    else if (aoEscolher) aoEscolher(url);
+    else window.open(url, "_blank");
+  };
   const { lista, erro, carregar } = useMidias();
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState<"todas" | "uso" | "livres">("todas");
@@ -50,6 +57,7 @@ export function GradeMidias({ aoEscolher, compacta }: { aoEscolher?: (url: strin
     await carregar();
     toast.success(fotos.length === 1 ? "Foto enviada." : `${fotos.length} fotos enviadas.`);
     if (aoEscolher && fotos.length === 1 && ultima) aoEscolher(ultima);
+    if (aoEscolherVarias && ultima) setMarcadas((m) => [...m, ultima]);
   };
 
   const visiveis = useMemo(() => {
@@ -102,14 +110,15 @@ export function GradeMidias({ aoEscolher, compacta }: { aoEscolher?: (url: strin
         <ul className={cn("grid gap-3", compacta ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5")}>
           {visiveis.map((m) => (
             <li key={m.url} className="sec-cartao sec-cartao-vivo group overflow-hidden">
-              <button type="button" onClick={() => (aoEscolher ? aoEscolher(m.url) : window.open(m.url, "_blank"))} className="relative block aspect-[4/3] w-full overflow-hidden bg-p-sutil" title={aoEscolher ? "Usar esta foto" : "Abrir a foto"}>
+              <button type="button" onClick={() => tocar(m.url)} aria-pressed={aoEscolherVarias ? marcadas.includes(m.url) : undefined} className={cn("relative block aspect-[4/3] w-full overflow-hidden bg-p-sutil", marcadas.includes(m.url) && "ring-4 ring-inset ring-p-acento")} title={escolhendo ? "Usar esta foto" : "Abrir a foto"}>
                 <img src={m.url} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                 {aoEscolher && <span className="absolute inset-0 grid place-items-center bg-[#001d33]/45 opacity-0 transition-opacity group-hover:opacity-100"><span className="ef-btn ef-btn-branco !h-9 !rounded-full !px-4"><Check size={15} /> Usar esta</span></span>}
+                {aoEscolherVarias && <span className={cn("absolute right-2 top-2 grid size-7 place-items-center rounded-full border-2 border-white shadow", marcadas.includes(m.url) ? "bg-p-acento text-white" : "bg-black/25 text-transparent")}><Check size={15} /></span>}
               </button>
               <div className="grid gap-1.5 p-3">
                 <p className="truncate text-[13px] font-semibold text-p-texto" title={m.nome}>{m.nome}</p>
                 <p className="truncate text-[11.5px] text-p-suave">{[m.usos.length ? `No site: ${m.usos.join(", ")}` : "Sem uso no site", kb(m.tamanho), quando(m.enviadaEm)].filter(Boolean).join(" · ")}</p>
-                {!aoEscolher && (
+                {!escolhendo && (
                   <div className="flex gap-1.5 pt-1">
                     <button type="button" onClick={() => copiar(m.url)} className="ef-btn ef-btn-sec !h-8 !flex-1 !rounded-full !px-2 !text-[11px]">{copiada === m.url ? <Check size={13} /> : <Copy size={13} />} {copiada === m.url ? "Copiado" : "Copiar link"}</button>
                     {!m.usos.length && /blob\.vercel-storage\.com\/site\//.test(m.url) && <button type="button" onClick={() => apagar(m)} className="ef-btn ef-btn-sec !h-8 !w-8 !rounded-full !px-0" title="Apagar esta foto" aria-label="Apagar esta foto"><Trash2 size={13} /></button>}
@@ -120,12 +129,18 @@ export function GradeMidias({ aoEscolher, compacta }: { aoEscolher?: (url: strin
           ))}
         </ul>
       )}
+      {aoEscolherVarias && (
+        <div className="sticky bottom-0 -mx-1 flex items-center justify-between gap-3 rounded-full bg-p-superficie/95 px-4 py-2.5 shadow-[0_-8px_30px_-12px_rgba(0,42,71,0.35)] backdrop-blur">
+          <span className="text-[13.5px] font-semibold text-p-texto-2">{marcadas.length ? `${marcadas.length} ${marcadas.length === 1 ? "foto marcada" : "fotos marcadas"}` : "Toque nas fotos para marcar"}</span>
+          <button type="button" disabled={!marcadas.length} onClick={() => aoEscolherVarias(marcadas)} className="ef-btn ef-btn-pri !h-10 !rounded-full !px-5"><Check size={15} /> Adicionar{marcadas.length ? ` (${marcadas.length})` : ""}</button>
+        </div>
+      )}
     </div>
   );
 }
 
 /** Janela para escolher uma foto já enviada (ou enviar uma nova). */
-export function BibliotecaMidias({ aoFechar, aoEscolher }: { aoFechar: () => void; aoEscolher: (url: string) => void }) {
+export function BibliotecaMidias({ aoFechar, aoEscolher, aoEscolherVarias }: { aoFechar: () => void; aoEscolher?: (url: string) => void; aoEscolherVarias?: (urls: string[]) => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") aoFechar(); };
     window.addEventListener("keydown", k);
@@ -137,12 +152,12 @@ export function BibliotecaMidias({ aoFechar, aoEscolher }: { aoFechar: () => voi
         <div className="ef sec sec-janela grid max-h-[90vh] w-full max-w-[1040px] grid-rows-[auto_1fr] overflow-hidden" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Fotos do site">
           <header className="flex items-center gap-4 border-b border-p-borda px-6 py-4">
             <div className="min-w-0 flex-1">
-              <h2 className="text-[19px] font-bold text-p-texto">Escolher uma foto</h2>
-              <p className="text-[13px] text-p-suave">Clique numa foto para usá-la, ou envie uma nova.</p>
+              <h2 className="text-[19px] font-bold text-p-texto">{aoEscolherVarias ? "Escolher fotos" : "Escolher uma foto"}</h2>
+              <p className="text-[13px] text-p-suave">{aoEscolherVarias ? "Marque as fotos e toque em Adicionar. Também dá para enviar novas." : "Clique numa foto para usá-la, ou envie uma nova."}</p>
             </div>
             <button onClick={aoFechar} className="sec-fechar grid size-9 place-items-center text-p-suave" aria-label="Fechar"><X size={18} /></button>
           </header>
-          <div className="overflow-y-auto p-5"><GradeMidias aoEscolher={aoEscolher} compacta /></div>
+          <div className="overflow-y-auto p-5"><GradeMidias aoEscolher={aoEscolher} aoEscolherVarias={aoEscolherVarias} compacta /></div>
         </div>
       </div>
     </Camada>
