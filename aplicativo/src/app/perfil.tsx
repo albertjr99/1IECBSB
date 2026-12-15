@@ -28,7 +28,13 @@ export default function Perfil() {
   const foto = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 1 });
     if (r.canceled || !r.assets[0]) return;
-    const m = await ImageManipulator.manipulateAsync(r.assets[0].uri, [{ resize: { width: 320, height: 320 } }], { compress: 0.78, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+    // recorta o quadrado do meio antes de reduzir: no app do iPhone (web) e quando a pessoa
+    // não recorta, a foto vem retangular, e reduzir direto para 320×320 achatava o rosto
+    const { uri, width: w = 0, height: h = 0 } = r.assets[0];
+    const lado = Math.min(w, h);
+    const acoes: ImageManipulator.Action[] = lado > 0 && w !== h ? [{ crop: { originX: Math.round((w - lado) / 2), originY: Math.round((h - lado) / 2), width: lado, height: lado } }] : [];
+    acoes.push({ resize: { width: 320 } });
+    const m = await ImageManipulator.manipulateAsync(uri, acoes, { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
     try { await salvarPerfil({ foto: `data:image/jpeg;base64,${m.base64}` }); }
     catch (e) { Alert.alert("Foto", e instanceof Error ? e.message : "Não foi possível salvar."); }
   };
