@@ -111,7 +111,7 @@ export function GradeMidias({ aoEscolher, aoEscolherVarias, compacta }: { aoEsco
           {visiveis.map((m) => (
             <li key={m.url} className="sec-cartao sec-cartao-vivo group overflow-hidden">
               <button type="button" onClick={() => tocar(m.url)} aria-pressed={aoEscolherVarias ? marcadas.includes(m.url) : undefined} className={cn("relative block aspect-[4/3] w-full overflow-hidden bg-p-sutil", marcadas.includes(m.url) && "ring-4 ring-inset ring-p-acento")} title={escolhendo ? "Usar esta foto" : "Abrir a foto"}>
-                <img src={m.url} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                <img src={m.mini ?? m.url} alt="" loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                 {aoEscolher && <span className="absolute inset-0 grid place-items-center bg-[#001d33]/45 opacity-0 transition-opacity group-hover:opacity-100"><span className="ef-btn ef-btn-branco !h-9 !rounded-full !px-4"><Check size={15} /> Usar esta</span></span>}
                 {aoEscolherVarias && <span className={cn("absolute right-2 top-2 grid size-7 place-items-center rounded-full border-2 border-white shadow", marcadas.includes(m.url) ? "bg-p-acento text-white" : "bg-black/25 text-transparent")}><Check size={15} /></span>}
               </button>

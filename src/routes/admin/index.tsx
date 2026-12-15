@@ -217,7 +217,8 @@ function Painel() {
     if (!raiz) return;
     let t = 0;
     let soltar = 0;
-    const mandar = (dados: Record<string, string>) => document.querySelectorAll<HTMLIFrameElement>("iframe[data-previa]").forEach((f) => f.contentWindow?.postMessage({ tipo: `${CANAL_PREVIA}-foco`, ...dados }, window.location.origin));
+    // a prévia só mostra: não rola nem destaca o campo em edição
+    const mandar = (_dados: Record<string, string>) => {};
     const ler = (el: EventTarget | null) => {
       const e = el as HTMLElement | null;
       if (!e) return null;
@@ -835,7 +836,7 @@ function EditorVisual({ c, mudar, liberado, formulario, foco, alteradas, irPara 
     return () => window.removeEventListener("message", f);
   }, [liberado, formulario]);
   const def = bloco ? SECOES.find((x) => x.id === bloco) : undefined;
-  const src = `${pagina.caminho}?previa=1&editar=1`;
+  const src = `${pagina.caminho}?previa=1`;
   // telas menores que 1280 px: o formulário ocupa tudo e a prévia abre por cima, num botão
   const [semPrevia, setSemPrevia] = usePreferencia<"sim" | "nao">("iecb_editor_sem_previa", () => (lerPref("iecb_editor_sem_previa") === "sim" ? "sim" : "nao"));
   const [previaPorCima, setPreviaPorCima] = useState(false);
@@ -900,7 +901,7 @@ function EditorVisual({ c, mudar, liberado, formulario, foco, alteradas, irPara 
             <header>
               <p className="ef-sobre">Site</p>
               <h2 className="ef-titulo mt-2">O que você quer mudar hoje?</h2>
-              <p className="ef-sub mt-1.5 !text-[15px]">Escolha abaixo, ou <strong className="text-p-texto">clique direto na parte do site</strong> ao lado. Tudo aparece na prévia na hora e só vai ao ar quando você clicar em <strong className="text-p-texto">Publicar</strong>.</p>
+              <p className="ef-sub mt-1.5 !text-[15px]">Escolha abaixo o que quer mudar. A prévia mostra como o site vai ficar, e nada vai ao ar até você clicar em <strong className="text-p-texto">Publicar</strong>.</p>
             </header>
             <div className="grid grid-cols-2 gap-2.5 @3xl:grid-cols-3">
               {TAREFAS.filter((t) => (t.ir ? liberado(t.ir) : liberado(t.bloco!))).map((t) => (
@@ -940,7 +941,8 @@ const LARGURA_DISPOSITIVO: Record<Dispositivo, number> = { computador: 1366, tab
 /** A página real do site, encolhida para caber na área da prévia. */
 type Foco = { x: number; y: number; w: number; h: number };
 
-const Previa = ({ src, dispositivo, ref, foco }: { src: string; dispositivo: Dispositivo; ref?: React.Ref<HTMLIFrameElement>; foco?: Foco | null }) => {
+// a prévia só mostra o site (sem aproximar nem rolar sozinha)
+const Previa = ({ src, dispositivo, ref }: { src: string; dispositivo: Dispositivo; ref?: React.Ref<HTMLIFrameElement>; foco?: Foco | null }) => {
   const caixa = useRef<HTMLDivElement>(null);
   const [escala, setEscala] = useState(1);
   const [altura, setAltura] = useState(800);
@@ -967,22 +969,7 @@ const Previa = ({ src, dispositivo, ref, foco }: { src: string; dispositivo: Dis
     <div ref={caixa} className="relative min-h-0 flex-1 overflow-hidden">
       <div
         className={cn("absolute overflow-hidden bg-white shadow-[0_1px_1px_rgba(0,0,0,0.25),0_18px_30px_-18px_rgba(0,0,0,0.6),0_60px_90px_-50px_rgba(0,0,0,0.85)]", dispositivo === "computador" ? "" : "!rounded-[22px] ring-[6px] ring-[#0b1620]")}
-        style={(() => {
-          // aproxima o trecho em edição (até 2x) e o traz para o centro da prévia
-          const base = escala;
-          let S = base;
-          let tx = (area.w - largura * base) / 2;
-          let ty = 16;
-          if (foco && foco.w > 0) {
-            const z = Math.min(2, ((area.w / base) * 0.8) / foco.w, ((area.h / base) * 0.72) / Math.max(foco.h, 1));
-            if (z >= 1.12) {
-              S = base * z;
-              tx = Math.min(0, Math.max(area.w - largura * S, area.w / 2 - (foco.x + foco.w / 2) * S));
-              ty = Math.min(16, Math.max(area.h - altura * S, area.h / 2 - (foco.y + foco.h / 2) * S));
-            }
-          }
-          return { width: largura, height: altura, left: 0, top: 0, transformOrigin: "0 0", transform: `translate(${tx}px, ${ty}px) scale(${S})`, transition: "transform .55s cubic-bezier(.2,.8,.2,1)" };
-        })()}
+        style={{ width: largura, height: altura, left: 0, top: 0, transformOrigin: "0 0", transform: `translate(${(area.w - largura * escala) / 2}px, 16px) scale(${escala})` }}
       >
         <iframe ref={ref} data-previa src={src} title="Prévia do site" className="size-full border-0" />
       </div>

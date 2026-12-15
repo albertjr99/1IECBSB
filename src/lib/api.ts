@@ -215,7 +215,7 @@ export const enviarImagem = createServerFn({ method: "POST" })
 
 // ─── Fotos e mídias do site ─────────────────────────────────────────────────
 
-export type Midia = { url: string; nome: string; tamanho?: number; enviadaEm?: string; usos: string[] };
+export type Midia = { url: string; nome: string; mini?: string; tamanho?: number; enviadaEm?: string; usos: string[] };
 
 const ROTULO_PARTE: Record<string, string> = {
   geral: "Dados da igreja", inicio: "Página inicial", programacao: "Agenda", eventos: "Eventos", sobre: "A Igreja", lideranca: "Liderança",
@@ -227,18 +227,35 @@ export const listarMidias = createServerFn({ method: "GET" }).handler(async () =
   const { exigirAcesso } = await import("../server/auth");
   await exigirAcesso("site");
   const { ler, tokenBlob } = await import("../server/armazem");
-  const pub = await ler<Record<string, unknown>>("conteudo:publicado");
-  const ras = (await ler<{ conteudo: Record<string, unknown> }>("conteudo:rascunho"))?.conteudo;
+  // conteúdo completo (com o padrão do site), publicado e rascunho
+  const pub = completarConteudo(await ler("conteudo:publicado")) as unknown as Record<string, unknown>;
+  const rasBruto = (await ler<{ conteudo: unknown }>("conteudo:rascunho"))?.conteudo;
+  const ras = rasBruto ? (completarConteudo(rasBruto) as unknown as Record<string, unknown>) : null;
   const usos = new Map<string, Set<string>>();
-  const varrer = (v: unknown, parte: string) => {
-    if (typeof v === "string") {
-      if (/^https?:\/\/\S+\.(jpe?g|png|webp|gif|svg|avif)(\?|$)/i.test(v) || /blob\.vercel-storage\.com\//.test(v) || (/^\/(fotos|marca|imagens)\//.test(v) && /\.(jpe?g|png|webp|svg)$/i.test(v))) {
-        const k = usos.get(v) ?? new Set<string>(); k.add(ROTULO_PARTE[parte] ?? parte); usos.set(v, k);
-      }
-    } else if (Array.isArray(v)) v.forEach((x) => varrer(x, parte));
-    else if (v && typeof v === "object") Object.values(v).forEach((x) => varrer(x, parte));
+  const minis = new Map<string, string>();
+  const ehFoto = (v: string) =>
+    !v.startsWith("data:") && !/-p\.(webp|jpe?g|png)$/i.test(v) &&
+    (/blob\.vercel-storage\.com\//.test(v) || /^(https?:\/\/\S+|\/[\w./-]+)\.(jpe?g|png|webp|gif|avif|svg)(\?\S*)?$/i.test(v)) &&
+    !/^\/marca\//.test(v); // a logo da igreja é fixa
+  const anotar = (url: string, onde: string) => { const k = usos.get(url) ?? new Set<string>(); k.add(onde); usos.set(url, k); };
+  const varrer = (v: unknown, onde: string) => {
+    if (typeof v === "string") { if (ehFoto(v)) anotar(v, onde); }
+    else if (Array.isArray(v)) v.forEach((x) => varrer(x, onde));
+    else if (v && typeof v === "object") Object.values(v).forEach((x) => varrer(x, onde));
   };
-  for (const c of [pub, ras]) if (c) for (const [k, v] of Object.entries(c)) if (k !== "aparencia") varrer(v, k);
+  for (const c of [pub, ras]) {
+    if (!c) continue;
+    for (const [k, v] of Object.entries(c)) {
+      if (k === "aparencia") continue;
+      if (k === "galeria") {
+        const g = v as Conteudo["galeria"];
+        for (const al of g.albuns ?? []) for (const f of al.fotos ?? []) { anotar(f.src, `Galeria · ${al.titulo || "álbum"}`); if (f.mini && f.mini !== f.src) minis.set(f.src, f.mini); }
+        varrer(g.capas, "Topo das páginas");
+        continue;
+      }
+      varrer(v, ROTULO_PARTE[k] ?? k);
+    }
+  }
   const lista = new Map<string, Midia>();
   const token = tokenBlob();
   if (token) {
@@ -252,8 +269,11 @@ export const listarMidias = createServerFn({ method: "GET" }).handler(async () =
     }
   }
   for (const [url, u] of usos) {
-    const m = lista.get(url) ?? { url, nome: decodeURIComponent(url.split("/").pop()?.split("?")[0] ?? url), usos: [] };
+    const partes = url.split("?")[0]!.split("/");
+    const nome = decodeURIComponent(url.startsWith("/galeria/") ? `${partes.at(-2)}/${partes.at(-1)}` : partes.at(-1) ?? url);
+    const m = lista.get(url) ?? { url, nome, usos: [] };
     m.usos = [...u];
+    if (minis.has(url)) m.mini = minis.get(url);
     lista.set(url, m);
   }
   return [...lista.values()].sort((a, b) => (b.enviadaEm ?? "").localeCompare(a.enviadaEm ?? "") || a.nome.localeCompare(b.nome));
