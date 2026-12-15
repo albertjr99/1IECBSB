@@ -26,6 +26,8 @@ import { Vinheta } from "@/componentes/Vinheta";
 import { sincronizarLembretesAgora } from "@/lib/escalas";
 import { baixarTudoEmSegundoPlano } from "@/lib/biblia";
 import { DialogoWeb } from "@/componentes/DialogoWeb";
+import { Tour } from "@/componentes/Tour";
+import { aoAbrirTour, marcarTourVisto, tourVisto, type ModoTour } from "@/lib/tour";
 import { aplicarPaleta } from "@/componentes/escalas/Pecas";
 import { InstalarIphone, precisaInstalar } from "@/componentes/AppWeb";
 import { TelaAtualizar, useAtualizacaoObrigatoria, useRecarregarQuandoMudar } from "@/componentes/Atualizacao";
@@ -35,6 +37,7 @@ import { aparelhoAtual, registrarAparelho } from "@/lib/push";
 import { SessaoCtx, type Sessao } from "@/lib/sessao";
 import { CLARO, ESCALA_LETRA, ESCURO, TemaCtx } from "@/lib/tema";
 import type { Membro } from "@/lib/tipos";
+import { primeiroNome } from "@/lib/util";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -54,6 +57,10 @@ export default function Raiz() {
   // versão nova obrigatória (Android) e recarga automática (iPhone)
   const novaVersao = useAtualizacaoObrigatoria();
   useRecarregarQuandoMudar();
+  // tour: abre no primeiro acesso, uma vez como novidade e quando a pessoa pede
+  const [tour, setTour] = useState<ModoTour | null>(null);
+  const entrouAgora = useRef(false);
+  useEffect(() => aoAbrirTour(setTour), []);
 
   const escuro = membro?.prefs.tema === "escuro" || (membro?.prefs.tema !== "claro" && sistema === "dark");
   const c = escuro ? ESCURO : CLARO;
@@ -83,6 +90,13 @@ export default function Raiz() {
 
   const ativo = estado === "dentro" && membro?.situacao === "ativo" && !membro.trocarSenha;
   useEffect(() => { if (ativo) registrarAparelho(); }, [ativo]);
+  const noApp = ativo && !novaVersao && !instalar && vinheta === "fim";
+  useEffect(() => {
+    if (!noApp) return;
+    let vivo = true;
+    const t = setTimeout(() => tourVisto().then((v) => { if (vivo && !v) setTour(entrouAgora.current ? "primeiro" : "novidade"); }), 700);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [noApp]);
   // lembretes de escala no aparelho (6 dias, 2 dias e 2 horas antes): ao abrir e ao voltar para o app
   useEffect(() => {
     if (!ativo) return;
@@ -136,12 +150,13 @@ export default function Raiz() {
   else if (instalar) conteudo = <InstalarIphone aoContinuar={() => setInstalar(false)} />;
   else if (estado === "bloqueado") conteudo = <Bloqueio aoAbrir={() => { desbloqueado.current = true; setEstado("carregando"); carregar(); }} aoSenha={async () => { await definirToken(null); setEstado("fora"); }} />;
   else if (estado === "sem-rede") conteudo = <View style={{ flex: 1, justifyContent: "center", backgroundColor: c.fundo }}><Aviso texto="Sem conexão com a internet. Conecte-se para entrar no aplicativo." acao={() => { setEstado("carregando"); carregar(); }} /></View>;
-  else if (estado === "fora" || !membro) conteudo = <Entrar aoEntrar={(m) => { setMembro(m); gravarCache("membro", m); setEstado("dentro"); }} />;
+  else if (estado === "fora" || !membro) conteudo = <Entrar aoEntrar={(m) => { entrouAgora.current = true; setMembro(m); gravarCache("membro", m); setEstado("dentro"); }} />;
   else if (membro.situacao !== "ativo") conteudo = <Aguardando membro={membro} sair={() => sessao?.sair()} recarregar={carregar} />;
-  else if (membro.trocarSenha) conteudo = <CriarSenha membro={membro} pronto={carregar} />;
+  else if (membro.trocarSenha) conteudo = <CriarSenha membro={membro} pronto={() => { entrouAgora.current = true; carregar(); }} />;
   else conteudo = (
     <SessaoCtx.Provider value={sessao}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.fundo }, animation: "slide_from_right" }} />
+      {tour ? <Tour modo={tour} nome={primeiroNome(membro.nome)} aoFechar={() => { setTour(null); marcarTourVisto(); }} /> : null}
     </SessaoCtx.Provider>
   );
 
