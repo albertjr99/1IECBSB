@@ -1,7 +1,7 @@
 /** Perfil, preferências, favoritos, boletins, a igreja e a conta. */
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Fingerprint, Bookmark, Sparkles, Church, FileText, HandHeart, KeyRound, LogOut, Moon, Shield, Sun, SunMoon, Trash2, Type, UserRound } from "lucide-react-native";
+import { Fingerprint, BookOpen, Bookmark, Briefcase, Sparkles, Church, FileText, HandHeart, KeyRound, LogOut, Moon, Shield, Sun, SunMoon, Trash2, Type, UserRound } from "lucide-react-native";
 import { Alert, Pressable, Switch, Text, View } from "react-native";
 import { useEffect, useState } from "react";
 import { biometriaDoAparelho, biometriaLigada, desligarBiometria, ligarBiometria, type Biometria } from "@/lib/biometria";
@@ -49,6 +49,10 @@ export default function Mais() {
         <Linha icone={ic(Church)} titulo="A igreja" sub="Programação, eventos e contatos" onPress={() => router.push("/igreja")} />
         <Separador />
         <Linha icone={ic(Sparkles)} titulo="Conhecer o app" sub="Tour rápido por todas as funções" onPress={() => abrirTour("manual")} />
+        <Separador />
+        <Linha icone={ic(BookOpen)} titulo="Plano de leitura" sub="Leia a Bíblia com um plano diário" onPress={() => router.push("/leitura")} />
+        <Separador />
+        <Linha icone={ic(Briefcase)} titulo="Gabinete pastoral" sub="Marque uma conversa com o pastor" onPress={() => router.push("/gabinete")} />
       </Cartao>
 
       <Sobre style={{ marginTop: 6 }}>Aparência</Sobre>

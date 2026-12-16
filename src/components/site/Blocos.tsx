@@ -20,6 +20,9 @@ export function CartaoEvento({ ev }: { ev: Evento }) {
           <div className="mt-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-tinta-suave">{mes}</div>
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
+          {ev.inscricoes?.ativo && (!ev.inscricoes.ate || ev.inscricoes.ate >= new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)) && (
+            <span className="mb-2 self-start bg-destaque px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-white">Inscrições pelo aplicativo</span>
+          )}
           <h3 className="text-[1.15rem] font-bold leading-snug text-marca">{ev.titulo}</h3>
           <p className="mt-1.5 text-[14.5px] text-tinta-suave">{periodo(ev.data, ev.dataFim)}{ev.horario && ` · ${ev.horario}`}</p>
           {ev.local && <p className="text-[14.5px] text-tinta-suave">{ev.local}</p>}

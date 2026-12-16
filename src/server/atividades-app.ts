@@ -24,6 +24,8 @@ const TELAS: Record<string, string> = {
   participar: "Votações", cedula: "Votações", contribuir: "Dízimos e ofertas", calendario: "Calendário", igreja: "A igreja",
   biblia: "Bíblia", buscarBiblia: "Bíblia", ministerio: "Liderança do ministério", plantao: "Plantão do culto",
   certidoesEquipe: "Certidões da equipe", trocaCandidatos: "Escalas", candidatos: "Liderança do ministério",
+  gabinete: "Gabinete pastoral", gabinetePastor: "Gabinete pastoral (pastor)", leitura: "Plano de leitura",
+  sermoes: "Sermão de domingo", eventos: "Inscrições em eventos",
 };
 
 const ultimoRegistro = new Map<string, number>();

@@ -1,7 +1,7 @@
 /** A igreja: programação semanal, eventos e contatos. */
 import * as WebBrowser from "expo-web-browser";
-import { useLocalSearchParams } from "expo-router";
-import { AtSign, Clock, Mail, MapPin, Phone, PlayCircle, ThumbsUp } from "lucide-react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { AtSign, ChevronRight, Clock, Mail, MapPin, Phone, PlayCircle, ThumbsUp } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { Aviso, Cartao, Carregando, Linha, Separador, Sobre, T, Tela, Titulo } from "@/componentes/ui";
@@ -9,6 +9,7 @@ import { chamar } from "@/lib/api";
 import { gravarCache, lerCache } from "@/lib/cache";
 import { AZUL, F, useTema } from "@/lib/tema";
 import type { Igreja } from "@/lib/tipos";
+import { carregarEventos, type EventoApp } from "@/lib/eventos";
 import { diaEMes, emBrasilia, soDigitos } from "@/lib/util";
 
 export default function TelaIgreja() {
@@ -16,7 +17,11 @@ export default function TelaIgreja() {
   const { c } = useTema();
   const [d, setD] = useState<Igreja | null>(null);
   const [erro, setErro] = useState("");
-  const [aba, setAba] = useState<"programacao" | "eventos" | "contato">(inicial === "contato" ? "contato" : "programacao");
+  const [aba, setAba] = useState<"programacao" | "eventos" | "contato">(inicial === "contato" ? "contato" : inicial === "eventos" ? "eventos" : "programacao");
+  const [insc, setInsc] = useState<Record<string, EventoApp["inscricoes"]>>({});
+  useEffect(() => {
+    carregarEventos().then((r) => { setInsc(Object.fromEntries(r.eventos.map((x) => [x.id, x.inscricoes]))); gravarCache("eventos", r.eventos); }).catch(() => {});
+  }, []);
   useEffect(() => {
     lerCache<Igreja>("igreja").then((g) => g && setD((x) => x ?? g));
     chamar<Igreja>("igreja").then((r) => { setD(r); gravarCache("igreja", r); }).catch((e) => setErro(e.message));
@@ -55,8 +60,12 @@ export default function TelaIgreja() {
         </>
       ) : aba === "eventos" ? (
         d.eventos.length ? d.eventos.map((e) => (
-          <Cartao key={e.id} style={{ padding: 16, gap: 6 }}>
-            <Sobre>{diaEMes(e.data)}{e.dataFim && e.dataFim !== e.data ? ` a ${diaEMes(e.dataFim)}` : ""}</Sobre>
+          <Cartao key={e.id} onPress={() => router.push(`/evento/${e.id}`)} style={{ padding: 16, gap: 6 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View style={{ flex: 1 }}><Sobre>{diaEMes(e.data)}{e.dataFim && e.dataFim !== e.data ? ` a ${diaEMes(e.dataFim)}` : ""}</Sobre></View>
+              {insc[e.id]?.minha ? <T s={11} f={F.negrito} cor="#17845A">INSCRITO</T> : insc[e.id]?.aberto ? <View style={{ backgroundColor: "#CC2127", paddingHorizontal: 8, paddingVertical: 3 }}><T s={9.5} f={F.negrito} cor="#fff" style={{ letterSpacing: 1.2 }}>INSCRIÇÕES ABERTAS</T></View> : null}
+              <ChevronRight size={16} color={c.suave} />
+            </View>
             <T f={F.negrito} s={17}>{e.titulo}</T>
             {e.horario || e.local ? <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}><Clock size={14} color={c.suave} /><T s={13} cor={c.suave}>{[e.horario, e.local].filter(Boolean).join(" · ")}</T></View> : null}
             {e.descricao ? <T s={14}>{e.descricao}</T> : null}

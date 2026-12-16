@@ -8,11 +8,11 @@
 export type Papel = "admin" | "pastor" | "secretaria" | "comunicacao" | "editor";
 
 /** Áreas do painel. "site" = todas as seções de edição do site. */
-export type Area = "site" | "boletim" | "deliberacao" | "financas" | "agentes" | "alteracoes" | "usuarios" | "suporte" | "membros" | "escalas" | "secretaria" | "marca" | "atividades";
+export type Area = "site" | "boletim" | "deliberacao" | "financas" | "agentes" | "alteracoes" | "usuarios" | "suporte" | "membros" | "escalas" | "secretaria" | "marca" | "atividades" | "gabinete";
 
 export const PERMISSOES: Record<Papel, readonly Area[]> = {
-  admin: ["site", "boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "marca", "atividades"],
-  pastor: ["boletim", "deliberacao", "alteracoes", "suporte", "membros", "escalas", "secretaria"],
+  admin: ["site", "boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "marca", "atividades", "gabinete"],
+  pastor: ["boletim", "deliberacao", "alteracoes", "suporte", "membros", "escalas", "secretaria", "gabinete"],
   // a secretaria usa a área dela, a votação online e o suporte de TI
   secretaria: ["secretaria", "deliberacao", "suporte"],
   comunicacao: ["site", "agentes", "suporte"],
@@ -22,7 +22,7 @@ export const PERMISSOES: Record<Papel, readonly Area[]> = {
 
 export const PAPEIS: { valor: Exclude<Papel, "editor">; rotulo: string; descricao: string }[] = [
   { valor: "admin", rotulo: "Administrador", descricao: "Acesso a tudo, inclusive usuários." },
-  { valor: "pastor", rotulo: "Pastor", descricao: "Boletim, Secretaria, membros do app, ministérios e escalas, deliberações, controle de alterações e suporte de TI." },
+  { valor: "pastor", rotulo: "Pastor", descricao: "Boletim, gabinete pastoral, Secretaria, membros do app, ministérios e escalas, deliberações, controle de alterações e suporte de TI." },
   { valor: "secretaria", rotulo: "Secretaria", descricao: "A área da Secretaria (membros, aniversariantes, certidões do Departamento Infantil e calendário da igreja), a votação online e o suporte de TI." },
   { valor: "comunicacao", rotulo: "Comunicação", descricao: "Toda a edição do site, hinário, Agentes de IA e suporte de TI. Sem boletim, deliberações e controle de alterações." },
 ];
@@ -39,7 +39,7 @@ export function pode(papel: string | undefined, area: Area) {
 export function areaDoItem(id: string): Area {
   // o menu faz parte da identidade da igreja: só a administração (cores e fontes são fixas)
   if (id === "menu") return "marca";
-  if (["boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "atividades"].includes(id)) return id as Area;
+  if (["boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "atividades", "gabinete"].includes(id)) return id as Area;
   return "site";
 }
 

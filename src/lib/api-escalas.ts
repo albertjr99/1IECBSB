@@ -141,8 +141,40 @@ export const escInicio = createServerFn({ method: "GET" }).handler(async () => {
       + escalas.filter((e) => e.situacao === "publicada" && new Date(e.inicio).getTime() > Date.now()).reduce((n, e) => n + e.vagas.filter((v) => v.troca?.para === eu.id).length, 0),
     ausencias: (await lerIndisponibilidades()).filter((i) => i.membroId === eu.id).sort((a, b) => a.de.localeCompare(b.de)),
     ...(await extrasDoVoluntario(eu.id, meus, escalas, porId, nomes)),
+    lideranca: resumoLideranca(meus.filter((m) => ehLider(m, eu.id)), escalas, nomes),
   };
 });
+
+/**
+ * Área do líder: o que pede atenção em cada ministério que a pessoa lidera
+ * (recusas, vagas vazias, trocas em aberto, rascunhos) e o preenchimento do mês.
+ */
+function resumoLideranca(lidera: MinisterioApp[], escalas: Escala[], nomes: Nomes) {
+  const agora = Date.now();
+  const mes = new Date(agora - 3 * 3600e3).toISOString().slice(0, 7);
+  return lidera.map((m) => {
+    const fn = new Map(m.funcoes.map((f) => [f.id, f.nome]));
+    const futuras = escalas.filter((e) => e.ministerioId === m.id && new Date(e.inicio).getTime() > agora).sort((a, b) => a.inicio.localeCompare(b.inicio));
+    const doMes = escalas.filter((e) => e.ministerioId === m.id && new Date(new Date(e.inicio).getTime() - 3 * 3600e3).toISOString().startsWith(mes));
+    type Pend = { tipo: "recusa" | "vazia" | "troca" | "rascunho"; escalaId: string; titulo: string; inicio: string; funcao: string; nome: string };
+    const pend: Pend[] = [];
+    for (const e of futuras) {
+      if (e.situacao === "rascunho") { pend.push({ tipo: "rascunho", escalaId: e.id, titulo: e.titulo, inicio: e.inicio, funcao: "", nome: "" }); continue; }
+      for (const v of e.vagas) {
+        const funcao = fn.get(v.funcaoId) ?? "";
+        if (v.membroId && v.resposta === "recusado") pend.push({ tipo: "recusa", escalaId: e.id, titulo: e.titulo, inicio: e.inicio, funcao, nome: nomes[v.membroId] ?? "" });
+        else if (!v.membroId && new Date(e.inicio).getTime() < agora + 21 * 864e5) pend.push({ tipo: "vazia", escalaId: e.id, titulo: e.titulo, inicio: e.inicio, funcao, nome: "" });
+        else if (v.membroId && v.troca) pend.push({ tipo: "troca", escalaId: e.id, titulo: e.titulo, inicio: e.inicio, funcao, nome: nomes[v.membroId] ?? "" });
+      }
+    }
+    const vagas = doMes.flatMap((e) => e.vagas);
+    return {
+      id: m.id, nome: m.nome, icone: m.icone, repertorio: Boolean(m.repertorio), pessoas: m.membros.length,
+      mes: { escalas: doMes.length, preenchidas: vagas.filter((v) => v.membroId && !v.sugerida).length, total: vagas.length, confirmadas: vagas.filter((v) => v.resposta === "confirmado").length },
+      pendencias: pend.slice(0, 25),
+    };
+  });
+}
 
 /** Uma escala: quem participa do ministério vê a publicada; a liderança vê também o rascunho. */
 export const escVer = createServerFn({ method: "GET" })

@@ -5,12 +5,13 @@
  * recebe o aviso no celular, pelo app da igreja.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Baby, Bell, CalendarCheck, Loader2, Mail, MessageSquareText, Phone, Search, Trash2, UserRound, Users } from "lucide-react";
+import { QrCode, Baby, Bell, CalendarCheck, Loader2, Mail, MessageSquareText, Phone, Search, Trash2, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { visitaAtualizar, visitasDados, visitasDefinirAvisar } from "@/lib/api-visitas";
 import { SITUACOES_VISITA, rotuloSituacaoVisita, type SituacaoVisita, type Visita } from "@/lib/visitas";
 import { cn } from "@/lib/utils";
 import { Vazio } from "./comum";
+import { JanelaQrVisitante } from "./QrVisitante";
 
 type DadosV = Awaited<ReturnType<typeof visitasDados>>;
 const dataHora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -27,7 +28,8 @@ const COR: Record<SituacaoVisita, string> = {
 
 export function Visitantes({ aoMudar }: { aoMudar?: () => void }) {
   const [d, setD] = useState<DadosV | null>(null);
-  const [filtro, setFiltro] = useState<"abertas" | "todas" | "visita" | "contato">("abertas");
+  const [filtro, setFiltro] = useState<"abertas" | "todas" | "visita" | "contato" | "qr">("abertas");
+  const [qr, setQr] = useState(false);
   const [busca, setBusca] = useState("");
   const [config, setConfig] = useState(false);
   const carregar = useCallback(() => visitasDados().then(setD).catch((e) => toast.error(e instanceof Error ? e.message : "Erro")), []);
@@ -37,7 +39,7 @@ export function Visitantes({ aoMudar }: { aoMudar?: () => void }) {
     if (!d) return [];
     const q = busca.trim().toLowerCase();
     return d.visitas
-      .filter((v) => filtro === "todas" || (filtro === "abertas" ? v.situacao === "nova" || v.situacao === "contatada" : v.tipo === filtro))
+      .filter((v) => filtro === "todas" || (filtro === "abertas" ? v.situacao === "nova" || v.situacao === "contatada" : filtro === "qr" ? v.origem === "qr" : v.tipo === filtro))
       .filter((v) => !q || `${v.nome} ${v.celular} ${v.email} ${v.mensagem}`.toLowerCase().includes(q));
   }, [d, filtro, busca]);
 
@@ -62,7 +64,7 @@ export function Visitantes({ aoMudar }: { aoMudar?: () => void }) {
         {[
           { rotulo: "Novos pedidos", valor: novas, dica: "aguardando alguém da igreja" },
           { rotulo: "Visitas marcadas", valor: proximas, dica: "a partir de hoje" },
-          { rotulo: "Recebidos no total", valor: d.visitas.length, dica: "pela recepção e pela página Contato" },
+          { rotulo: "Recebidos no total", valor: d.visitas.length, dica: "pelo QR do culto, pela recepção e pela página Contato" },
         ].map((n) => (
           <div key={n.rotulo} className="bg-p-superficie px-5 py-4">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-p-suave">{n.rotulo}</p>
@@ -73,15 +75,17 @@ export function Visitantes({ aoMudar }: { aoMudar?: () => void }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {([["abertas", "Em aberto"], ["visita", "Visitas"], ["contato", "Pedidos de atendimento"], ["todas", "Todos"]] as const).map(([id, r]) => (
+        {([["abertas", "Em aberto"], ["qr", "QR do culto"], ["visita", "Visitas"], ["contato", "Pedidos de atendimento"], ["todas", "Todos"]] as const).map(([id, r]) => (
           <button key={id} onClick={() => setFiltro(id)} className={cn("ef-btn !h-9 !text-[11px]", filtro === id ? "ef-btn-pri" : "ef-btn-fantasma")}>{r}</button>
         ))}
         <label className="relative ml-auto min-w-[200px] flex-1 sm:max-w-[280px]">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-p-suave" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome, telefone…" className="ef-campo !pl-9" />
         </label>
+        <button onClick={() => setQr(true)} className="ef-btn ef-btn-pri !h-9 !text-[11px]"><QrCode size={14} /> QR do culto</button>
         <button onClick={() => setConfig((x) => !x)} className="ef-btn ef-btn-sec !h-9 !text-[11px]"><Bell size={14} /> Avisos no app</button>
       </div>
+      {qr && <JanelaQrVisitante aoFechar={() => setQr(false)} />}
 
       {config && <ConfigAvisos d={d} aoSalvar={carregar} />}
       {!config && (
@@ -114,8 +118,15 @@ function Cartao({ v, mudar }: { v: Visita; mudar: (d: { situacao?: SituacaoVisit
           {v.tipo === "visita" ? <CalendarCheck size={18} /> : <MessageSquareText size={18} />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-p-suave">{v.tipo === "visita" ? "Quer visitar" : "Pediu atendimento"} · {dataHora(v.criadoEm)}{v.origem === "contato" ? " · página Contato" : ""}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-p-suave">{v.origem === "qr" ? "Esteve no culto" : v.tipo === "visita" ? "Quer visitar" : "Pediu atendimento"} · {dataHora(v.criadoEm)}{v.origem === "contato" ? " · página Contato" : v.origem === "qr" ? " · QR do culto" : ""}</p>
           <p className="mt-0.5 truncate text-[17px] font-bold text-p-texto">{v.nome}</p>
+          {v.origem === "qr" && (
+            <span className="mt-1.5 flex flex-wrap gap-1.5">
+              {v.primeiraVez && <span className="sec-selo sec-selo-azul">Primeira vez</span>}
+              {v.oracao && <span className="sec-selo sec-selo-aviso">Pediu oração</span>}
+              {v.querMensagem === false && <span className="sec-selo bg-p-realce text-p-suave">Prefere não receber mensagem</span>}
+            </span>
+          )}
         </div>
         <span className={cn("shrink-0 border px-2 py-0.5 text-[11px] font-bold", COR[v.situacao])}>{rotuloSituacaoVisita(v.situacao)}</span>
       </div>

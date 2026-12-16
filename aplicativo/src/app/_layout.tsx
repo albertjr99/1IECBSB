@@ -116,6 +116,11 @@ export default function Raiz() {
       else if (d?.tela === "escala" || d?.tela === "escalas") router.push("/participar?aba=escalas");
       else if (d?.tela === "votacao" || d?.tela === "participar") router.push("/participar");
       else if (d?.tela === "calendario") router.push("/calendario");
+      else if (d?.tela === "gabinete") router.push("/gabinete");
+      else if (d?.tela === "leitura") router.push("/leitura");
+      else if (d?.tela === "sermao") router.push("/sermao");
+      else if (d?.tela === "evento" && typeof d.id === "string" && d.id) router.push(`/evento/${d.id}`);
+      else if (d?.tela === "gabinete-pastor") router.push("/gabinete/pastor");
       else if (d?.tela === "ministerio" && typeof d.id === "string" && d.id) router.push(`/ministerio/${d.id}`);
       // visitas e pedidos de contato pela recepção do site: abrem no painel (Secretaria → Visitantes)
       else if (d?.tela === "painel" && typeof d.url === "string" && d.url.startsWith("https://")) Linking.openURL(d.url).catch(() => {});

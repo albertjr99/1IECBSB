@@ -25,6 +25,14 @@ export type InicioEscalas = {
   ministerios: MeuMinisterio[]; proximas: EscalaVista[]; recentes: EscalaVista[]; pendentes: number; ausencias: Indisponibilidade[];
   prefs?: Required<PrefsEscala>; conjuge?: string | null; diasCulto?: { dia: string; titulo: string }[];
   pedidosTroca?: PedidoTroca[]; avisos?: AvisoEscala[]; plantao?: boolean;
+  /** ministérios que a pessoa lidera: pendências e preenchimento do mês (área do líder) */
+  lideranca?: Lideranca[];
+};
+export type PendenciaLider = { tipo: "recusa" | "vazia" | "troca" | "rascunho"; escalaId: string; titulo: string; inicio: string; funcao: string; nome: string };
+export type Lideranca = {
+  id: string; nome: string; icone: string; repertorio: boolean; pessoas: number;
+  mes: { escalas: number; preenchidas: number; total: number; confirmadas: number };
+  pendencias: PendenciaLider[];
 };
 export type Candidato = { membroId: string; nome: string; foto?: string; ok: boolean; motivo: string; vezesMes: number; melhor?: boolean };
 export type PessoaPlantao = { vagaId: string; funcao: string; membroId?: string; nome?: string; foto?: string; resposta: Resposta };

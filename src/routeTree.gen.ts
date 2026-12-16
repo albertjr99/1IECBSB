@@ -21,6 +21,7 @@ import { Route as SiteMinisteriosRouteImport } from './routes/_site/ministerios'
 import { Route as SitePrivacidadeRouteImport } from './routes/_site/privacidade'
 import { Route as SiteProgramacaoRouteImport } from './routes/_site/programacao'
 import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
+import { Route as SiteVisitanteRouteImport } from './routes/_site/visitante'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminEntrarRouteImport } from './routes/admin/entrar'
 import { Route as ApiMRouteImport } from './routes/api/m'
@@ -104,6 +105,11 @@ const SiteProgramacaoRoute = SiteProgramacaoRouteImport.update({
 const SiteSobreRoute = SiteSobreRouteImport.update({
   id: '/sobre',
   path: '/sobre',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteVisitanteRoute = SiteVisitanteRouteImport.update({
+  id: '/visitante',
+  path: '/visitante',
   getParentRoute: () => SiteRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof SitePrivacidadeRoute
   '/programacao': typeof SiteProgramacaoRoute
   '/sobre': typeof SiteSobreRoute
+  '/visitante': typeof SiteVisitanteRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
   '/api/recepcao': typeof ApiRecepcaoRoute
@@ -281,6 +288,7 @@ export interface FileRoutesByTo {
   '/privacidade': typeof SitePrivacidadeRoute
   '/programacao': typeof SiteProgramacaoRoute
   '/sobre': typeof SiteSobreRoute
+  '/visitante': typeof SiteVisitanteRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
   '/api/recepcao': typeof ApiRecepcaoRoute
@@ -321,6 +329,7 @@ export interface FileRoutesById {
   '/_site/privacidade': typeof SitePrivacidadeRoute
   '/_site/programacao': typeof SiteProgramacaoRoute
   '/_site/sobre': typeof SiteSobreRoute
+  '/_site/visitante': typeof SiteVisitanteRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
   '/api/recepcao': typeof ApiRecepcaoRoute
@@ -362,6 +371,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/programacao'
     | '/sobre'
+    | '/visitante'
     | '/admin/entrar'
     | '/api/m'
     | '/api/recepcao'
@@ -399,6 +409,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/programacao'
     | '/sobre'
+    | '/visitante'
     | '/admin/entrar'
     | '/api/m'
     | '/api/recepcao'
@@ -438,6 +449,7 @@ export interface FileRouteTypes {
     | '/_site/privacidade'
     | '/_site/programacao'
     | '/_site/sobre'
+    | '/_site/visitante'
     | '/admin/entrar'
     | '/api/m'
     | '/api/recepcao'
@@ -572,6 +584,13 @@ declare module '@tanstack/react-router' {
       path: '/sobre'
       fullPath: '/sobre'
       preLoaderRoute: typeof SiteSobreRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/visitante': {
+      id: '/_site/visitante'
+      path: '/visitante'
+      fullPath: '/visitante'
+      preLoaderRoute: typeof SiteVisitanteRouteImport
       parentRoute: typeof SiteRoute
     }
     '/admin/': {
@@ -763,6 +782,7 @@ interface SiteRouteChildren {
   SitePrivacidadeRoute: typeof SitePrivacidadeRoute
   SiteProgramacaoRoute: typeof SiteProgramacaoRoute
   SiteSobreRoute: typeof SiteSobreRoute
+  SiteVisitanteRoute: typeof SiteVisitanteRoute
   SiteIndexRoute: typeof SiteIndexRoute
   SiteBoletimDataRoute: typeof SiteBoletimDataRoute
   SiteGaleriaAlbumRoute: typeof SiteGaleriaAlbumRoute
@@ -784,6 +804,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SitePrivacidadeRoute: SitePrivacidadeRoute,
   SiteProgramacaoRoute: SiteProgramacaoRoute,
   SiteSobreRoute: SiteSobreRoute,
+  SiteVisitanteRoute: SiteVisitanteRoute,
   SiteIndexRoute: SiteIndexRoute,
   SiteBoletimDataRoute: SiteBoletimDataRoute,
   SiteGaleriaAlbumRoute: SiteGaleriaAlbumRoute,

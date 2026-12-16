@@ -30,7 +30,7 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const estadoDa = (v: VagaVista): Estado => (v.troca ? "troca" : v.resposta === "confirmado" ? "ok" : v.resposta === "recusado" ? "nao" : "pend");
 const ROT_ESTADO: Record<Estado, string> = { ok: "Confirmado", pend: "Aguardando você", nao: "Você recusou", troca: "Troca pendente", sug: "", neutro: "" };
 
-export function EscalasVoluntario({ d, recarregar }: { d: InicioEscalas; recarregar: () => Promise<void> | void }) {
+export function EscalasVoluntario({ d, recarregar, aoArea }: { d: InicioEscalas; recarregar: () => Promise<void> | void; aoArea?: () => void }) {
   useTema(); // redesenha quando o tema muda (a paleta M acompanha)
   const { membro } = useMembro();
   const [aba, setAba] = useState<Aba>("escalas");
@@ -51,7 +51,7 @@ export function EscalasVoluntario({ d, recarregar }: { d: InicioEscalas; recarre
             <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.8, textTransform: "uppercase", color: CEU }}>{titulos[aba][0]}</Text>
             <Text style={{ fontFamily: F.negrito, fontSize: 25, letterSpacing: -0.5, color: "#fff", marginTop: 4 }}>{titulos[aba][1]}</Text>
           </View>
-          <Av id={membro.id} nome={membro.nome} foto={membro.foto} tam={44} borda="rgba(255,255,255,0.25)" fundo={["rgba(255,255,255,0.16)", "#FFFFFF"]} />
+          {aoArea ? <TrocarArea rotulo="Área do líder" onPress={aoArea} /> : <Av id={membro.id} nome={membro.nome} foto={membro.foto} tam={44} borda="rgba(255,255,255,0.25)" fundo={["rgba(255,255,255,0.16)", "#FFFFFF"]} />}
         </View>
       </View>
 
@@ -307,7 +307,8 @@ function Item({ e, minhas, acoes, preparo }: { e: EscalaVista; minhas: VagaVista
 }
 
 function Ministerios({ d }: { d: InicioEscalas }) {
-  const lidera = d.ministerios.some((m) => m.lider);
+  // a liderança fica na área do líder; aqui é a visão de quem serve
+  const lidera = d.ministerios.some((m) => m.lider) && !d.lideranca;
   const temRep = d.ministerios.some((m) => m.repertorio);
   const linha = (chave: string, onPress: (() => void) | undefined, icone: ReactNode, titulo: string, sub: string, dir?: ReactNode, i = 0) => (
     <Pressable key={chave} disabled={!onPress} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: M.linha }}>
@@ -327,10 +328,11 @@ function Ministerios({ d }: { d: InicioEscalas }) {
         {d.ministerios.map((m, i) => {
           const { g, bg } = gc(m.nome);
           const n = m.recusas + m.rascunhos;
-          return linha(m.id, () => router.push(m.lider ? `/ministerio/${m.id}` : `/equipe/${m.id}`),
+          const gestao = m.lider && !d.lideranca;
+          return linha(m.id, () => router.push(gestao ? `/ministerio/${m.id}` : `/equipe/${m.id}`),
             <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><IconeMinisterio chave={m.icone} size={19} color={g} /></View>,
-            m.nome, [m.lider ? "Você lidera · grade do mês" : null, m.funcoes.join(", ") || null, m.lider ? null : "ver a equipe"].filter(Boolean).join(" · ") || `${m.pessoas} pessoas`,
-            m.lider && n ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: m.recusas ? M.nao : M.ceu, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 11, color: m.recusas ? "#fff" : M.azul }}>{n}</Text></View> : undefined, i);
+            m.nome, [gestao ? "Você lidera · grade do mês" : null, m.funcoes.join(", ") || null, gestao ? null : "ver a equipe"].filter(Boolean).join(" · ") || `${m.pessoas} pessoas`,
+            gestao && n ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: m.recusas ? M.nao : M.ceu, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 11, color: m.recusas ? "#fff" : M.azul }}>{n}</Text></View> : undefined, i);
         })}
       </View>
       {lidera || temRep ? (
@@ -577,5 +579,16 @@ function AbaAvisos({ d, recarregar }: { d: InicioEscalas; recarregar: () => Prom
       )}
       <Nota>Os mesmos avisos chegam como notificação no celular.</Nota>
     </View>
+  );
+}
+
+/** Botão de vidro no cabeçalho para trocar entre a área do escalado e a do líder. */
+export function TrocarArea({ rotulo, onPress }: { rotulo: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Ir para a ${rotulo.toLowerCase()}`} onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress(); }}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: pressed ? "rgba(255,255,255,0.24)" : "rgba(255,255,255,0.14)", borderWidth: 1, borderColor: "rgba(255,255,255,0.28)" })}>
+      <ArrowLeftRight size={14} color="#fff" />
+      <Text style={{ fontFamily: F.semi, fontSize: 12, color: "#fff" }}>{rotulo}</Text>
+    </Pressable>
   );
 }

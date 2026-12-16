@@ -1,7 +1,8 @@
 /** Participar: escalas dos ministérios e votações da igreja, num só lugar. */
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { CalendarCheck, CheckCircle2, ChevronRight, Clock, Lock, Radio, Vote } from "lucide-react-native";
-import { useCallback, useState } from "react";
+import { CalendarCheck, CheckCircle2, ChevronRight, Clock, Crown, Lock, Radio, Vote } from "lucide-react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Aviso, Cartao, Carregando, Sobre, T, Tela, Titulo } from "@/componentes/ui";
 import { gravarCache, lerCache } from "@/lib/cache";
@@ -9,6 +10,8 @@ import { carregarParticipacao, type Participacao, type VotacaoMembro } from "@/l
 import { AZUL, F, useTema } from "@/lib/tema";
 import { quando } from "@/lib/util";
 import { EscalasVoluntario } from "@/componentes/escalas/Voluntario";
+import { AreaLider } from "@/componentes/escalas/Lider";
+import { FolhaM, M } from "@/componentes/escalas/Pecas";
 import { carregarEscalas, sincronizarLembretes, type InicioEscalas } from "@/lib/escalas";
 
 const SIGILO = { secreta: "Voto secreto", presidencia: "Voto visível só à presidência", aberta: "Voto aberto" };
@@ -22,6 +25,11 @@ function falta(iso: string) {
   if (h < 48) return `em ${h} h`;
   return `em ${Math.round(h / 24)} dias`;
 }
+
+type Area = "escalado" | "lider";
+const CHAVE_AREA = "participar:area";
+/** escolha feita nesta abertura do app (a folha não volta a cada toque) */
+let areaDaSessao: Area | null = null;
 
 export default function Participar() {
   const { c } = useTema();
@@ -38,6 +46,21 @@ export default function Participar() {
     } catch { /* fica o que estava guardado */ }
   }, [params.aba]);
   const [atualizando, setAtualizando] = useState(false);
+  const lidera = !!esc?.lideranca?.length;
+  const [area, setArea] = useState<Area | null>(areaDaSessao);
+  const [lembrar, setLembrar] = useState(false);
+  const [escolher, setEscolher] = useState(false);
+  useEffect(() => {
+    if (!lidera || area) return;
+    AsyncStorage.getItem(CHAVE_AREA).then((v) => {
+      if (v === "escalado" || v === "lider") { areaDaSessao = v; setArea(v); setLembrar(true); }
+      else setEscolher(true);
+    }).catch(() => setEscolher(true));
+  }, [lidera, area]);
+  const irPara = (a: Area, guardar = lembrar) => {
+    areaDaSessao = a; setArea(a); setEscolher(false);
+    if (guardar) AsyncStorage.setItem(CHAVE_AREA, a).catch(() => {}); else AsyncStorage.removeItem(CHAVE_AREA).catch(() => {});
+  };
 
   const carregar = useCallback(async () => {
     const g = await lerCache<Participacao>("participar"); if (g) setD((x) => x ?? g);
@@ -68,12 +91,22 @@ export default function Participar() {
         ))}
       </View>
 
-      {aba === "escalas" ? (esc ? <EscalasVoluntario d={esc} recarregar={carregarEsc} /> : erro ? <Aviso texto={erro} acao={carregar} /> : <Carregando />) : !d ? (erro ? <Aviso texto={erro} acao={carregar} /> : <Carregando />) : aba === "votacoes" ? (
+      {aba === "escalas" ? (esc ? (lidera && area === "lider" ? <AreaLider d={esc} aoArea={() => irPara("escalado")} /> : <EscalasVoluntario d={esc} recarregar={carregarEsc} {...(lidera ? { aoArea: () => irPara("lider") } : {})} />) : erro ? <Aviso texto={erro} acao={carregar} /> : <Carregando />) : !d ? (erro ? <Aviso texto={erro} acao={carregar} /> : <Carregando />) : aba === "votacoes" ? (
         d.votacoes.length === 0 ? <Vazio I={Vote} texto="Nenhuma votação para você no momento. Quando a igreja abrir uma votação, ela aparece aqui e você recebe um aviso." /> : (
           <View style={{ gap: 12 }}>
             {d.votacoes.map((v) => <CartaoVotacao key={v.id} v={v} />)}
           </View>
         )
+      ) : null}
+      {escolher && lidera && aba === "escalas" ? (
+        <FolhaM titulo="Por onde você quer entrar?" sub="Você serve e também lidera. Escolha a área; dá para trocar a qualquer momento pelo botão no topo." aoFechar={() => irPara("escalado", false)}>
+          <OpcaoArea titulo="Área do escalado" texto="As suas escalas: confirmar presença, Não posso, trocas e avisos." Icone={CalendarCheck} selo={esc?.pendentes ? `${esc.pendentes} para responder` : undefined} onPress={() => irPara("escalado")} />
+          <OpcaoArea titulo="Área do líder" texto="Gestão da equipe: montar as escalas, pessoas, ausências e pedidos de datas." Icone={Crown} destaque selo={(() => { const n = esc?.lideranca?.reduce((t, m) => t + m.pendencias.length, 0) ?? 0; return n ? `${n} ${n === 1 ? "pendência" : "pendências"}` : undefined; })()} onPress={() => irPara("lider")} />
+          <Pressable onPress={() => setLembrar(!lembrar)} accessibilityRole="checkbox" accessibilityState={{ checked: lembrar }} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 }}>
+            <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 2, borderColor: lembrar ? M.azul : M.passado, backgroundColor: lembrar ? M.acao : "transparent", alignItems: "center", justifyContent: "center" }}>{lembrar ? <CheckCircle2 size={14} color="#fff" /> : null}</View>
+            <Text style={{ fontFamily: F.regular, fontSize: 14, color: M.grafite }}>Lembrar a minha escolha</Text>
+          </Pressable>
+        </FolhaM>
       ) : null}
     </Tela>
   );
@@ -120,3 +153,17 @@ function CartaoVotacao({ v }: { v: VotacaoMembro }) {
   );
 }
 
+
+function OpcaoArea({ titulo, texto, Icone, selo, destaque, onPress }: { titulo: string; texto: string; Icone: typeof Crown; selo?: string; destaque?: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", gap: 14, alignItems: "flex-start", padding: 16, borderRadius: 20, backgroundColor: pressed ? M.selBg : M.branco, borderWidth: destaque ? 2 : 1.5, borderColor: destaque ? M.azul : M.linha })}>
+      <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: destaque ? M.acao : M.ceu, alignItems: "center", justifyContent: "center" }}><Icone size={22} color={destaque ? "#fff" : M.azul} /></View>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={{ fontFamily: F.negrito, fontSize: 16, color: M.azul }}>{titulo}</Text>
+        <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 18, color: M.medio }}>{texto}</Text>
+        {selo ? <View style={{ alignSelf: "flex-start", marginTop: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: destaque ? M.naoBg : M.pendBg }}><Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: destaque ? M.nao : M.pend }}>{selo}</Text></View> : null}
+      </View>
+      <ChevronRight size={18} color={M.medio} style={{ marginTop: 12 }} />
+    </Pressable>
+  );
+}

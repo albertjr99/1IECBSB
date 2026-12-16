@@ -11,8 +11,8 @@ import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, Text, 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import {
-  Bell, BookOpen, Bookmark, CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Crown, FileText, Fingerprint, HandHeart, Home, Lock, Moon,
-  Music, Music2, Pause, Repeat2, Search, Sparkles, Star, Users, Vote, WifiOff, X,
+  Bell, BookOpen, Bookmark, Briefcase, CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Crown, FileText, Fingerprint, HandHeart, Home, Lock, Moon,
+  Mic, Music, Music2, Pause, Repeat2, Search, Sparkles, Star, Users, Vote, WifiOff, X,
 } from "lucide-react-native";
 import { Logo } from "@/componentes/ui";
 import { CLARA, Degrade, Ondas } from "@/componentes/escalas/Pecas";
@@ -491,6 +491,85 @@ function CenaOfertar({ largura }: PropsCena) {
   );
 }
 
+function CenaGabinete({ largura }: PropsCena) {
+  const v = useSequencia(2, 600, 200);
+  const assunto = useDepois(1500);
+  const hora = useDepois(2700);
+  const pediu = useDepois(3900);
+  const confirmou = useDepois(5300);
+  const av = useTransicao(confirmou, 520);
+  const chip = (t: string, on: boolean, larg?: number) => (
+    <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, minWidth: larg, alignItems: "center", borderColor: on ? AZUL : P.linha, backgroundColor: on ? AZUL : "transparent" }}>
+      <Text style={{ fontFamily: F.semi, fontSize: 12.5, color: on ? "#fff" : P.grafite }}>{t}</Text>
+    </View>
+  );
+  return (
+    <View style={{ width: largura, gap: 12 }}>
+      <Animated.View style={[{ opacity: av }, { transform: [{ translateY: av.interpolate({ inputRange: [0, 1], outputRange: [-30, 0] }) }] }]}>
+        <Aviso Icone={Briefcase} titulo="Gabinete confirmado" texto="Pr. Hilário José · terça, 14:45. Você recebe um lembrete na véspera." />
+      </Animated.View>
+      <Animated.View style={surgir(v[0]!)}>
+        <Moldura style={{ gap: 12 }}>
+          <Exemplo />
+          <Sobre>Marcar gabinete</Sobre>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Iniciais nome="Hilário José" tam={42} cor={NOITE} />
+            <View style={{ flex: 1 }}><Tx s={15} f={F.negrito}>Pr. Hilário José</Tx><Tx s={12} cor={P.medio}>Pastor-Presidente</Tx></View>
+          </View>
+          <View style={{ gap: 6 }}>
+            <View>{chip("Assuntos pessoais", assunto)}<Toque quando={1500} style={{ top: -4, left: 40 }} /></View>
+            {chip("Assuntos administrativos da igreja", false)}
+          </View>
+          <Animated.View style={[{ flexDirection: "row", gap: 6 }, surgir(v[1]!, 10)]}>
+            {["14:00", "14:45", "15:30", "16:15"].map((h, k) => <View key={h}>{chip(h, hora && k === 1, 58)}{k === 1 ? <Toque quando={2700} style={{ top: -6, left: 6 }} /> : null}</View>)}
+          </Animated.View>
+          <View>
+            <View style={{ height: 44, borderRadius: 999, backgroundColor: pediu ? P.ok : AZUL, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}>
+              {pediu ? <Check size={16} color="#fff" strokeWidth={2.6} /> : null}
+              <Text style={{ fontFamily: F.negrito, fontSize: 12, letterSpacing: 1, textTransform: "uppercase", color: "#fff" }}>{pediu ? "Pedido enviado" : "Pedir este horário"}</Text>
+            </View>
+            <Toque quando={3900} style={{ top: -1, left: "50%", marginLeft: -23 }} />
+          </View>
+        </Moldura>
+      </Animated.View>
+    </View>
+  );
+}
+
+function CenaPalavra({ largura }: PropsCena) {
+  const v = useSequencia(2, 700, 150);
+  const lidos = [useDepois(1600), useDepois(2600), useDepois(3600)];
+  return (
+    <View style={{ width: largura, gap: 12 }}>
+      <Animated.View style={surgir(v[0]!)}>
+        <Moldura style={{ gap: 10 }}>
+          <Exemplo />
+          <Sobre>Plano de leitura · dia 12</Sobre>
+          <Tx s={17} f={F.negrito}>Novo Testamento em 90 dias</Tx>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: P.ceu, overflow: "hidden" }}><View style={{ width: lidos[2] ? "14%" : "12%", height: 6, backgroundColor: AZUL }} /></View>
+          {["Mateus 26", "Mateus 27", "Mateus 28"].map((c, k) => (
+            <View key={c} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <View>
+                <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: lidos[k] ? P.ok : P.linha, backgroundColor: lidos[k] ? P.ok : "transparent", alignItems: "center", justifyContent: "center" }}>{lidos[k] ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
+                <Toque quando={1600 + k * 1000} style={{ top: -12, left: -12 }} />
+              </View>
+              <Tx s={14} f={F.semi} cor={lidos[k] ? P.medio : P.grafite} style={lidos[k] ? { textDecorationLine: "line-through" } : undefined}>{c}</Tx>
+            </View>
+          ))}
+          {lidos[2] ? <Pilula texto="12 dias seguidos" cor={P.ok} bg={P.okBg} /> : null}
+        </Moldura>
+      </Animated.View>
+      <Animated.View style={surgir(v[1]!)}>
+        <View style={{ borderRadius: 22, padding: 16, gap: 6, backgroundColor: AZUL, borderWidth: 1, borderColor: "rgba(217,230,239,0.35)", overflow: "hidden" }}>
+          <Sobre cor="rgba(255,255,255,0.7)">Sermão de domingo</Sobre>
+          <Tx s={17} f={F.negrito} cor="#fff">A luz que veio ao mundo</Tx>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Mic size={13} color="#fff" /><Tx s={12.5} cor="rgba(255,255,255,0.85)">Esboço, versículos e as suas anotações</Tx></View>
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
 function CenaAvisos({ largura }: PropsCena) {
   const v = useSequencia(4, 420, 200);
   const escuro = useDepois(3600);
@@ -557,13 +636,15 @@ const PASSOS: Passo[] = [
     texto: ({ modo }) => (modo === "novidade" ? "Preparamos um tour rápido com tudo o que o aplicativo da igreja faz, inclusive o que você talvez ainda não usou." : "Este é o aplicativo da 1ª IEC Brasília. Em um minuto, veja tudo o que dá para fazer nele."),
     Cena: CenaAbertura,
   },
-  { chip: "Início", Icone: Home, titulo: () => "A semana da igreja na tela inicial", texto: () => "O boletim de domingo, a agenda de cultos e eventos, a pastoral e os avisos, sempre atualizados.", Cena: CenaInicio },
+  { chip: "Início", Icone: Home, titulo: () => "A semana da igreja na tela inicial", texto: () => "O boletim de domingo, a agenda de cultos, a pastoral, os avisos e as inscrições abertas em eventos, sempre atualizados.", Cena: CenaInicio },
   { chip: "Bíblia", Icone: BookOpen, titulo: () => "Bíblia ARA e NVI, até sem internet", texto: () => "Leia, pesquise e guarde os seus versículos preferidos. As duas versões ficam salvas no seu celular.", Cena: CenaBiblia },
   { chip: "Hinário", Icone: Music, titulo: () => "Salmos e Hinos na palma da mão", texto: () => "Encontre qualquer hino pelo número, pelo título ou por um trecho da letra, e marque os seus favoritos.", Cena: CenaHinario },
   { chip: "Escalas", Icone: CalendarCheck, titulo: () => "As escalas dos ministérios no app", texto: () => "Quem serve recebe a escala, confirma a presença com um toque e ganha lembretes antes do culto. Veja um exemplo.", Cena: CenaEscala },
-  { chip: "Escalas", Icone: Users, titulo: () => "Equipe, repertório e cifras", texto: () => "Veja quem vai servir com você, as músicas com tom e cifra, e peça troca se precisar. Ainda não serve? Fale com a liderança de um ministério.", Cena: CenaEquipe },
+  { chip: "Escalas", Icone: Users, titulo: () => "Equipe, repertório e cifras", texto: () => "Veja quem vai servir com você, as músicas com tom e cifra, e peça troca se precisar. Quem lidera tem uma área só para a gestão da equipe.", Cena: CenaEquipe },
   { chip: "Participar", Icone: Vote, titulo: () => "Vote nas assembleias pelo celular", texto: () => "Quando a igreja abre uma votação, você recebe um aviso e vota com segurança, de onde estiver.", Cena: CenaVotacao },
   { chip: "Ofertar", Icone: HandHeart, titulo: () => "Dízimos e ofertas com Pix", texto: () => "Escolha dízimo, oferta ou missões, digite o valor e pague com Pix copia e cola ou QR Code, no app do seu banco.", Cena: CenaOfertar },
+  { chip: "Gabinete", Icone: Briefcase, titulo: () => "Converse com o pastor", texto: () => "Escolha o pastor, o assunto e um horário livre no gabinete. Ele confirma ou sugere outro horário, e você é avisado no celular.", Cena: CenaGabinete },
+  { chip: "Palavra", Icone: BookOpen, titulo: () => "Plano de leitura e sermão de domingo", texto: () => "Siga um plano diário de leitura com lembrete e acompanhe o esboço do sermão, com os versículos e as suas anotações.", Cena: CenaPalavra },
   { chip: "Do seu jeito", Icone: Bell, titulo: () => "Avisos na hora e o app do seu jeito", texto: () => "Receba os avisos da igreja, use o modo escuro, aumente a letra e entre com a sua biometria.", Cena: CenaAvisos },
   { chip: "Pronto", Icone: Check, titulo: () => "Tudo pronto!", texto: () => "Que este aplicativo ajude você a caminhar junto com a igreja todos os dias.", Cena: CenaFim },
 ];

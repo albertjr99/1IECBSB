@@ -35,7 +35,9 @@ export default function Abas() {
     <Tabs
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.fundo } }}
       tabBar={({ state, navigateToTab }) => (
-        <View style={{ flexDirection: "row", backgroundColor: c.sup, borderTopWidth: 1, borderTopColor: c.borda, paddingBottom: Math.max(ins.bottom, 8), paddingTop: 6 }}>
+        // barra flutuante em pílula: reserva o espaço (o conteúdo não passa por baixo)
+        <View style={{ backgroundColor: c.fundo, paddingHorizontal: 12, paddingTop: 6, paddingBottom: Math.max(ins.bottom, 10) }}>
+        <View style={{ flexDirection: "row", backgroundColor: c.sup, borderRadius: 28, paddingVertical: 6, paddingHorizontal: 4, borderWidth: c.escuro ? 1 : 0, borderColor: c.borda, shadowColor: "#002A47", shadowOpacity: c.escuro ? 0 : 0.12, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: c.escuro ? 0 : 8 }}>
           {state.routes.map((r, i) => {
             const a = ABAS.find((x) => x.nome === r.name);
             if (!a) return null;
@@ -50,21 +52,24 @@ export default function Abas() {
                   Haptics.selectionAsync().catch(() => {});
                   if (!ativo) navigateToTab(r.key);
                 }}
-                style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 4 }}
+                style={{ flex: 1, alignItems: "center", gap: 3, paddingVertical: 2 }}
               >
-                <View style={{ height: 3, width: 22, backgroundColor: ativo ? "#CC2127" : "transparent", marginBottom: 3 }} />
-                <View>
+                <View style={{ width: 54, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: ativo ? c.realce : "transparent" }}>
                   <a.Icone size={22} color={cor} strokeWidth={ativo ? 2.3 : 1.8} />
                   {a.nome === "participar" && aviso > 0 ? (
-                    <View style={{ position: "absolute", top: -5, right: -10, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: "#CC2127", borderWidth: 2, borderColor: c.sup, alignItems: "center", justifyContent: "center" }}>
+                    <View style={{ position: "absolute", top: -3, right: 6, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: "#CC2127", borderWidth: 2, borderColor: c.sup, alignItems: "center", justifyContent: "center" }}>
                       <Text style={{ fontFamily: F.negrito, fontSize: 9.5, color: "#fff" }}>{aviso}</Text>
                     </View>
                   ) : null}
                 </View>
-                <Text style={{ fontFamily: ativo ? F.negrito : F.medio, fontSize: 10.5, color: cor }}>{a.rotulo}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
+                  {ativo ? <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: "#CC2127" }} /> : null}
+                  <Text style={{ fontFamily: ativo ? F.negrito : F.medio, fontSize: 10.5, color: cor }}>{a.rotulo}</Text>
+                </View>
               </Pressable>
             );
           })}
+        </View>
         </View>
       )}
     >

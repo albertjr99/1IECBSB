@@ -35,6 +35,9 @@ export type Inicio = {
   avisos: { titulo: string; texto: string; destaque: boolean }[];
   votacoes: { id: string; titulo: string; situacao: "agendada" | "em_andamento" | "encerrada"; fim: string; inicio: string; token: string; votou: boolean }[];
   reunioes: Reuniao[];
+  inscricoes?: { id: string; titulo: string; data: string; inscrito: boolean }[];
+  sermao?: { data: string; titulo: string; pregador: string } | null;
+  gabinete?: { sugestao: { pastor: string; inicio: string } | null; proximo: { pastor: string; inicio: string } | null; pastorPendentes: number | null } | null;
 };
 
 export type Cedula =

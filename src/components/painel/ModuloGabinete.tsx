@@ -1,0 +1,401 @@
+/**
+ * Painel → Gabinete pastoral: pedidos dos membros, a semana do pastor e os
+ * horários de atendimento. Cada pastor vê a própria agenda; o administrador
+ * troca entre os pastores.
+ */
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Briefcase, CalendarOff, Check, ChevronLeft, ChevronRight, Clock, Loader2, Lock, Plus, RefreshCw, Settings2, Smartphone, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { gabPainel, gabPainelConfig, gabPainelResponder } from "@/lib/api-gabinete";
+import { ASSUNTO_CURTO, NOMES_DIAS, type Bloqueio, type DiaAtendimento, type FaixaAtendimento, type PedidoGabinete } from "@/lib/gabinete";
+import { emBrasilia, diaBrasilia, dataBR } from "@/lib/datas";
+import { cn } from "@/lib/utils";
+import { Camada } from "./Camada";
+import "./secretaria/secretaria.css";
+
+type Dados = Awaited<ReturnType<typeof gabPainel>>;
+type Agenda = Dados["agendas"][number];
+
+const p2 = (n: number) => String(n).padStart(2, "0");
+const horaDe = (iso: string) => { const b = emBrasilia(iso); return `${p2(b.hora)}:${p2(b.minuto)}`; };
+const diaCurto = (iso: string) => { const b = emBrasilia(iso); return `${NOMES_DIAS[b.semana]}, ${p2(b.dia)}/${p2(b.mes)}`; };
+const iniciais = (n: string) => n.split(" ").filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+function haQuanto(iso: string) {
+  const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (min < 60) return `há ${Math.max(1, min)} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `há ${h} h`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "ontem" : `há ${d} dias`;
+}
+function somaDias(dia: string, n: number) { const d = new Date(`${dia}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function segundaDe(dia: string) { const s = new Date(`${dia}T12:00:00Z`).getUTCDay(); return somaDias(dia, s === 0 ? -6 : 1 - s); }
+
+export function ModuloGabinete() {
+  const [d, setD] = useState<Dados | null>(null);
+  const [erro, setErro] = useState("");
+  const [sel, setSel] = useState<string | null>(null);
+  const [horarios, setHorarios] = useState(false);
+  const carregar = useCallback(() => gabPainel().then((r) => { setD(r); setErro(""); setSel((s) => s ?? r.meu ?? r.agendas[0]?.pastor.id ?? null); }).catch((e) => setErro(e instanceof Error ? e.message : "Erro")), []);
+  useEffect(() => { void carregar(); }, [carregar]);
+
+  if (erro) return <p className="p-8 text-center text-p-suave">{erro}</p>;
+  if (!d) return <div className="grid min-h-[50vh] place-items-center"><Loader2 className="animate-spin text-p-suave" /></div>;
+  const ag = d.agendas.find((a) => a.pastor.id === sel) ?? d.agendas[0];
+  if (!ag) return <p className="p-8 text-center text-p-suave">Nenhum pastor no grupo “Pastores” da página Liderança do site.</p>;
+  const visiveis = d.podeTodos ? d.agendas : d.agendas.filter((a) => a.pastor.id === d.meu);
+  const semana = ag.proximos.filter((p) => Date.parse(p.inicio) < Date.now() + 7 * 864e5).length;
+
+  return (
+    <div className="ef sec sec-mesa mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)] gap-6 p-4 sm:p-8">
+      <header className="sec-capa relative isolate overflow-hidden px-3 pb-3 text-white sm:px-4 sm:pb-4">
+        <img src="/marca/grafismo-monte-transparente-branco.svg" alt="" className="pointer-events-none absolute -right-24 -top-24 -z-10 w-[640px] opacity-[0.08]" />
+        <div className="flex flex-wrap items-start justify-between gap-4 px-3 pt-6 sm:px-6 sm:pt-8">
+          <div className="min-w-0">
+            <p className="sec-sobre">Igreja</p>
+            <h1 className="mt-2 text-[32px] font-bold leading-none tracking-[-0.025em] sm:text-[38px]">Gabinete pastoral</h1>
+            <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-white/75 max-sm:hidden">Os membros pedem um horário pelo app. Confirme, sugira outro horário ou recuse: a pessoa é avisada no celular na hora.</p>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={() => setHorarios(true)} className="ef-btn ef-btn-vidro !h-10 !rounded-full"><Settings2 size={15} /> Horários de atendimento</button>
+            <button onClick={() => { setD(null); void carregar(); }} className="ef-btn ef-btn-vidro !h-10 !w-10 !rounded-full !px-0" aria-label="Atualizar" title="Buscar de novo"><RefreshCw size={15} /></button>
+          </div>
+        </div>
+        <div className="mt-5 grid grid-cols-3 gap-2.5 px-1 sm:gap-3 sm:px-2">
+          {[["Aguardando resposta", ag.pendentes.length, "pedidos novos"], ["Próximos 7 dias", semana, "conversas confirmadas"], ["Próximas", ag.proximos.length, "confirmadas ao todo"]].map(([r, v, dica]) => (
+            <div key={r as string} className="sec-numero px-4 py-3 sm:px-5">
+              <span className="block truncate text-[10px] font-bold uppercase tracking-[0.14em] text-white/60 sm:text-[11px]">{r}</span>
+              <span className="ef-num mt-1 block text-[26px] font-bold leading-none sm:text-[30px]">{v}</span>
+              <span className="mt-1 block truncate text-[11.5px] text-white/65 sm:text-[12.5px]">{dica}</span>
+            </div>
+          ))}
+        </div>
+        {visiveis.length > 1 && (
+          <nav className="sec-abas mx-1 mt-3 flex gap-1 overflow-x-auto sm:mx-2 sm:mt-4" role="tablist" aria-label="Pastor">
+            {visiveis.map((a) => {
+              const ativa = a.pastor.id === ag.pastor.id;
+              return (
+                <button key={a.pastor.id} role="tab" aria-selected={ativa} onClick={() => setSel(a.pastor.id)} className={cn("sec-aba2 flex h-11 shrink-0 items-center gap-2 px-4 text-[14px] font-semibold", !ativa && "text-white/75 hover:bg-white/10 hover:text-white")}>
+                  {a.pastor.foto ? <img src={a.pastor.foto} alt="" className="size-6 rounded-full object-cover" /> : <Briefcase size={16} />}
+                  {a.pastor.nome}
+                  {!!a.pendentes.length && <span className={cn("ef-num grid h-[19px] min-w-[19px] place-items-center rounded-full px-1 text-[10.5px] font-bold", ativa ? "bg-destaque text-white" : "bg-white text-[#002a47]")}>{a.pendentes.length}</span>}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+      </header>
+
+      {!ag.pastor.faixas.length && (
+        <div className="sec-ingresso sec-ingresso-falta flex flex-wrap items-center gap-4 p-5">
+          <span className="sec-icone-3d sec-icone-3d-aviso grid size-12 shrink-0 place-items-center"><Clock size={22} /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[16px] font-bold text-p-texto">Defina os horários de atendimento de {ag.pastor.nome}</p>
+            <p className="mt-0.5 text-[13.5px] text-p-suave">Os membros só conseguem pedir gabinete nos dias e horas que estiverem aqui.</p>
+          </div>
+          <button onClick={() => setHorarios(true)} className="ef-btn ef-btn-pri !h-11 !rounded-full">Definir horários</button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
+          <h2 className="flex items-center gap-2 text-[16px] font-bold text-p-texto">Aguardando resposta {!!ag.pendentes.length && <span className="sec-selo sec-selo-aviso">{ag.pendentes.length}</span>}</h2>
+          {!ag.pendentes.length && <p className="sec-cartao p-5 text-[14px] text-p-suave">Nenhum pedido esperando. Quando um membro pedir, aparece aqui e {ag.pastor.membroId ? "o pastor recebe um aviso no celular" : "aparece também no app do pastor, se o login dele estiver ligado nos horários"}.</p>}
+          {ag.pendentes.map((p) => <CartaoPedido key={p.id} p={p} ag={ag} aoMudar={carregar} />)}
+          {!!ag.sugeridos.length && (
+            <>
+              <h3 className="mt-2 text-[13px] font-bold uppercase tracking-[0.12em] text-p-suave">Esperando o membro aceitar</h3>
+              {ag.sugeridos.map((p) => (
+                <div key={p.id} className="sec-cartao flex items-center gap-3 p-4">
+                  <Iniciais nome={p.membroNome} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[14.5px] font-bold text-p-texto">{p.membroNome}</p>
+                    <p className="text-[12.5px] text-p-suave">Sugerido: {p.sugestao ? `${diaCurto(p.sugestao.inicio)} às ${horaDe(p.sugestao.inicio)}` : "—"}</p>
+                  </div>
+                  <span className="sec-selo bg-p-realce text-p-acento">{ASSUNTO_CURTO[p.assunto]}</span>
+                </div>
+              ))}
+            </>
+          )}
+          <h3 className="mt-2 text-[13px] font-bold uppercase tracking-[0.12em] text-p-suave">Próximas conversas</h3>
+          {!ag.proximos.length ? <p className="text-[14px] text-p-suave">Nenhuma conversa confirmada.</p> : ag.proximos.slice(0, 12).map((p) => <Proximo key={p.id} p={p} aoMudar={carregar} />)}
+        </section>
+        <Semana ag={ag} />
+      </div>
+
+      {horarios && <JanelaHorarios ag={ag} membros={d.membros} aoFechar={() => setHorarios(false)} aoSalvar={() => { setHorarios(false); void carregar(); }} />}
+    </div>
+  );
+}
+
+function Iniciais({ nome }: { nome: string }) {
+  return <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[linear-gradient(160deg,#0a5384,#00436f)] text-[13px] font-bold text-white">{iniciais(nome)}</span>;
+}
+
+function CartaoPedido({ p, ag, aoMudar }: { p: PedidoGabinete; ag: Agenda; aoMudar: () => void }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [janela, setJanela] = useState<"sugerir" | "recusar" | null>(null);
+  const responder = async (acao: "confirmar" | "sugerir" | "recusar", extra: { inicio?: string; mensagem?: string } = {}) => {
+    setOcupado(true);
+    try {
+      await gabPainelResponder({ data: { id: p.id, acao, ...extra } });
+      toast.success({ confirmar: "Confirmado. O membro foi avisado.", sugerir: "Sugestão enviada ao membro.", recusar: "Pedido recusado. O membro foi avisado." }[acao]);
+      setJanela(null); aoMudar();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setOcupado(false); }
+  };
+  return (
+    <article className="sec-cartao grid gap-3 p-4">
+      <div className="flex items-center gap-3">
+        <Iniciais nome={p.membroNome} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-bold text-p-texto">{p.membroNome}</p>
+          <p className="text-[12.5px] text-p-suave">pediu {haQuanto(p.criadoEm)}</p>
+        </div>
+        <span className="sec-selo bg-p-realce text-p-acento">{ASSUNTO_CURTO[p.assunto]}</span>
+      </div>
+      <p className="flex items-center gap-2 text-[14px] font-semibold text-p-texto"><Clock size={16} className="text-p-acento" />{diaCurto(p.inicio)} · {horaDe(p.inicio)} às {horaDe(p.fim)}</p>
+      <div className="flex flex-wrap gap-2">
+        <button disabled={ocupado} onClick={() => responder("confirmar")} className="ef-btn ef-btn-pri !h-10 !rounded-full">{ocupado ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Confirmar</button>
+        <button disabled={ocupado} onClick={() => setJanela("sugerir")} className="ef-btn ef-btn-sec !h-10 !rounded-full">Outro horário</button>
+        <button disabled={ocupado} onClick={() => setJanela("recusar")} className="ef-btn ef-btn-fantasma !h-10 !rounded-full">Recusar</button>
+      </div>
+      {janela === "sugerir" && <JanelaSugerir ag={ag} pedido={p} ocupado={ocupado} aoFechar={() => setJanela(null)} aoEscolher={(inicio, mensagem) => responder("sugerir", { inicio, mensagem })} />}
+      {janela === "recusar" && <JanelaRecado titulo="Recusar o pedido" texto={`${p.membroNome} recebe o aviso de que não será possível neste horário e pode pedir outro.`} botao="Recusar" ocupado={ocupado} aoFechar={() => setJanela(null)} aoEnviar={(m) => responder("recusar", { mensagem: m })} />}
+    </article>
+  );
+}
+
+function Proximo({ p, aoMudar }: { p: PedidoGabinete; aoMudar: () => void }) {
+  const [janela, setJanela] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const desmarcar = async (mensagem: string) => {
+    setOcupado(true);
+    try { await gabPainelResponder({ data: { id: p.id, acao: "cancelar", mensagem } }); toast.success("Desmarcado. O membro foi avisado."); setJanela(false); aoMudar(); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setOcupado(false); }
+  };
+  return (
+    <div className="sec-cartao flex items-center gap-3 p-3.5">
+      <Iniciais nome={p.membroNome} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[14.5px] font-bold text-p-texto">{p.membroNome}</p>
+        <p className="text-[12.5px] text-p-suave">{diaCurto(p.inicio)} · {horaDe(p.inicio)} · {ASSUNTO_CURTO[p.assunto]}</p>
+      </div>
+      <button onClick={() => setJanela(true)} className="ef-btn ef-btn-fantasma !h-9 !rounded-full !px-3 !text-[11px]">Desmarcar</button>
+      {janela && <JanelaRecado titulo="Desmarcar a conversa" texto={`${p.membroNome} recebe um aviso de que a conversa de ${diaCurto(p.inicio)} às ${horaDe(p.inicio)} foi desmarcada.`} botao="Desmarcar" ocupado={ocupado} aoFechar={() => setJanela(false)} aoEnviar={desmarcar} />}
+    </div>
+  );
+}
+
+function Janela({ titulo, aoFechar, children, largura = "max-w-[560px]" }: { titulo: string; aoFechar: () => void; children: React.ReactNode; largura?: string }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") aoFechar(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [aoFechar]);
+  return (
+    <Camada>
+      <div className="sec sec-veu fixed inset-0 z-[70] grid place-items-center p-4" onClick={aoFechar}>
+        <div className={cn("ef sec-janela grid max-h-[90vh] w-full grid-rows-[auto_1fr] overflow-hidden", largura)} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={titulo}>
+          <header className="flex items-center gap-3 border-b border-p-borda px-6 py-4">
+            <h2 className="flex-1 text-[18px] font-bold text-p-texto">{titulo}</h2>
+            <button onClick={aoFechar} className="sec-fechar grid size-9 place-items-center text-p-suave" aria-label="Fechar"><X size={18} /></button>
+          </header>
+          <div className="overflow-y-auto p-6">{children}</div>
+        </div>
+      </div>
+    </Camada>
+  );
+}
+
+function JanelaRecado({ titulo, texto, botao, ocupado, aoFechar, aoEnviar }: { titulo: string; texto: string; botao: string; ocupado: boolean; aoFechar: () => void; aoEnviar: (m: string) => void }) {
+  const [m, setM] = useState("");
+  return (
+    <Janela titulo={titulo} aoFechar={aoFechar}>
+      <p className="text-[14px] text-p-texto-2">{texto}</p>
+      <label className="mt-4 grid gap-1.5 text-[13px] font-semibold text-p-texto">Recado (opcional)
+        <textarea value={m} onChange={(e) => setM(e.target.value.slice(0, 280))} rows={3} className="ef-campo !h-auto !rounded-2xl py-2.5" placeholder="Ex.: Estarei viajando nesta semana. Podemos marcar para a próxima?" />
+      </label>
+      <div className="mt-5 flex justify-end gap-2">
+        <button onClick={aoFechar} className="ef-btn ef-btn-fantasma !h-10 !rounded-full">Voltar</button>
+        <button disabled={ocupado} onClick={() => aoEnviar(m)} className="ef-btn ef-btn-pri !h-10 !rounded-full">{ocupado && <Loader2 size={15} className="animate-spin" />} {botao}</button>
+      </div>
+    </Janela>
+  );
+}
+
+function JanelaSugerir({ ag, pedido, ocupado, aoFechar, aoEscolher }: { ag: Agenda; pedido: PedidoGabinete; ocupado: boolean; aoFechar: () => void; aoEscolher: (inicio: string, mensagem: string) => void }) {
+  const dias = ag.agenda.map((x) => ({ ...x, horas: x.horas.filter((h) => h.livre || h.inicio === pedido.inicio) })).filter((x) => x.horas.length);
+  const [dia, setDia] = useState(dias[0]?.dia ?? "");
+  const [hora, setHora] = useState("");
+  const [m, setM] = useState("");
+  const doDia = dias.find((x) => x.dia === dia);
+  return (
+    <Janela titulo={`Sugerir outro horário a ${pedido.membroNome.split(" ")[0]}`} aoFechar={aoFechar} largura="max-w-[640px]">
+      {!dias.length ? <p className="text-[14px] text-p-suave">Não há horários livres na agenda. Abra “Horários de atendimento” para incluir mais.</p> : (
+        <div className="grid gap-4">
+          <p className="text-[13.5px] text-p-suave">Pedido: {diaCurto(pedido.inicio)} às {horaDe(pedido.inicio)}. Escolha um horário livre; o membro aceita pelo app.</p>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {dias.map((x) => {
+              const b = emBrasilia(`${x.dia}T15:00:00Z`);
+              return (
+                <button key={x.dia} onClick={() => { setDia(x.dia); setHora(""); }} className={cn("grid w-[66px] shrink-0 justify-items-center rounded-2xl border py-2", dia === x.dia ? "border-p-acento bg-p-acento text-white" : "border-p-borda bg-p-superficie text-p-texto")}>
+                  <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] opacity-80">{NOMES_DIAS[b.semana]!.slice(0, 3)}</span>
+                  <span className="ef-num text-[19px] font-bold">{p2(b.dia)}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+            {doDia?.horas.map((h) => <button key={h.inicio} disabled={h.inicio === pedido.inicio} onClick={() => setHora(h.inicio)} className={cn("h-10 rounded-xl border text-[14px] font-bold", hora === h.inicio ? "border-p-acento bg-p-acento text-white" : "border-p-borda bg-p-superficie text-p-texto", h.inicio === pedido.inicio && "opacity-40")}>{h.hora}</button>)}
+          </div>
+          <label className="grid gap-1.5 text-[13px] font-semibold text-p-texto">Recado (opcional)
+            <input value={m} onChange={(e) => setM(e.target.value.slice(0, 280))} className="ef-campo !rounded-xl" placeholder="Ex.: Nesse horário estarei no hospital." />
+          </label>
+          <div className="flex justify-end gap-2">
+            <button onClick={aoFechar} className="ef-btn ef-btn-fantasma !h-10 !rounded-full">Voltar</button>
+            <button disabled={!hora || ocupado} onClick={() => aoEscolher(hora, m)} className="ef-btn ef-btn-pri !h-10 !rounded-full">{ocupado && <Loader2 size={15} className="animate-spin" />} Sugerir este horário</button>
+          </div>
+        </div>
+      )}
+    </Janela>
+  );
+}
+
+function Semana({ ag }: { ag: Agenda }) {
+  const hoje = diaBrasilia();
+  const [ini, setIni] = useState(() => segundaDe(hoje));
+  const porInicio = useMemo(() => {
+    const m = new Map<string, { nome: string; tipo: "ok" | "pend" | "sug" }>();
+    for (const p of ag.proximos) m.set(p.inicio, { nome: p.membroNome, tipo: "ok" });
+    for (const p of ag.pendentes) m.set(p.inicio, { nome: p.membroNome, tipo: "pend" });
+    for (const p of ag.sugeridos) if (p.sugestao) m.set(p.sugestao.inicio, { nome: p.membroNome, tipo: "sug" });
+    return m;
+  }, [ag]);
+  const porDia = useMemo(() => new Map(ag.agenda.map((x: DiaAtendimento) => [x.dia, x])), [ag]);
+  const dias = Array.from({ length: 7 }, (_, i) => somaDias(ini, i));
+  const bloqueio = (dia: string) => ag.pastor.bloqueios.find((b: Bloqueio) => dia >= b.de && dia <= b.ate);
+  const fim = somaDias(ini, 6);
+  return (
+    <section className="sec-cartao grid gap-4 p-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-[16px] font-bold text-p-texto">Semana</h2>
+        <span className="text-[13px] text-p-suave">{dataBR(ini).slice(0, 5)} a {dataBR(fim).slice(0, 5)}</span>
+        <div className="ml-auto flex gap-1.5">
+          <button onClick={() => setIni(somaDias(ini, -7))} disabled={ini <= segundaDe(hoje)} className="grid size-9 place-items-center rounded-full border border-p-borda text-p-acento disabled:opacity-30" aria-label="Semana anterior"><ChevronLeft size={17} /></button>
+          <button onClick={() => setIni(somaDias(ini, 7))} disabled={somaDias(ini, 7) > somaDias(hoje, 42)} className="grid size-9 place-items-center rounded-full border border-p-borda text-p-acento disabled:opacity-30" aria-label="Próxima semana"><ChevronRight size={17} /></button>
+        </div>
+      </div>
+      <div className="grid grid-cols-[repeat(7,minmax(0,1fr))] gap-1.5 overflow-x-auto">
+        {dias.map((dia) => {
+          const b = emBrasilia(`${dia}T15:00:00Z`);
+          const bl = bloqueio(dia);
+          const horas = porDia.get(dia)?.horas ?? [];
+          return (
+            <div key={dia} className={cn("grid min-w-[92px] content-start gap-1.5 rounded-2xl p-1.5", dia === hoje && "bg-p-realce")}>
+              <div className="py-1 text-center"><p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-p-suave">{NOMES_DIAS[b.semana]!.slice(0, 3)}</p><p className="ef-num text-[18px] font-bold text-p-acento">{p2(b.dia)}</p></div>
+              {bl ? <p className="rounded-xl bg-[repeating-linear-gradient(135deg,var(--p-realce)_0_6px,transparent_6px_12px)] p-2 text-center text-[11px] text-p-suave"><CalendarOff size={13} className="mx-auto mb-1" />{bl.motivo || "Bloqueado"}</p>
+                : !horas.length ? <p className="px-1 pt-1 text-center text-[11px] leading-tight text-p-suave/70">{dia < hoje ? "passou" : "sem atendimento"}</p>
+                : horas.map((h) => {
+                  const o = porInicio.get(h.inicio);
+                  return (
+                    <div key={h.inicio} className={cn("rounded-xl px-2 py-1.5 text-[11px] leading-tight",
+                      o?.tipo === "ok" ? "bg-p-acento text-white" : o?.tipo === "pend" ? "bg-[rgba(245,180,40,0.16)] text-[#8a5a00] ring-1 ring-[rgba(245,180,40,0.6)]" : o?.tipo === "sug" ? "bg-p-realce text-p-acento ring-1 ring-p-acento/30" : h.livre ? "border border-dashed border-p-borda text-p-suave" : "bg-p-realce text-p-suave")}>
+                      <b className="ef-num">{h.hora}</b><br />{o ? o.nome.split(" ").slice(0, 2).join(" ") : h.livre ? "livre" : "ocupado"}
+                    </div>
+                  );
+                })}
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-p-suave">
+        <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-p-acento" />Confirmado</span>
+        <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-[rgba(245,180,40,0.3)] ring-1 ring-[rgba(245,180,40,0.6)]" />Aguardando resposta</span>
+        <span className="flex items-center gap-1.5"><span className="size-3 rounded border border-dashed border-p-borda" />Livre</span>
+        <span className="flex items-center gap-1.5"><Lock size={12} />O assunto é só “pessoais” ou “administrativos”; nada da conversa fica guardado.</span>
+      </div>
+    </section>
+  );
+}
+
+function JanelaHorarios({ ag, membros, aoFechar, aoSalvar }: { ag: Agenda; membros: { id: string; nome: string }[]; aoFechar: () => void; aoSalvar: () => void }) {
+  const [faixas, setFaixas] = useState<FaixaAtendimento[]>(ag.pastor.faixas);
+  const [duracao, setDuracao] = useState(ag.pastor.duracao);
+  const [local, setLocal] = useState(ag.pastor.local);
+  const [membroId, setMembroId] = useState(ag.pastor.membroId ?? "");
+  const [bloqueios, setBloqueios] = useState<Bloqueio[]>(ag.pastor.bloqueios);
+  const [novo, setNovo] = useState({ de: "", ate: "", motivo: "" });
+  const [salvando, setSalvando] = useState(false);
+  // sugere o cadastro do app pelo nome do pastor
+  const palavras = ag.pastor.nome.replace(/^Pr\.?\s*/i, "").toLowerCase().split(" ").filter((w) => w.length > 2);
+  const sugestao = !membroId ? membros.find((m) => palavras.every((w) => m.nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(w.normalize("NFD").replace(/[̀-ͯ]/g, "")))) : undefined;
+  const mudar = (i: number, x: Partial<FaixaAtendimento>) => setFaixas((l) => l.map((f, k) => (k === i ? { ...f, ...x } : f)));
+  const salvar = async () => {
+    setSalvando(true);
+    try { await gabPainelConfig({ data: { pastorId: ag.pastor.id, faixas, duracao, local, membroId: membroId || null, bloqueios } }); toast.success("Agenda salva. Os horários já aparecem no app."); aoSalvar(); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setSalvando(false); }
+  };
+  return (
+    <Janela titulo={`Horários de atendimento · ${ag.pastor.nome}`} aoFechar={aoFechar} largura="max-w-[760px]">
+      <div className="grid gap-6">
+        <section className="grid gap-2.5">
+          <h3 className="text-[14px] font-bold text-p-texto">Dias e horas</h3>
+          {[1, 2, 3, 4, 5, 6, 0].map((dia) => {
+            const doDia = faixas.map((f, i) => ({ f, i })).filter((x) => x.f.dia === dia);
+            return (
+              <div key={dia} className="flex flex-wrap items-center gap-2 rounded-2xl bg-p-realce/60 px-3 py-2">
+                <span className="w-[78px] text-[13.5px] font-semibold text-p-texto">{NOMES_DIAS[dia]}</span>
+                {!doDia.length && <span className="text-[13px] text-p-suave">não atende</span>}
+                {doDia.map(({ f, i }) => (
+                  <span key={i} className="flex items-center gap-1.5 rounded-full bg-p-superficie px-2 py-1 ring-1 ring-p-borda">
+                    <input type="time" value={f.inicio} onChange={(e) => mudar(i, { inicio: e.target.value })} className="w-[92px] bg-transparent text-[13.5px] outline-none" aria-label={`Início de ${NOMES_DIAS[dia]}`} />
+                    <span className="text-p-suave">às</span>
+                    <input type="time" value={f.fim} onChange={(e) => mudar(i, { fim: e.target.value })} className="w-[92px] bg-transparent text-[13.5px] outline-none" aria-label={`Fim de ${NOMES_DIAS[dia]}`} />
+                    <button onClick={() => setFaixas((l) => l.filter((_, k) => k !== i))} className="grid size-7 place-items-center rounded-full text-p-suave hover:bg-p-realce" aria-label="Tirar faixa"><X size={14} /></button>
+                  </span>
+                ))}
+                <button onClick={() => setFaixas((l) => [...l, { dia, inicio: "14:00", fim: "18:00" }])} className="ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-p-acento hover:bg-p-superficie"><Plus size={14} /> {doDia.length ? "Outra faixa" : "Atender"}</button>
+              </div>
+            );
+          })}
+        </section>
+        <section className="grid gap-4 sm:grid-cols-2">
+          <label className="grid gap-1.5 text-[13px] font-semibold text-p-texto">Cada conversa
+            <select value={duracao} onChange={(e) => setDuracao(Number(e.target.value))} className="ef-campo !rounded-xl">
+              {[20, 30, 40, 45, 50, 60, 90].map((m) => <option key={m} value={m}>{m} minutos</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-[13px] font-semibold text-p-texto">Onde
+            <input value={local} onChange={(e) => setLocal(e.target.value)} className="ef-campo !rounded-xl" placeholder="Gabinete pastoral" />
+          </label>
+        </section>
+        <section className="grid gap-2.5">
+          <h3 className="text-[14px] font-bold text-p-texto">Datas bloqueadas</h3>
+          <p className="text-[12.5px] text-p-suave">Viagens, férias ou compromissos: nesses dias não aparece horário no app.</p>
+          {bloqueios.map((b) => (
+            <div key={b.id} className="flex items-center gap-3 rounded-2xl bg-p-realce/60 px-3 py-2 text-[13.5px]">
+              <CalendarOff size={16} className="text-p-suave" />
+              <span className="flex-1">{dataBR(b.de)}{b.ate !== b.de ? ` a ${dataBR(b.ate)}` : ""}{b.motivo ? ` · ${b.motivo}` : ""}</span>
+              <button onClick={() => setBloqueios((l) => l.filter((x) => x.id !== b.id))} className="grid size-8 place-items-center rounded-full text-p-suave hover:bg-p-superficie" aria-label="Tirar bloqueio"><Trash2 size={15} /></button>
+            </div>
+          ))}
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="grid gap-1 text-[12px] font-semibold text-p-suave">De<input type="date" value={novo.de} onChange={(e) => setNovo({ ...novo, de: e.target.value, ate: novo.ate || e.target.value })} className="ef-campo !h-10 !rounded-xl" /></label>
+            <label className="grid gap-1 text-[12px] font-semibold text-p-suave">Até<input type="date" value={novo.ate} min={novo.de} onChange={(e) => setNovo({ ...novo, ate: e.target.value })} className="ef-campo !h-10 !rounded-xl" /></label>
+            <label className="grid min-w-[160px] flex-1 gap-1 text-[12px] font-semibold text-p-suave">Motivo (opcional)<input value={novo.motivo} onChange={(e) => setNovo({ ...novo, motivo: e.target.value })} className="ef-campo !h-10 !rounded-xl" placeholder="Férias" /></label>
+            <button disabled={!novo.de} onClick={() => { setBloqueios((l) => [...l, { id: `n${Date.now()}`, de: novo.de, ate: novo.ate || novo.de, motivo: novo.motivo }]); setNovo({ de: "", ate: "", motivo: "" }); }} className="ef-btn ef-btn-sec !h-10 !rounded-full"><Plus size={15} /> Bloquear</button>
+          </div>
+        </section>
+        <section className="grid gap-2 rounded-2xl bg-p-realce/60 p-4">
+          <h3 className="flex items-center gap-2 text-[14px] font-bold text-p-texto"><Smartphone size={16} /> Login do pastor no aplicativo</h3>
+          <p className="text-[12.5px] text-p-suave">Com o login ligado, o pastor recebe os pedidos no celular e responde pelo app também.</p>
+          <select value={membroId} onChange={(e) => setMembroId(e.target.value)} className="ef-campo !rounded-xl">
+            <option value="">Sem login no app (responde só pelo painel)</option>
+            {membros.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+          </select>
+          {sugestao && <button onClick={() => setMembroId(sugestao.id)} className="justify-self-start text-[12.5px] font-semibold text-p-acento underline underline-offset-2">Usar {sugestao.nome}?</button>}
+        </section>
+        <div className="flex justify-end gap-2 border-t border-p-borda pt-4">
+          <button onClick={aoFechar} className="ef-btn ef-btn-fantasma !h-11 !rounded-full">Cancelar</button>
+          <button disabled={salvando} onClick={salvar} className="ef-btn ef-btn-pri !h-11 !rounded-full">{salvando ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Salvar agenda</button>
+        </div>
+      </div>
+    </Janela>
+  );
+}

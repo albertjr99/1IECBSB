@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { Images, Building2, CalendarClock, CalendarHeart, Church, Eye, EyeOff, HandCoins, HeartHandshake, House, ListTree, Mail, MonitorPlay, Users, type LucideIcon } from "lucide-react";
 import { ICONES_MARCA, iconeMinisterio, novoId, type Conteudo } from "@/lib/conteudo";
 import { EditorGaleria } from "./EditorGaleria";
+import { ConfigInscricoes } from "./Inscricoes";
 import { Campo, CampoDestino, CampoImagem, Grade, Interruptor, ListaEditavel, ListaTextos, PAGINAS_SITE, Secao, Selecao } from "./kit";
 
 export type Mudar = (fn: (c: Conteudo) => void) => void;
@@ -245,6 +246,7 @@ export function EditorEventos({ c, mudar }: P) {
                 <Interruptor rotulo="Publicado" valor={x.publicado} onChange={(v) => m((d) => { d.publicado = v; })} dica="Desligado, fica só no painel." />
                 <Interruptor rotulo="Aviso em destaque" valor={x.destaque} onChange={(v) => m((d) => { d.destaque = v; })} dica="Abre uma janela ao entrar no site, até o evento passar." />
               </div>
+              <ConfigInscricoes ev={x} mudar={m} />
             </>
           )}
         />

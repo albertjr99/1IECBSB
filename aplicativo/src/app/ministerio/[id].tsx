@@ -24,11 +24,11 @@ type SerieForm = Omit<Serie, "id" | "ativa" | "excluidas" | "ministerioId" | "de
 const DIAS_CURTOS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 export default function Ministerio() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, aba: abaInicial } = useLocalSearchParams<{ id: string; aba?: string }>();
   const { c } = useTema();
   const [d, setD] = useState<DadosMinisterio | null>(null);
   const [erro, setErro] = useState("");
-  const [aba, setAba] = useState<Aba>("mes");
+  const [aba, setAba] = useState<Aba>(() => (["mes", "escalas", "repeticoes", "equipe", "ausencias", "certidoes"].includes(abaInicial ?? "") ? abaInicial as Aba : "mes"));
   const [anteriores, setAnteriores] = useState(false);
   const [serie, setSerie] = useState<SerieForm | null>(null);
   const [pessoa, setPessoa] = useState<{ membroId: string; nome: string; funcoes: string[]; nova?: boolean } | null>(null);

@@ -43,6 +43,22 @@ export type Evento = {
   /** Mostra o aviso em destaque (janela) ao abrir o site, até a data passar. */
   destaque: boolean;
   publicado: boolean;
+  /** inscrições pelo aplicativo (opcional) */
+  inscricoes?: InscricoesEvento;
+};
+
+export type InscricoesEvento = {
+  ativo: boolean;
+  /** 0 = sem limite */
+  vagas: number;
+  /** yyyy-mm-dd: último dia para se inscrever ("" = até o evento) */
+  ate: string;
+  /** valor por pessoa em centavos (0 = gratuito) */
+  valorCentavos: number;
+  /** pode incluir familiares na mesma inscrição */
+  familiares: boolean;
+  /** crianças até esta idade não pagam (0 = todos pagam) */
+  gratisAte: number;
 };
 
 export type Membro = { id: string; nome: string; cargo: string; foto: string; bio: string };

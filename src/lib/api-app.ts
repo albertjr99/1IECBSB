@@ -121,6 +121,9 @@ export const appInicio = sem(async () => {
   const agora = Date.now();
   const reunioes = (await lerReunioes()).filter((r) => !r.cancelada && new Date(r.inicio).getTime() + r.duracaoMin * 60_000 > agora).slice(0, 3).map(({ presencas: _p, ...r }) => r);
   return {
+    gabinete: await resumoGabinete(eu.id),
+    sermao: await sermaoDaSemana(),
+    inscricoes: await inscricoesParaMim(eu.id),
     boletim: ultimo ? { data: ultimo.data, versiculo: ultimo.versiculo ?? "", referencia: ultimo.versiculoRef ?? "", pastoral: pt?.pastoral?.titulo ?? "", autor: pt?.pastoral?.autor ?? "" } : null,
     avisos,
     votacoes,
@@ -128,6 +131,56 @@ export const appInicio = sem(async () => {
     reunioes: [] as typeof reunioes,
   };
 });
+
+/** Eventos com inscrição aberta pelo app (o Início mostra o primeiro). */
+async function inscricoesParaMim(euId: string) {
+  try {
+    const { obterConteudoPublico } = await import("./api");
+    const { ler } = await import("../server/armazem");
+    const { diaBrasilia } = await import("./datas");
+    const { inscricoesAbertas } = await import("./inscricoes");
+    const hoje = diaBrasilia();
+    const todas = (await ler<Record<string, { membroId: string }[]>>("eventos:inscricoes")) ?? {};
+    return (await obterConteudoPublico()).eventos.itens
+      .filter((e) => e.publicado !== false && inscricoesAbertas(e, hoje))
+      .sort((a, b) => a.data.localeCompare(b.data)).slice(0, 3)
+      .map((e) => ({ id: e.id, titulo: e.titulo, data: e.data, inscrito: (todas[e.id] ?? []).some((i) => i.membroId === euId) }));
+  } catch { return []; }
+}
+
+/** Sermão do domingo mais recente (até 6 dias depois), para o cartão do Início. */
+async function sermaoDaSemana() {
+  try {
+    const { ler } = await import("../server/armazem");
+    const { diaBrasilia } = await import("./datas");
+    const { sermaoVisivel } = await import("./sermao");
+    const hoje = diaBrasilia();
+    const limite = diaBrasilia(Date.now() - 6 * 864e5);
+    const s = Object.values((await ler<Record<string, import("./sermao").Sermao>>("sermoes")) ?? {})
+      .filter((x) => sermaoVisivel(x, hoje) && x.data >= limite).sort((a, b) => b.data.localeCompare(a.data))[0];
+    return s ? { data: s.data, titulo: s.titulo, pregador: s.pregador } : null;
+  } catch { return null; }
+}
+
+/** O que o Início mostra do gabinete pastoral: sugestão a responder, próxima conversa, pedidos para o pastor. */
+async function resumoGabinete(euId: string) {
+  try {
+    const { lerPastoresGabinete, lerPedidosGabinete } = await import("../server/gabinete");
+    const pastores = await lerPastoresGabinete();
+    const pedidos = await lerPedidosGabinete();
+    const agora = Date.now();
+    const nome = (id: string) => pastores.find((p) => p.id === id)?.nome ?? "Pastor";
+    const meus = pedidos.filter((p) => p.membroId === euId);
+    const sug = meus.find((p) => p.situacao === "sugerido" && p.sugestao && Date.parse(p.sugestao.inicio) > agora);
+    const prox = meus.filter((p) => p.situacao === "confirmado" && Date.parse(p.fim) > agora).sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
+    const souPastor = pastores.find((p) => p.membroId === euId);
+    return {
+      sugestao: sug ? { pastor: nome(sug.pastorId), inicio: sug.sugestao!.inicio } : null,
+      proximo: prox ? { pastor: nome(prox.pastorId), inicio: prox.inicio } : null,
+      pastorPendentes: souPastor ? pedidos.filter((p) => p.pastorId === souPastor.id && p.situacao === "aguardando" && Date.parse(p.inicio) > agora).length : null,
+    };
+  } catch { return null; }
+}
 
 export const appHinos = sem(async () => {
   const { exigirMembro } = await import("../server/membros");
@@ -203,3 +256,61 @@ export const appParticipar = sem(async () => {
     .sort((a, b) => (a.passou === b.passou ? (a.passou ? b.inicio.localeCompare(a.inicio) : a.inicio.localeCompare(b.inicio)) : a.passou ? 1 : -1));
   return { votacoes, reunioes: [] as typeof reunioes };
 });
+
+// ─── plano de leitura da Bíblia ───
+type ProgressoLeitura = { planoId: string; inicio: string; lidos: string[]; diasFeitos: string[]; lembrete: string | null };
+type LeituraGuardada = ProgressoLeitura & { resumo?: { plano: string; dia: number; texto: string }; avisadoEm?: string };
+const CHAVE_LEITURA = "leitura-planos";
+
+export const appLeitura = sem(async () => {
+  const { exigirMembro } = await import("../server/membros");
+  const { ler } = await import("../server/armazem");
+  const eu = await exigirMembro();
+  const g = ((await ler<Record<string, LeituraGuardada>>(CHAVE_LEITURA)) ?? {})[eu.id];
+  if (!g) return { progresso: null };
+  const { resumo: _r, avisadoEm: _a, ...progresso } = g;
+  return { progresso };
+});
+
+export const appLeituraSalvar = comValidacao((d: { progresso: ProgressoLeitura | null; resumo?: { plano: string; dia: number; texto: string } }) => {
+  const p = d?.progresso;
+  if (p) {
+    if (!/^[a-z0-9]{2,8}$/.test(p.planoId) || !/^\d{4}-\d{2}-\d{2}$/.test(p.inicio)) throw new Error("Plano inválido.");
+    if (!Array.isArray(p.lidos) || p.lidos.length > 1300 || p.lidos.some((x) => !/^[1-3A-Z]{3}\.\d{1,3}$/.test(x))) throw new Error("Leitura inválida.");
+    if (!Array.isArray(p.diasFeitos) || p.diasFeitos.length > 400 || p.diasFeitos.some((x) => !/^\d{4}-\d{2}-\d{2}$/.test(x))) throw new Error("Datas inválidas.");
+    if (p.lembrete !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(p.lembrete)) throw new Error("Horário inválido.");
+  }
+  return d;
+}, async ({ data }) => {
+  const { exigirMembro } = await import("../server/membros");
+  const { ler, gravar } = await import("../server/armazem");
+  const eu = await exigirMembro();
+  const todos = (await ler<Record<string, LeituraGuardada>>(CHAVE_LEITURA)) ?? {};
+  if (!data.progresso) delete todos[eu.id];
+  else todos[eu.id] = { ...data.progresso, ...(data.resumo ? { resumo: { plano: String(data.resumo.plano).slice(0, 60), dia: Number(data.resumo.dia) || 1, texto: String(data.resumo.texto).slice(0, 160) } } : {}), ...(todos[eu.id]?.avisadoEm ? { avisadoEm: todos[eu.id]!.avisadoEm } : {}) };
+  await gravar(CHAVE_LEITURA, todos);
+  return { ok: true };
+});
+
+/** Lembrete diário do plano de leitura, na hora que a pessoa escolheu (se ainda não leu hoje). */
+export async function lembretesLeitura() {
+  const { ler, gravar } = await import("../server/armazem");
+  const { enviarPush } = await import("../server/push");
+  const { emBrasilia, diaBrasilia } = await import("./datas");
+  const todos = (await ler<Record<string, LeituraGuardada>>(CHAVE_LEITURA)) ?? {};
+  const b = emBrasilia();
+  const agoraMin = b.hora * 60 + b.minuto;
+  const hoje = diaBrasilia();
+  let n = 0;
+  for (const [id, p] of Object.entries(todos)) {
+    if (!p.lembrete || p.avisadoEm === hoje || p.diasFeitos.includes(hoje)) continue;
+    const [h, m] = p.lembrete.split(":").map(Number);
+    const alvo = (h ?? 7) * 60 + (m ?? 0);
+    if (agoraMin < alvo || agoraMin > alvo + 45) continue;
+    p.avisadoEm = hoje;
+    await enviarPush([id], { titulo: "Leitura de hoje", texto: p.resumo ? `${p.resumo.plano} · dia ${p.resumo.dia}: ${p.resumo.texto}` : "Seu plano de leitura da Bíblia está esperando você.", dados: { tela: "leitura" } }).catch(() => null);
+    n++;
+  }
+  if (n) await gravar(CHAVE_LEITURA, todos);
+  return n;
+}

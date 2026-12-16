@@ -6,7 +6,7 @@
  * - Notificações (Web Push, iPhone com iOS 16.4+): mostra o aviso e, ao tocar,
  *   abre a tela certa (mesmas regras do app nativo).
  */
-const VERSAO = "iecb-app-v4";
+const VERSAO = "iecb-app-v5";
 const ESSENCIAIS = ["/app", "/app/manifest.webmanifest", "/app/icone-192.png"];
 
 self.addEventListener("install", (e) => {
@@ -68,6 +68,11 @@ function destino(d) {
   if (d.tela === "escala" || d.tela === "escalas") return "/app/participar?aba=escalas";
   if (d.tela === "votacao" || d.tela === "participar") return "/app/participar";
   if (d.tela === "calendario") return "/app/calendario";
+  if (d.tela === "gabinete") return "/app/gabinete";
+  if (d.tela === "gabinete-pastor") return "/app/gabinete/pastor";
+  if (d.tela === "leitura") return "/app/leitura";
+  if (d.tela === "sermao") return "/app/sermao";
+  if (d.tela === "evento" && d.id) return "/app/evento/" + encodeURIComponent(d.id);
   if (d.tela === "ministerio" && d.id) return "/app/ministerio/" + encodeURIComponent(d.id);
   if (d.tela === "painel" && typeof d.url === "string" && d.url.startsWith("https://")) return d.url;
   return "/app";

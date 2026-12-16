@@ -38,6 +38,23 @@ const ACOES: Record<string, Acao> = {
   async hinos() { const { appHinos } = await import("@/lib/api-app"); return appHinos(); },
   async contribuir() { const { appContribuir } = await import("@/lib/api-app"); return appContribuir(); },
   async entrarReuniao(d) { const { appEntrarReuniao } = await import("@/lib/api-app"); return appEntrarReuniao({ data: d }); },
+  // eventos com inscrição pelo app
+  async eventos() { const { appEventos } = await import("@/server/inscricoes"); return appEventos(); },
+  async eventoInscrever(d) { const { appEventoInscrever } = await import("@/server/inscricoes"); return appEventoInscrever({ data: d }); },
+  async eventoCancelar(d) { const { appEventoCancelar } = await import("@/server/inscricoes"); return appEventoCancelar({ data: d }); },
+  // sermão de domingo
+  async sermoes() { const { appSermoes } = await import("@/server/sermao"); return appSermoes(); },
+  // plano de leitura da Bíblia
+  async leitura() { const { appLeitura } = await import("@/lib/api-app"); return appLeitura(); },
+  async leituraSalvar(d) { const { appLeituraSalvar } = await import("@/lib/api-app"); return appLeituraSalvar({ data: d }); },
+  // gabinete pastoral
+  async gabinete() { const { appGabinete } = await import("@/server/gabinete-acoes"); return appGabinete(); },
+  async gabineteAgenda(d) { const { appGabineteAgenda } = await import("@/server/gabinete-acoes"); return appGabineteAgenda({ data: d }); },
+  async gabinetePedir(d) { const { appGabinetePedir } = await import("@/server/gabinete-acoes"); return appGabinetePedir({ data: d }); },
+  async gabineteCancelar(d) { const { appGabineteCancelar } = await import("@/server/gabinete-acoes"); return appGabineteCancelar({ data: d }); },
+  async gabineteSugestao(d) { const { appGabineteSugestao } = await import("@/server/gabinete-acoes"); return appGabineteSugestao({ data: d }); },
+  async gabinetePastor() { const { appGabinetePastor } = await import("@/server/gabinete-acoes"); return appGabinetePastor(); },
+  async gabineteResponder(d) { const { appGabineteResponder } = await import("@/server/gabinete-acoes"); return appGabineteResponder({ data: d }); },
   // escalas dos ministérios
   async escalas() { const { escInicio } = await import("@/lib/api-escalas"); return escInicio(); },
   async escala(d) { const { escVer } = await import("@/lib/api-escalas"); return escVer({ data: d }); },
@@ -110,7 +127,7 @@ const ACOES: Record<string, Acao> = {
     return {
       geral: c.geral,
       programacao: { titulo: c.programacao.titulo, aviso: c.programacao.aviso, dias: c.programacao.dias },
-      eventos: c.eventos.itens.filter((e) => (e.dataFim || e.data) >= hoje).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 8),
+      eventos: c.eventos.itens.filter((e) => e.publicado !== false && (e.dataFim || e.data) >= hoje).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 8),
       contribua: { texto: c.contribua.texto, versiculo: c.contribua.versiculo, referencia: c.contribua.referencia, contas: c.contribua.contas },
     };
   },

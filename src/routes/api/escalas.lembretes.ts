@@ -17,6 +17,12 @@ async function rodar(request: Request) {
   const { importarEscalaDezembro } = await import("@/server/escala-dezembro");
   const dez = await importarEscalaDezembro().catch(() => null);
   let enviados = await enviarLembretesEscala();
+  // gabinete pastoral: véspera e 2 horas antes
+  const { lembretesGabinete } = await import("@/server/gabinete-acoes");
+  enviados += await lembretesGabinete().catch(() => 0);
+  // plano de leitura: lembrete diário na hora escolhida
+  const { lembretesLeitura } = await import("@/lib/api-app");
+  enviados += await lembretesLeitura().catch(() => 0);
   // cifras do repertório do louvor guardadas aos poucos
   const { preaquecerCifras } = await import("@/server/repertorio");
   const cifras = await preaquecerCifras().catch(() => 0);

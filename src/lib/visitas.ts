@@ -21,7 +21,12 @@ export type Visita = {
   forma?: string;
   assunto?: string;
   /** de onde veio: o chat da recepção ou o formulário da página Contato */
-  origem?: "recepcao" | "contato";
+  origem?: "recepcao" | "contato" | "qr";
+  /** cartão do visitante (QR no culto): é a primeira vez na igreja? */
+  primeiraVez?: boolean;
+  /** pediu oração / quer receber mensagem da igreja */
+  oracao?: boolean;
+  querMensagem?: boolean;
   situacao: SituacaoVisita;
   obs: string;
   criadoEm: string;

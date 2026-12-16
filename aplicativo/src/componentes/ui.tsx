@@ -35,13 +35,13 @@ export function Titulo({ children, s = 24, style }: { children: ReactNode; s?: n
 export function Cartao({ children, style, filete, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; filete?: boolean; onPress?: () => void }) {
   const { c } = useTema();
   const base: StyleProp<ViewStyle> = [
-    // claro: sem contorno, só uma sombra macia; escuro: contorno fino (sombra não aparece)
-    { backgroundColor: c.sup, borderWidth: StyleSheet.hairlineWidth * 2, borderColor: c.escuro ? c.borda : "#E3ECF3", borderRadius: RAIO, shadowColor: "#002A47", shadowOpacity: c.escuro ? 0 : 0.06, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: c.escuro ? 0 : 1 },
+    // claro: sem contorno, sombra macia em camadas; escuro: contorno fino (sombra não aparece)
+    { backgroundColor: c.sup, borderWidth: c.escuro ? StyleSheet.hairlineWidth * 2 : 0, borderColor: c.borda, borderRadius: RAIO, shadowColor: "#002A47", shadowOpacity: c.escuro ? 0 : 0.07, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: c.escuro ? 0 : 2 },
     filete && { borderLeftWidth: 4, borderLeftColor: c.escuro ? c.azul : AZUL },
     style,
   ];
   if (!onPress) return <View style={base}>{children}</View>;
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [base, pressed && { opacity: 0.85, transform: [{ scale: 0.99 }] }]}>{children}</Pressable>;
+  return <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress(); }} style={({ pressed }) => [base, pressed && { opacity: 0.92, transform: [{ scale: 0.985 }] }]}>{children}</Pressable>;
 }
 
 export function Botao({ children, onPress, tipo = "pri", carregando, desativado, icone, style }: { children: ReactNode; onPress?: () => void; tipo?: "pri" | "sec" | "fantasma" | "perigo" | "branco"; carregando?: boolean; desativado?: boolean; icone?: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -55,7 +55,7 @@ export function Botao({ children, onPress, tipo = "pri", carregando, desativado,
       accessibilityState={{ disabled: !!(desativado || carregando), busy: !!carregando }}
       disabled={desativado || carregando}
       onPress={() => { Haptics.selectionAsync().catch(() => {}); onPress?.(); }}
-      style={({ pressed }) => [{ height: 52, paddingHorizontal: 22, borderRadius: 999, backgroundColor: fundo, borderWidth: 1.5, borderColor: borda, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, opacity: desativado ? 0.45 : pressed ? 0.85 : 1 }, style]}
+      style={({ pressed }) => [{ height: 52, paddingHorizontal: 22, borderRadius: 999, backgroundColor: fundo, borderWidth: 1.5, borderColor: borda, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, opacity: desativado ? 0.45 : pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }], ...(tipo === "pri" && !desativado ? { shadowColor: AZUL, shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 3 } : {}) }, style]}
     >
       {carregando ? <ActivityIndicator color={cor} /> : icone}
       <Text style={{ fontFamily: F.negrito, fontSize: 13, letterSpacing: 1.2, textTransform: "uppercase", color: cor }}>{children}</Text>
@@ -122,13 +122,14 @@ export function Tela({ children, titulo, voltar, direita, atualizar, atualizando
   return (
     <View style={{ flex: 1, backgroundColor: fundo ?? c.fundo }}>
       {cab ? (
-        <View style={{ paddingTop: ins.top + 6, paddingBottom: 10, paddingHorizontal: 10, backgroundColor: c.sup, borderBottomWidth: 1, borderBottomColor: c.borda, flexDirection: "row", alignItems: "center", gap: 4 }}>
+        <View style={{ paddingTop: ins.top + 8, paddingBottom: 8, paddingHorizontal: 14, backgroundColor: fundo ?? c.fundo, flexDirection: "row", alignItems: "center", gap: 10 }}>
           {voltar ? (
-            <Pressable hitSlop={10} onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
-              <ChevronLeft size={24} color={c.azul} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={10} onPress={() => { Haptics.selectionAsync().catch(() => {}); if (router.canGoBack()) router.back(); else router.replace("/"); }}
+              style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.realce : c.sup, borderWidth: c.escuro ? 1 : 0, borderColor: c.borda, shadowColor: "#002A47", shadowOpacity: c.escuro ? 0 : 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: c.escuro ? 0 : 2 })}>
+              <ChevronLeft size={22} color={c.azul} strokeWidth={2.2} />
             </Pressable>
-          ) : <View style={{ width: 10 }} />}
-          <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.negrito, fontSize: 17, color: c.escuro ? c.texto : AZUL }}>{titulo}</Text>
+          ) : <View style={{ width: 4 }} />}
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.negrito, fontSize: 18, letterSpacing: -0.2, color: c.escuro ? c.texto : AZUL }}>{titulo}</Text>
           {direita}
         </View>
       ) : null}
@@ -137,7 +138,7 @@ export function Tela({ children, titulo, voltar, direita, atualizar, atualizando
       ) : (
         <KeyboardAwareScrollView
           bottomOffset={28}
-          contentContainerStyle={[{ paddingTop: cab ? 18 : ins.top + 14, paddingBottom: 120, paddingHorizontal: 18, gap: 16 }, conteudoStyle]}
+          contentContainerStyle={[{ paddingTop: cab ? 10 : ins.top + 14, paddingBottom: 120, paddingHorizontal: 18, gap: 16 }, conteudoStyle]}
           refreshControl={atualizar ? <RefreshControl refreshing={!!atualizando} onRefresh={atualizar} tintColor={c.azul} colors={[AZUL]} /> : undefined}
           keyboardShouldPersistTaps="handled"
         >

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import {
+import { Briefcase,
   CalendarCheck,
   AlertTriangle, Check, ChevronDown, Sparkles, ChevronsLeft, ChevronsRight, CircleDot, Command, ExternalLink, Eye, EyeOff, Gavel, History, Loader2,
   Activity, BookHeart, BookUser, CalendarHeart, CalendarClock, Building2, House, Images, ImagePlus, Users as UsersIcon, KeyRound, MousePointerClick, LifeBuoy, Lock, LogOut, PenTool, Menu, Monitor, Moon, Newspaper, RotateCw, Search, Smartphone, Sun, Tablet, Undo2, Upload, Users, X, type LucideIcon,
@@ -18,6 +18,7 @@ import { PainelAtividades } from "@/components/painel/Atividades";
 import { painelPulso } from "@/lib/api-atividades";
 import { ModuloMembros } from "@/components/painel/ModulosApp";
 import { ModuloEscalas } from "@/components/painel/ModuloEscalas";
+import { ModuloGabinete } from "@/components/painel/ModuloGabinete";
 import { NovaVersao } from "@/components/painel/NovaVersao";
 import { Avatar } from "@/components/painel/Avatar";
 import { ModuloBoletim } from "@/components/painel/boletim/ModuloBoletim";
@@ -53,6 +54,7 @@ const MODULOS: ItemNav[] = [
   { id: "membros", rotulo: "Membros do app", Icone: Smartphone, descricao: "Cadastro, aprovação e acesso ao aplicativo dos membros." },
   { id: "escalas", rotulo: "Ministérios e escalas", Icone: CalendarCheck, descricao: "Ministérios, funções, liderança e escalas de serviço." },
   { id: "deliberacao", rotulo: "Votação online", Icone: Gavel, descricao: "Votações da igreja pelo celular." },
+  { id: "gabinete", rotulo: "Gabinete pastoral", Icone: Briefcase, descricao: "Pedidos de conversa com os pastores e os horários de atendimento." },
 ];
 const CRIACAO: ItemNav[] = [
   { id: "agentes", rotulo: "Agentes de IA", Icone: PenTool, breve: true, descricao: "Gratia Ars: artes no padrão visual da igreja (em breve)." },
@@ -424,6 +426,7 @@ function Painel() {
             <main className="ef-mesa relative min-w-0 flex-1 overflow-y-auto">
               {secao === "membros" && liberado("membros") && <ModuloMembros />}
               {secao === "escalas" && liberado("escalas") && <ModuloEscalas />}
+              {secao === "gabinete" && liberado("gabinete") && <ModuloGabinete />}
               {secao === "suporte" && liberado("suporte") && <ModuloSuporte />}
               {secao === "boletim" && liberado("boletim") && <ModuloBoletim />}
               {secao === "deliberacao" && liberado("deliberacao") && <Contorno><ModuloDeliberacao /></Contorno>}

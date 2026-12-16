@@ -31,7 +31,7 @@ export const F = {
 export const ESCALA_LETRA = [0.86, 0.93, 1, 1.12, 1.26];
 
 /** Cantos arredondados (pedido da igreja para o app): cartões 18, campos 14, botões em pílula. */
-export const RAIO = 18;
+export const RAIO = 22;
 export const RAIO_CAMPO = 14;
 
 export const TemaCtx = createContext<{ c: Cores; letra: number }>({ c: CLARO, letra: 1 });

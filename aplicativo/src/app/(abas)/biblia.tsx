@@ -5,8 +5,8 @@
 import { useAlturaTeclado } from "@/lib/teclado";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { useLocalSearchParams } from "expo-router";
-import { ArrowLeftRight, ArrowRight, Bookmark, ChevronDown, ChevronLeft, ChevronRight, Clock, CloudOff, Copy, Download, Search, Share2, Type, X } from "lucide-react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { ArrowLeftRight, ArrowRight, Bookmark, Check, ChevronDown, Flame, ChevronLeft, ChevronRight, Clock, CloudOff, Copy, Download, Search, Share2, Type, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Modal, PanResponder, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,6 +17,7 @@ import { aoMudarDownload, baixarTudoEmSegundoPlano, buscarNoAparelho, interpreta
 import { anotarLeitura, leiturasRecentes, type Leitura } from "@/lib/historico";
 import { useMembro } from "@/lib/sessao";
 import { AZUL, F, useTema } from "@/lib/tema";
+import { chaveCap, hojeBR, marcarCapitulo, situacao, textoDoDia, usePlanoLeitura } from "@/lib/leitura";
 
 type Folha = null | "livro" | "capitulo" | "versiculo" | "busca" | "ajustes" | "comparar";
 const semAcento = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -75,7 +76,13 @@ export default function Biblia() {
     if (b) { setLivro(b); setCap(Number(ch) || 1); alvo.current = Number(vs) || null; if (alvo.current) setSel([alvo.current]); }
   }, [params.ref]);
 
+  // plano de leitura: o capítulo aberto faz parte da leitura de hoje?
+  const plano = situacao(usePlanoLeitura(), hojeBR());
+  const capDoPlano = plano && !plano.terminou ? plano.caps.find((x) => x.livro === livro && x.cap === cap) : undefined;
+  const capLido = capDoPlano ? plano!.lidos.has(chaveCap(capDoPlano)) : false;
   const passo = (d: 1 | -1) => {
+    // seguir para o próximo capítulo conta como lido no plano
+    if (d === 1 && capDoPlano && !capLido) void marcarCapitulo(capDoPlano);
     if (!v) return;
     const total = v.capitulos[livro] ?? 1;
     Haptics.selectionAsync().catch(() => {});
@@ -195,6 +202,16 @@ export default function Biblia() {
       <ScrollView ref={rolagem} {...gesto.panHandlers} contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 20, paddingBottom: 150 }}>
         {erro ? <T cor={c.suave} centro style={{ marginTop: 40 }}>{erro}</T> : !texto ? <Carregando /> : (
           <>
+            {plano && !plano.terminou ? (
+              <Pressable onPress={() => router.push("/leitura")} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, marginBottom: 18, borderRadius: 16, backgroundColor: c.realce }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: F.negrito, fontSize: 10, letterSpacing: 1.6, textTransform: "uppercase", color: c.suave }}>{plano.hojeFeito ? "Leitura de hoje feita" : `Plano · dia ${plano.dia}`}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 14, color: c.escuro ? c.texto : AZUL }}>{textoDoDia(plano.caps)}</Text>
+                </View>
+                {plano.seguidos ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}><Flame size={14} color="#B0700F" /><Text style={{ fontFamily: F.negrito, fontSize: 12, color: "#B0700F" }}>{plano.seguidos}</Text></View> : null}
+                <ChevronRight size={17} color={c.suave} />
+              </Pressable>
+            ) : null}
             <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 2.2, textTransform: "uppercase", color: c.suave }}>{l?.nome}</Text>
             <Text style={{ fontFamily: F.extra, fontSize: 48, color: c.escuro ? c.azul : AZUL, marginBottom: 6 }}>{cap}</Text>
             {texto.map((vs, i) => {
@@ -218,7 +235,14 @@ export default function Biblia() {
                 </View>
               );
             })}
-            <View style={{ flexDirection: "row", gap: 10, marginTop: 30 }}>
+            {capDoPlano ? (
+              <Pressable onPress={() => marcarCapitulo(capDoPlano, !capLido)} accessibilityRole="checkbox" accessibilityState={{ checked: capLido }}
+                style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 48, marginTop: 28, borderRadius: 14, borderWidth: 1.5, borderColor: capLido ? "#17845A" : AZUL, backgroundColor: capLido ? "#E4F4EC" : "transparent" }}>
+                <Check size={17} color={capLido ? "#17845A" : c.azul} strokeWidth={2.6} />
+                <T f={F.semi} s={14} cor={capLido ? "#17845A" : c.azul}>{capLido ? "Lido no seu plano" : "Marcar como lido no plano"}</T>
+              </Pressable>
+            ) : null}
+            <View style={{ flexDirection: "row", gap: 10, marginTop: capDoPlano ? 12 : 30 }}>
               <Pressable onPress={() => passo(-1)} style={{ flex: 1, height: 50, borderWidth: 1, borderColor: c.borda, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 14 }}><ChevronLeft size={18} color={c.azul} /><T f={F.semi} cor={c.azul} s={14}>Anterior</T></Pressable>
               <Pressable onPress={() => passo(1)} style={{ flex: 1, height: 50, backgroundColor: AZUL, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 }}><T f={F.semi} cor="#fff" s={14}>Próximo</T><ChevronRight size={18} color="#fff" /></Pressable>
             </View>

@@ -1,6 +1,6 @@
 /** Início: saudação, o que é para hoje, votações, versículo e avisos. */
 import { router, useFocusEffect } from "expo-router";
-import { BookOpen, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Vote } from "lucide-react-native";
+import { BookOpen, Briefcase, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Mic, Ticket, Vote } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { CartaoBiometria, CartaoNotificacoes } from "@/componentes/AppWeb";
@@ -10,6 +10,8 @@ import { gravarCache, lerCache } from "@/lib/cache";
 import { useMembro } from "@/lib/sessao";
 import { AZUL, F, NOITE, useTema } from "@/lib/tema";
 import type { Inicio } from "@/lib/tipos";
+import { quandoGab } from "@/lib/gabinete";
+import { hojeBR, situacao, textoDoDia, usePlanoLeitura } from "@/lib/leitura";
 import { dataBR, hojeBrasilia, primeiroNome, quando, saudacao } from "@/lib/util";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -34,6 +36,7 @@ export default function TelaInicio() {
 
   const aniversario = !!membro.nascimento && membro.nascimento.slice(5) === hojeBrasilia().slice(5);
   const abertas = d?.votacoes.filter((v) => v.situacao === "em_andamento" && !v.votou) ?? [];
+  const plano = situacao(usePlanoLeitura(), hojeBR());
 
 
   return (
@@ -76,6 +79,20 @@ export default function TelaInicio() {
       ))}
 
 
+      <CartaoGabinete g={d?.gabinete} />
+
+      {d?.inscricoes?.filter((x) => !x.inscrito).slice(0, 1).map((x) => (
+        <Cartao key={x.id} filete onPress={() => router.push(`/evento/${x.id}`)} style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><Ticket color={c.azul} size={20} /></View>
+          <View style={{ flex: 1 }}>
+            <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.6, textTransform: "uppercase" }}>Inscrições abertas</T>
+            <T s={16} f={F.negrito} linhas={2}>{x.titulo}</T>
+            <T s={12.5} cor={c.suave}>{dataBR(x.data)} · inscreva-se pelo app</T>
+          </View>
+          <ChevronRight color={c.suave} size={20} />
+        </Cartao>
+      ))}
+
       {d?.boletim?.versiculo ? (
         <Pressable onPress={() => router.push(`/boletim/${d.boletim!.data}`)} style={{ backgroundColor: c.escuro ? NOITE : AZUL, padding: 22, gap: 12, borderRadius: 22, overflow: "hidden" }}>
           <T s={10} f={F.negrito} cor="#D9E6EF" style={{ letterSpacing: 2.4, textTransform: "uppercase" }}>Versículo da semana</T>
@@ -84,7 +101,29 @@ export default function TelaInicio() {
         </Pressable>
       ) : null}
 
-      {membro.ultimaLeitura ? (
+      {d?.sermao ? (
+        <Cartao onPress={() => router.push(`/sermao?data=${d.sermao!.data}`)} style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><Mic color={c.azul} size={20} /></View>
+          <View style={{ flex: 1 }}>
+            <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.6, textTransform: "uppercase" }}>Sermão de domingo</T>
+            <T s={16} f={F.negrito} linhas={2}>{d.sermao.titulo}</T>
+            {d.sermao.pregador ? <T s={12.5} cor={c.suave}>{d.sermao.pregador} · esboço e anotações</T> : null}
+          </View>
+          <ChevronRight color={c.suave} size={20} />
+        </Cartao>
+      ) : null}
+
+      {plano && !plano.terminou ? (
+        <Cartao onPress={() => router.push("/leitura")} filete={!plano.hojeFeito} style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <BookOpen color={c.azul} size={24} />
+          <View style={{ flex: 1 }}>
+            <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.6, textTransform: "uppercase" }}>{plano.hojeFeito ? "Leitura de hoje feita" : `Leitura de hoje · dia ${plano.dia}`}</T>
+            <T s={16} f={F.negrito} linhas={1}>{textoDoDia(plano.caps)}</T>
+            {plano.seguidos ? <T s={12} cor={c.suave}>{plano.seguidos} {plano.seguidos === 1 ? "dia seguido" : "dias seguidos"}</T> : null}
+          </View>
+          <ChevronRight color={c.suave} size={20} />
+        </Cartao>
+      ) : membro.ultimaLeitura ? (
         <Cartao onPress={() => router.push("/biblia")} style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
           <BookOpen color={c.azul} size={24} />
           <View style={{ flex: 1 }}>
@@ -128,5 +167,27 @@ export default function TelaInicio() {
         </View>
       ) : null}
     </Tela>
+  );
+}
+
+/** Gabinete pastoral no Início: só quando há algo para a pessoa (sugestão, conversa marcada ou pedidos para o pastor). */
+function CartaoGabinete({ g }: { g: Inicio["gabinete"] }) {
+  const { c } = useTema();
+  if (!g) return null;
+  const item = g.pastorPendentes
+    ? { t: `${g.pastorPendentes} ${g.pastorPendentes === 1 ? "pedido espera" : "pedidos esperam"} o senhor`, s: "Gabinete pastoral", ir: "/gabinete/pastor" as const, destaque: true }
+    : g.sugestao ? { t: "O pastor sugeriu outro horário", s: `${g.sugestao.pastor} · ${quandoGab(g.sugestao.inicio)}`, ir: "/gabinete" as const, destaque: true }
+    : g.proximo ? { t: "Gabinete confirmado", s: `${g.proximo.pastor} · ${quandoGab(g.proximo.inicio)}`, ir: "/gabinete" as const, destaque: false }
+    : null;
+  if (!item) return null;
+  return (
+    <Cartao filete={item.destaque} onPress={() => router.push(item.ir)} style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
+      <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><Briefcase color={c.azul} size={21} /></View>
+      <View style={{ flex: 1 }}>
+        <T s={15} f={F.negrito}>{item.t}</T>
+        <T s={12.5} cor={c.suave}>{item.s}</T>
+      </View>
+      <ChevronRight color={c.suave} size={20} />
+    </Cartao>
   );
 }

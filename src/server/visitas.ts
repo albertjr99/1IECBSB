@@ -50,7 +50,8 @@ export async function novaVisita(d: Partial<Visita>): Promise<Visita> {
     para: limitar(d.para, 60) || undefined,
     forma: limitar(d.forma, 60) || undefined,
     assunto: limitar(d.assunto, 80) || undefined,
-    origem: d.origem === "contato" ? "contato" : "recepcao",
+    origem: d.origem === "contato" ? "contato" : d.origem === "qr" ? "qr" : "recepcao",
+    ...(d.origem === "qr" ? { primeiraVez: Boolean(d.primeiraVez), oracao: Boolean(d.oracao), querMensagem: d.querMensagem !== false } : {}),
     situacao: "nova",
     obs: "",
     criadoEm: new Date().toISOString(),
@@ -61,13 +62,15 @@ export async function novaVisita(d: Partial<Visita>): Promise<Visita> {
   // o mesmo pedido enviado duas vezes seguidas não duplica
   if (l.some((x) => x.nome === v.nome && x.celular === v.celular && x.tipo === v.tipo && Date.now() - Date.parse(x.criadoEm) < 10 * 60_000)) return l.find((x) => x.nome === v.nome)!;
   await gravarVisitas([v, ...l]);
-  await registrar("Recepcionista do site", v.tipo === "visita" ? "Visita registrada" : "Pedido de contato", v.nome).catch(() => {});
+  await registrar(v.origem === "qr" ? "Cartão do visitante (QR)" : "Recepcionista do site", v.tipo === "visita" ? "Visita registrada" : "Pedido de contato", v.nome).catch(() => {});
   try {
     const { enviarPush } = await import("./push");
     const { ids } = await quemAvisar();
     if (ids.length) {
       const quando = v.data ? ` para ${v.data.slice(8, 10)}/${v.data.slice(5, 7)}${v.culto ? ` (${v.culto})` : ""}` : "";
-      await enviarPush(ids, v.tipo === "visita"
+      await enviarPush(ids, v.origem === "qr"
+        ? { titulo: v.primeiraVez ? "Visitante no culto (primeira vez)" : "Visitante no culto", texto: `${v.nome} deixou o contato pelo QR do culto${v.oracao ? " e pediu oração" : ""}.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.vercel.app/admin?ir=visitantes", id: v.id } }
+        : v.tipo === "visita"
         ? { titulo: "Nova visita pelo site", texto: `${v.nome} quer visitar a igreja${quando}${v.pessoas > 1 ? `, com ${v.pessoas} pessoas` : ""}.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.vercel.app/admin?ir=visitantes", id: v.id } }
         : { titulo: v.para ? `Pedido de atendimento: ${v.para}` : "Pedido de contato pelo site", texto: `${v.nome}${v.para ? ` quer falar com: ${v.para}` : " pediu que alguém da igreja entre em contato"}${v.forma ? ` (${v.forma.toLowerCase()})` : ""}${v.assunto ? ` · ${v.assunto}` : ""}.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.vercel.app/admin?ir=visitantes", id: v.id } });
     }
