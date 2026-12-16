@@ -447,34 +447,45 @@ const PONTOS = Array.from({ length: QR * QR }, (_, k) => {
 });
 
 function CenaOfertar({ largura }: PropsCena) {
-  const v = useSequencia(2, 300);
-  const copiou = useDepois(3200);
+  const v = useSequencia(1, 0, 150);
+  const valor = useDigitar("100,00", 700, 150);
+  const gerou = useDepois(2400);
+  const copiou = useDepois(4300);
+  const qr = useTransicao(gerou, 520);
   const toast = useTransicao(copiou, 500);
   return (
     <View style={{ width: largura, gap: 14 }}>
       <Animated.View style={surgir(v[0]!)}>
-        <Moldura style={{ alignItems: "center", gap: 14, paddingVertical: 22 }}>
+        <Moldura style={{ gap: 14, paddingVertical: 18 }}>
           <Sobre>Dízimos e ofertas</Sobre>
-          <View style={{ padding: 12, borderRadius: 18, borderWidth: 1, borderColor: P.linha, flexDirection: "row", flexWrap: "wrap", width: QR * 9 + 24 + 2 }}>
-            {PONTOS.map((on, i) => <View key={i} style={{ width: 9, height: 9, borderRadius: 1.5, backgroundColor: on ? AZUL : "transparent" }} />)}
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {["Dízimo", "Oferta", "Missões"].map((t, k) => <View key={t} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: k === 0 ? AZUL : P.linha, backgroundColor: k === 0 ? AZUL : "transparent" }}><Text style={{ fontFamily: F.semi, fontSize: 12.5, color: k === 0 ? "#fff" : P.grafite }}>{t}</Text></View>)}
           </View>
-          <View style={{ alignItems: "center", gap: 6 }}><Tx s={12} cor={P.medio}>Chave Pix da igreja</Tx><Barra w={150} h={10} cor={P.ceu} /></View>
-          <View style={{ alignSelf: "stretch" }}>
-            <View style={{ height: 46, borderRadius: 999, backgroundColor: AZUL, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
-              <Copy size={16} color="#fff" /><Text style={{ fontFamily: F.negrito, fontSize: 12, letterSpacing: 1, textTransform: "uppercase", color: "#fff" }}>Copiar chave Pix</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 2, borderBottomColor: AZUL, paddingBottom: 4 }}>
+            <Text style={{ fontFamily: F.semi, fontSize: 20, color: P.medio, marginRight: 8 }}>R$</Text>
+            <Text style={{ fontFamily: F.extra, fontSize: 30, color: valor ? P.grafite : P.linha }}>{valor || "0,00"}</Text>
+          </View>
+          <Animated.View style={{ alignItems: "center", gap: 12, opacity: qr, height: qr.interpolate({ inputRange: [0, 1], outputRange: [0, 200] }), overflow: "hidden" }}>
+            <View style={{ padding: 10, borderRadius: 16, borderWidth: 1, borderColor: P.linha, flexDirection: "row", flexWrap: "wrap", width: QR * 9 + 20 + 2 }}>
+              {PONTOS.map((on, k) => <View key={k} style={{ width: 9, height: 9, borderRadius: 1.5, backgroundColor: on ? NOITE : "transparent" }} />)}
             </View>
-            <Toque quando={3200} style={{ top: 0, left: "50%", marginLeft: -23 }} />
-          </View>
-        </Moldura>
-      </Animated.View>
-      <Animated.View style={surgir(v[1]!)}>
-        <Moldura style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 }}>
-          <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: P.okBg, alignItems: "center", justifyContent: "center" }}><HandHeart size={17} color={P.ok} /></View>
-          <View style={{ flex: 1, gap: 6 }}><Tx s={13} f={F.negrito}>Minhas contribuições</Tx><Barra w="60%" h={7} /></View>
+            <View style={{ alignSelf: "stretch" }}>
+              <View style={{ height: 44, borderRadius: 999, backgroundColor: AZUL, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                <Copy size={16} color="#fff" /><Text style={{ fontFamily: F.negrito, fontSize: 12, letterSpacing: 1, textTransform: "uppercase", color: "#fff" }}>Copiar Pix copia e cola</Text>
+              </View>
+              <Toque quando={4300} style={{ top: -1, left: "50%", marginLeft: -23 }} />
+            </View>
+          </Animated.View>
+          {!gerou ? (
+            <View>
+              <View style={{ height: 44, borderRadius: 999, backgroundColor: AZUL, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 12, letterSpacing: 1, textTransform: "uppercase", color: "#fff" }}>Gerar Pix</Text></View>
+              <Toque quando={2400} style={{ top: -1, left: "50%", marginLeft: -23 }} />
+            </View>
+          ) : null}
         </Moldura>
       </Animated.View>
       <Animated.View style={[{ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: NOITE, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" }, { opacity: toast, transform: [{ translateY: toast.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }]}>
-        <Check size={15} color="#fff" /><Tx s={13} f={F.semi} cor="#fff">Chave copiada</Tx>
+        <Check size={15} color="#fff" /><Tx s={13} f={F.semi} cor="#fff">Código copiado · é só colar no banco</Tx>
       </Animated.View>
     </View>
   );
@@ -552,7 +563,7 @@ const PASSOS: Passo[] = [
   { chip: "Escalas", Icone: CalendarCheck, titulo: () => "As escalas dos ministérios no app", texto: () => "Quem serve recebe a escala, confirma a presença com um toque e ganha lembretes antes do culto. Veja um exemplo.", Cena: CenaEscala },
   { chip: "Escalas", Icone: Users, titulo: () => "Equipe, repertório e cifras", texto: () => "Veja quem vai servir com você, as músicas com tom e cifra, e peça troca se precisar. Ainda não serve? Fale com a liderança de um ministério.", Cena: CenaEquipe },
   { chip: "Participar", Icone: Vote, titulo: () => "Vote nas assembleias pelo celular", texto: () => "Quando a igreja abre uma votação, você recebe um aviso e vota com segurança, de onde estiver.", Cena: CenaVotacao },
-  { chip: "Ofertar", Icone: HandHeart, titulo: () => "Dízimos e ofertas com Pix", texto: () => "Copie a chave Pix da igreja em um toque e acompanhe as suas contribuições.", Cena: CenaOfertar },
+  { chip: "Ofertar", Icone: HandHeart, titulo: () => "Dízimos e ofertas com Pix", texto: () => "Escolha dízimo, oferta ou missões, digite o valor e pague com Pix copia e cola ou QR Code, no app do seu banco.", Cena: CenaOfertar },
   { chip: "Do seu jeito", Icone: Bell, titulo: () => "Avisos na hora e o app do seu jeito", texto: () => "Receba os avisos da igreja, use o modo escuro, aumente a letra e entre com a sua biometria.", Cena: CenaAvisos },
   { chip: "Pronto", Icone: Check, titulo: () => "Tudo pronto!", texto: () => "Que este aplicativo ajude você a caminhar junto com a igreja todos os dias.", Cena: CenaFim },
 ];

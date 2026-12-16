@@ -90,30 +90,6 @@ export const removerMembroPainel = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// ─── Contribuições (tesouraria) ─────────────────────────────────────────────
-
-export const listarContribuicoesPainel = createServerFn({ method: "GET" }).handler(async () => {
-  const { exigirAcesso } = await import("../server/auth");
-  const { lerContribuicoes } = await import("../server/membros");
-  await exigirAcesso("financas");
-  return (await lerContribuicoes()).sort((a, b) => b.em.localeCompare(a.em));
-});
-
-export const confirmarContribuicaoPainel = createServerFn({ method: "POST" })
-  .validator((d: { id: string; confirmar: boolean }) => d)
-  .handler(async ({ data }) => {
-    const { exigirAcesso } = await import("../server/auth");
-    const { lerContribuicoes, gravarContribuicoes } = await import("../server/membros");
-    const s = await exigirAcesso("financas");
-    const l = await lerContribuicoes();
-    const c = l.find((x) => x.id === data.id);
-    if (!c) throw new Error("Contribuição não encontrada.");
-    if (data.confirmar) { c.situacao = "confirmada"; c.confirmadaPor = s.nome; c.confirmadaEm = new Date().toISOString(); }
-    else { c.situacao = "informada"; delete c.confirmadaPor; delete c.confirmadaEm; }
-    await gravarContribuicoes(l);
-    return { ok: true };
-  });
-
 // ─── Reuniões online ────────────────────────────────────────────────────────
 
 export const listarReunioesPainel = createServerFn({ method: "GET" }).handler(async () => {

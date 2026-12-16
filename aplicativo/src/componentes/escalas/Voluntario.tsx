@@ -5,7 +5,7 @@
  * o calendário de indisponibilidade e os avisos (com as trocas).
  */
 import { router } from "expo-router";
-import { ArrowLeftRight, Bell, CalendarDays, ListMusic, ChevronLeft, ChevronRight, CircleSlash, ShieldCheck, Trash2, Users } from "lucide-react-native";
+import { ArrowLeftRight, Bell, CalendarDays, ListMusic, ChevronLeft, ChevronRight, CircleSlash, Trash2, Users } from "lucide-react-native";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Pressable, Switch, Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
@@ -333,11 +333,10 @@ function Ministerios({ d }: { d: InicioEscalas }) {
             m.lider && n ? <View style={{ minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: m.recusas ? M.nao : M.ceu, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 11, color: m.recusas ? "#fff" : M.azul }}>{n}</Text></View> : undefined, i);
         })}
       </View>
-      {d.plantao || lidera || temRep ? (
+      {lidera || temRep ? (
         <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", marginTop: 10, ...sombra1 }}>
           {temRep ? linha("r", () => router.push("/repertorio"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.azul, alignItems: "center", justifyContent: "center" }}><ListMusic size={19} color="#fff" /></View>, "Repertório do louvor", "Cifras e áudios da igreja · troque o tom e ouça", undefined, 0) : null}
-          {d.plantao ? linha("p", () => router.push("/escala/plantao"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.acao, alignItems: "center", justifyContent: "center" }}><ShieldCheck size={19} color="#fff" /></View>, "Plantão do culto", "Quem já confirmou, em todos os ministérios", undefined, temRep ? 1 : 0) : null}
-          {lidera ? linha("c", () => router.push("/calendario"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><CalendarDays size={19} color={M.azul} /></View>, "Calendário do próximo ano", "Peça as datas do seu departamento", undefined, d.plantao || temRep ? 1 : 0) : null}
+          {lidera ? linha("c", () => router.push("/calendario"), <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><CalendarDays size={19} color={M.azul} /></View>, "Calendário do próximo ano", "Peça as datas do seu departamento", undefined, temRep ? 1 : 0) : null}
         </View>
       ) : null}
     </>

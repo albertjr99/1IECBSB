@@ -37,7 +37,6 @@ const ACOES: Record<string, Acao> = {
   async inicio() { const { appInicio } = await import("@/lib/api-app"); return appInicio(); },
   async hinos() { const { appHinos } = await import("@/lib/api-app"); return appHinos(); },
   async contribuir() { const { appContribuir } = await import("@/lib/api-app"); return appContribuir(); },
-  async informarContribuicao(d) { const { appInformarContribuicao } = await import("@/lib/api-app"); return appInformarContribuicao({ data: d }); },
   async entrarReuniao(d) { const { appEntrarReuniao } = await import("@/lib/api-app"); return appEntrarReuniao({ data: d }); },
   // escalas dos ministérios
   async escalas() { const { escInicio } = await import("@/lib/api-escalas"); return escInicio(); },
@@ -68,8 +67,6 @@ const ACOES: Record<string, Acao> = {
   async repertorioCifra(d) { const { repCifra } = await import("@/lib/api-repertorio"); return repCifra(d); },
   async repertorioSalvar(d) { const { repSalvar } = await import("@/lib/api-repertorio"); return repSalvar(d); },
   async repertorioExcluir(d) { const { repExcluir } = await import("@/lib/api-repertorio"); return repExcluir(d); },
-  async plantao() { const { escHoje } = await import("@/lib/api-escalas"); return escHoje(); },
-  async plantaoAvisar() { const { escHojeAvisar } = await import("@/lib/api-escalas"); return escHojeAvisar(); },
   // calendário do próximo ano (líderes) e certidões do infantil
   async calendario() { const { agVer } = await import("@/lib/api-secretaria"); return agVer(); },
   async calendarioPedir(d) { const { agPedir } = await import("@/lib/api-secretaria"); return agPedir({ data: d }); },

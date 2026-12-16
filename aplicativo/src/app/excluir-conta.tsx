@@ -24,7 +24,7 @@ export default function ExcluirConta() {
   return (
     <Tela voltar titulo="Excluir minha conta">
       <Titulo s={20}>Tem certeza?</Titulo>
-      <T cor={c.suave}>Ao excluir, apagamos o seu acesso ao aplicativo: nome, contatos, foto, preferências, versículos e hinos guardados. Os registros de contribuições informadas ficam com a tesouraria da igreja, como exige a contabilidade. Você pode pedir um novo acesso quando quiser.</T>
+      <T cor={c.suave}>Ao excluir, apagamos o seu acesso ao aplicativo: nome, contatos, foto, preferências, versículos e hinos guardados. Você pode pedir um novo acesso quando quiser.</T>
       <Cartao style={{ padding: 16, gap: 14 }}>
         <Campo rotulo="Confirme com a sua senha" value={senha} onChangeText={setSenha} secureTextEntry />
         <Botao tipo="perigo" onPress={excluir} carregando={indo} desativado={!senha}>Excluir minha conta</Botao>

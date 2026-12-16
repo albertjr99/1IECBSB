@@ -66,8 +66,6 @@ export const gradeVaga = (id: string, vagaId: string, membroId: string | null) =
 export const sugerirMes = (ministerioId: string, mes: string) => chamar<{ preenchidas: number }>("sugerirMes", { ministerioId, mes });
 export const publicarMes = (ministerioId: string, mes: string) => chamar<{ escalas: number; pessoas: number }>("publicarMes", { ministerioId, mes });
 export const salvarPreparo = (d: { id: string; musicas?: Musica[]; traje?: string; tema?: TemaEscala | null }) => chamar<{ ok: true }>("preparo", d);
-export const carregarPlantao = () => chamar<Plantao>("plantao");
-export const avisarLideresPlantao = () => chamar<{ lideres: number }>("plantaoAvisar");
 
 // ─── datas digitadas (dd/mm/aaaa e hh:mm) ───
 export function mascaraData(t: string) {

@@ -1,5 +1,5 @@
 /**
- * Painel ⇄ aplicativo dos membros: Membros, Hinário, Contribuições e
+ * Painel ⇄ aplicativo dos membros: Membros, Hinário e
  * Reuniões online. Tudo o que é decidido aqui aparece no app na hora.
  */
 import { FotosAchatadas } from "./FotosAchatadas";
@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Bell, BookOpen, Check, Copy, Download, KeyRound, Loader2, Music, Pencil, Plus, Search, Send, Smartphone, Trash2, UserCheck, UserX, Users, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import {
-  confirmarContribuicaoPainel, listarContribuicoesPainel, listarMembrosPainel, listarReunioesPainel,
+  listarMembrosPainel, listarReunioesPainel,
   cancelarReuniaoPainel, enviarNotificacaoPainel, removerMembroPainel, resumoAparelhosPainel, salvarMembroPainel, salvarReuniaoPainel, senhaProvisoriaMembro, situacaoMembroPainel,
 } from "@/lib/api-membros";
 import { importarLivroBibliaPainel, situacaoBibliaPainel } from "@/lib/api-biblia";
@@ -162,58 +162,6 @@ export function ModuloMembros() {
 }
 
 // ═══ Hinário ══════════════════════════════════════════════════════════════
-
-export function PainelContribuicoes() {
-  const [lista, setLista] = useState<Awaited<ReturnType<typeof listarContribuicoesPainel>> | null>(null);
-  const [mes, setMes] = useState(() => new Date().toISOString().slice(0, 7));
-  const carregar = () => listarContribuicoesPainel().then(setLista).catch((e) => toast.error(e.message));
-  useEffect(() => { carregar(); }, []);
-  const doMes = (lista ?? []).filter((c) => c.em.slice(0, 7) === mes);
-  const total = (s?: string) => doMes.filter((c) => !s || c.situacao === s).reduce((t, c) => t + c.valor, 0);
-  const porTipo = useMemo(() => Object.entries(TIPO_CONTRIBUICAO).map(([k, r]) => [r, doMes.filter((c) => c.tipo === k).reduce((t, c) => t + c.valor, 0)] as const).filter(([, v]) => v > 0), [doMes]);
-  const csv = () => {
-    const linhas = [["Data", "Membro", "Tipo", "Valor", "Situação", "Identificador"], ...doMes.map((c) => [quando(c.em), c.membroNome, TIPO_CONTRIBUICAO[c.tipo], (c.valor / 100).toFixed(2).replace(".", ","), c.situacao === "confirmada" ? "Confirmada" : "Informada", c.txid])];
-    const blob = new Blob(["﻿" + linhas.map((l) => l.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\n")], { type: "text/csv" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `contribuicoes-app-${mes}.csv`; a.click();
-  };
-  return (
-    <section className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-p-borda pb-3">
-        <div>
-          <h2 className="ef-h2">Contribuições pelo aplicativo</h2>
-          <p className="mt-1 text-[13.5px] text-p-suave">O membro paga pelo Pix no banco dele e informa no app. Confira no extrato e marque como confirmada.</p>
-        </div>
-        <div className="flex gap-2">
-          <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} className="ef-campo !h-10 !w-auto !text-[14px]" />
-          <button onClick={csv} disabled={!doMes.length} className="ef-btn ef-btn-sec !h-10"><Download size={15} /> Planilha</button>
-        </div>
-      </div>
-      <div className="ef-peca grid grid-cols-3">
-        {([["Informado no mês", total()], ["Confirmado", total("confirmada")], ["A conferir", total("informada")]] as const).map(([r, v], i) => (
-          <div key={r} className={cn("px-5 py-4", i < 2 && "border-r border-p-borda")}><p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-p-suave">{r}</p><p className="ef-num mt-1.5 text-[22px] font-bold text-p-acento">{reais(v)}</p></div>
-        ))}
-      </div>
-      {porTipo.length > 0 && <p className="text-[13px] text-p-suave">{porTipo.map(([r, v]) => `${r}: ${reais(v)}`).join(" · ")}</p>}
-      {!lista ? <Loader2 className="mx-auto animate-spin text-p-suave" /> : doMes.length === 0 ? (
-        <p className="border border-dashed border-p-borda-forte px-6 py-8 text-center text-[14px] text-p-suave">Nenhuma contribuição informada neste mês.</p>
-      ) : (
-        <ul className="ef-peca">
-          {doMes.map((c) => (
-            <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 border-b border-p-borda px-4 py-3 last:border-0">
-              <span className="min-w-0"><span className="block truncate text-[14px] font-bold text-p-texto">{c.membroNome}</span><span className="text-[12px] text-p-suave">{TIPO_CONTRIBUICAO[c.tipo]} · {quando(c.em)} · {c.txid}</span></span>
-              <span className="ef-num text-[15px] font-bold text-p-texto">{reais(c.valor)}</span>
-              <button onClick={async () => { await confirmarContribuicaoPainel({ data: { id: c.id, confirmar: c.situacao !== "confirmada" } }); carregar(); }} className={cn("ef-btn !h-9 !px-3", c.situacao === "confirmada" ? "ef-btn-sec !text-emerald-700" : "ef-btn-pri")} title={c.situacao === "confirmada" ? `Confirmada por ${c.confirmadaPor}` : "Marcar como recebida"}>
-                {c.situacao === "confirmada" ? <><Check size={14} /> Confirmada</> : "Confirmar"}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-// ═══ Reuniões online (Assembleia Online) ══════════════════════════════════
 
 export function ModuloReunioes() {
   const [lista, setLista] = useState<Awaited<ReturnType<typeof listarReunioesPainel>> | null>(null);

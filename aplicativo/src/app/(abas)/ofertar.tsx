@@ -1,4 +1,4 @@
-/** Dízimos e ofertas por Pix: QR Code e copia-e-cola com valor; histórico do membro. */
+/** Dízimos e ofertas por Pix: QR Code e copia-e-cola com valor. A contribuição é feita no app do banco; o aplicativo não registra nada. */
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect } from "expo-router";
@@ -11,10 +11,10 @@ import { chamar } from "@/lib/api";
 import { gravarCache, lerCache } from "@/lib/cache";
 import { brCode, normalizarChave } from "@/lib/pix";
 import { AZUL, F, useTema } from "@/lib/tema";
-import { TIPO_CONTRIBUICAO, type Contribuicao, type TipoContribuicao } from "@/lib/tipos";
-import { dataDoInstante, reais } from "@/lib/util";
+import { TIPO_CONTRIBUICAO, type TipoContribuicao } from "@/lib/tipos";
+import { reais } from "@/lib/util";
 
-type Dados = { pix: { chave: string; tipo: string; favorecido: string }; minhas: Contribuicao[] };
+type Dados = { pix: { chave: string; tipo: string; favorecido: string } };
 
 export default function Ofertar() {
   const { c } = useTema();
@@ -23,7 +23,6 @@ export default function Ofertar() {
   const [valor, setValor] = useState("");
   const [gerado, setGerado] = useState<{ codigo: string; txid: string; centavos: number } | null>(null);
   const [copiado, setCopiado] = useState(false);
-  const [informando, setInformando] = useState(false);
   const [atualizando, setAtualizando] = useState(false);
 
   const carregar = useCallback(async () => {
@@ -48,16 +47,6 @@ export default function Ofertar() {
     await Clipboard.setStringAsync(gerado.codigo);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setCopiado(true);
-  };
-  const informar = async () => {
-    if (!gerado) return;
-    setInformando(true);
-    try {
-      await chamar("informarContribuicao", { tipo, valor: gerado.centavos, txid: gerado.txid });
-      Alert.alert("Obrigado!", "Registramos a sua contribuição. A tesouraria confirma assim que o Pix aparecer no extrato da igreja.");
-      setGerado(null); setValor(""); carregar();
-    } catch (e) { Alert.alert("Ofertar", e instanceof Error ? e.message : "Erro"); }
-    finally { setInformando(false); }
   };
 
   return (
@@ -90,29 +79,12 @@ export default function Ofertar() {
               </View>
               <T s={13} cor={c.suave} centro>{TIPO_CONTRIBUICAO[tipo]} de {reais(gerado.centavos)} para a Primeira Igreja Evangélica Congregacional de Brasília</T>
               <Botao onPress={copiar} icone={copiado ? <CheckCircle2 size={18} color="#fff" /> : <Copy size={18} color="#fff" />} style={{ alignSelf: "stretch" }}>{copiado ? "Código copiado" : "Copiar Pix copia e cola"}</Botao>
-              <T s={12.5} cor={c.suave} centro>Abra o app do seu banco, escolha Pix copia e cola e cole o código. Depois volte aqui.</T>
-              <Botao tipo="sec" onPress={informar} carregando={informando} style={{ alignSelf: "stretch" }}>Já fiz o Pix</Botao>
+              <T s={12.5} cor={c.suave} centro>Abra o app do seu banco, escolha Pix copia e cola e cole o código, ou leia o QR Code. Deus abençoe a sua contribuição!</T>
             </View>
           )}
         </Cartao>
       )}
 
-      {d?.minhas.length ? (
-        <View style={{ gap: 10 }}>
-          <Sobre style={{ marginTop: 8 }}>Minhas contribuições</Sobre>
-          <Cartao>
-            {d.minhas.slice(0, 20).map((x, i) => (
-              <View key={x.id} style={{ flexDirection: "row", alignItems: "center", padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.borda }}>
-                <View style={{ flex: 1 }}>
-                  <T f={F.semi} s={14.5}>{TIPO_CONTRIBUICAO[x.tipo]}</T>
-                  <T s={12} cor={c.suave}>{dataDoInstante(x.em)} · {x.situacao === "confirmada" ? "confirmada" : "aguardando confirmação"}</T>
-                </View>
-                <T f={F.negrito} s={15} cor={x.situacao === "confirmada" ? c.azul : c.suave}>{reais(x.valor)}</T>
-              </View>
-            ))}
-          </Cartao>
-        </View>
-      ) : null}
     </Tela>
   );
 }

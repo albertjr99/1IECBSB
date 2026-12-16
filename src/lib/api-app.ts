@@ -137,30 +137,14 @@ export const appHinos = sem(async () => {
   return HINARIO.map((h) => ({ ...h, letra: letraDe(h) }));
 });
 
-/** Dados do Pix da igreja e as contribuições do próprio membro. */
+/** Dados do Pix da igreja. A contribuição é feita no app do banco; o aplicativo não registra nada. */
 export const appContribuir = sem(async () => {
-  const { exigirMembro, lerContribuicoes } = await import("../server/membros");
+  const { exigirMembro } = await import("../server/membros");
   const { obterConteudoPublico } = await import("./api");
-  const eu = await exigirMembro();
+  await exigirMembro();
   const c = await obterConteudoPublico();
-  const minhas = (await lerContribuicoes()).filter((x) => x.membroId === eu.id).sort((a, b) => b.em.localeCompare(a.em));
-  return { pix: { chave: c.contribua.pixChave, tipo: c.contribua.pixTipo, favorecido: c.contribua.pixFavorecido }, minhas };
+  return { pix: { chave: c.contribua.pixChave, tipo: c.contribua.pixTipo, favorecido: c.contribua.pixFavorecido } };
 });
-
-export const appInformarContribuicao = comValidacao((d: { tipo: TipoContribuicao; valor: number; txid: string }) => {
-    if (!d?.tipo) throw new Error("Escolha o tipo.");
-    if (!Number.isInteger(d.valor) || d.valor < 100 || d.valor > 100_000_000) throw new Error("Informe um valor válido.");
-    return d;
-  },
-  async ({ data }) => {
-    const { exigirMembro, lerContribuicoes, gravarContribuicoes, novoId } = await import("../server/membros");
-    const eu = await exigirMembro();
-    const l = await lerContribuicoes();
-    if (l.some((x) => x.txid === data.txid)) return { ok: true };
-    l.push({ id: novoId("c"), membroId: eu.id, membroNome: eu.nome, tipo: data.tipo, valor: data.valor, em: new Date().toISOString(), situacao: "informada", txid: data.txid });
-    await gravarContribuicoes(l);
-    return { ok: true };
-  });
 
 /** Entrar numa reunião: registra a presença e devolve o endereço da sala. */
 export const appEntrarReuniao = comValidacao((d: { id: string }) => d,
