@@ -42,7 +42,7 @@ export default function Mais() {
         <Separador />
         <Linha icone={ic(Bookmark)} titulo="Versículos guardados" sub={`${membro.favoritos.versos.length} versículo(s)`} onPress={() => router.push("/favoritos")} />
         <Separador />
-        <Linha icone={ic(HandHeart)} titulo="Dízimos e ofertas" sub="Pix da igreja e suas contribuições" onPress={() => router.push("/ofertar")} />
+        <Linha icone={ic(HandHeart)} titulo="Dízimos e ofertas" sub="Pix da igreja, com o valor que você escolher" onPress={() => router.push("/ofertar")} />
         <Separador />
         <Linha icone={ic(FileText)} titulo="Boletins" sub="Os boletins dominicais" onPress={() => router.push("/boletins")} />
         <Separador />
