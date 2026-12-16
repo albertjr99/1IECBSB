@@ -43,6 +43,7 @@ const ACOES: Record<string, Acao> = {
   async eventoInscrever(d) { const { appEventoInscrever } = await import("@/server/inscricoes"); return appEventoInscrever({ data: d }); },
   async eventoCancelar(d) { const { appEventoCancelar } = await import("@/server/inscricoes"); return appEventoCancelar({ data: d }); },
   // sermão de domingo
+  async aoVivo() { const { appAoVivo } = await import("@/lib/api-app"); return appAoVivo(); },
   async sermoes() { const { appSermoes } = await import("@/server/sermao"); return appSermoes(); },
   // plano de leitura da Bíblia
   async leitura() { const { appLeitura } = await import("@/lib/api-app"); return appLeitura(); },

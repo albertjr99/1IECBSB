@@ -123,6 +123,7 @@ export const appInicio = sem(async () => {
   return {
     gabinete: await resumoGabinete(eu.id),
     sermao: await sermaoDaSemana(),
+    aoVivo: await aoVivoAgora(),
     inscricoes: await inscricoesParaMim(eu.id),
     boletim: ultimo ? { data: ultimo.data, versiculo: ultimo.versiculo ?? "", referencia: ultimo.versiculoRef ?? "", pastoral: pt?.pastoral?.titulo ?? "", autor: pt?.pastoral?.autor ?? "" } : null,
     avisos,
@@ -147,6 +148,32 @@ async function inscricoesParaMim(euId: string) {
       .map((e) => ({ id: e.id, titulo: e.titulo, data: e.data, inscrito: (todas[e.id] ?? []).some((i) => i.membroId === euId) }));
   } catch { return []; }
 }
+
+/** Transmissão no YouTube agora (o cache do servidor segura a cota: 1 consulta a cada 90 s). */
+async function aoVivoAgora() {
+  try {
+    const { obterConteudoPublico } = await import("./api");
+    const { situacaoAoVivo } = await import("../server/youtube");
+    const s = await Promise.race([situacaoAoVivo((await obterConteudoPublico()).mensagens.canal), new Promise<null>((r) => setTimeout(() => r(null), 3500))]);
+    return s?.aoVivo ? { id: s.aoVivo.id, titulo: s.aoVivo.titulo } : null;
+  } catch { return null; }
+}
+
+/** App: tela Ao vivo (transmissão, a próxima agendada e os cultos recentes). */
+export const appAoVivo = sem(async () => {
+  const { exigirMembro } = await import("../server/membros");
+  await exigirMembro();
+  const { obterConteudoPublico } = await import("./api");
+  const yt = await import("../server/youtube");
+  const c = await obterConteudoPublico();
+  const handle = c.mensagens.canal;
+  const [situacao, lista] = await Promise.all([
+    yt.situacaoAoVivo(handle).catch(() => ({ aoVivo: null, agendado: null, verificadoEm: new Date().toISOString() })),
+    yt.todosOsVideos(handle).catch(() => [] as import("../server/youtube").Video[]),
+  ]);
+  const recentes = lista.filter((v) => v.duracao === 0 || v.duracao > 180).slice(0, 12);
+  return { ...situacao, recentes, canal: c.geral.redes.youtube || `https://www.youtube.com/@${handle.replace(/^@/, "")}` };
+});
 
 /** Sermão do domingo mais recente (até 6 dias depois), para o cartão do Início. */
 async function sermaoDaSemana() {

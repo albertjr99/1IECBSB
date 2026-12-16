@@ -72,6 +72,7 @@ function destino(d) {
   if (d.tela === "gabinete-pastor") return "/app/gabinete/pastor";
   if (d.tela === "leitura") return "/app/leitura";
   if (d.tela === "sermao") return "/app/sermao";
+  if (d.tela === "ao-vivo") return "/app/ao-vivo";
   if (d.tela === "evento" && d.id) return "/app/evento/" + encodeURIComponent(d.id);
   if (d.tela === "ministerio" && d.id) return "/app/ministerio/" + encodeURIComponent(d.id);
   if (d.tela === "painel" && typeof d.url === "string" && d.url.startsWith("https://")) return d.url;

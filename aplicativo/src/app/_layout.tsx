@@ -119,6 +119,7 @@ export default function Raiz() {
       else if (d?.tela === "gabinete") router.push("/gabinete");
       else if (d?.tela === "leitura") router.push("/leitura");
       else if (d?.tela === "sermao") router.push("/sermao");
+      else if (d?.tela === "ao-vivo") router.push("/ao-vivo");
       else if (d?.tela === "evento" && typeof d.id === "string" && d.id) router.push(`/evento/${d.id}`);
       else if (d?.tela === "gabinete-pastor") router.push("/gabinete/pastor");
       else if (d?.tela === "ministerio" && typeof d.id === "string" && d.id) router.push(`/ministerio/${d.id}`);

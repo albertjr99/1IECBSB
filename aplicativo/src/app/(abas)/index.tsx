@@ -1,6 +1,6 @@
 /** Início: saudação, o que é para hoje, votações, versículo e avisos. */
 import { router, useFocusEffect } from "expo-router";
-import { BookOpen, BookOpenCheck, Briefcase, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Mic, Ticket, Vote } from "lucide-react-native";
+import { BookOpen, BookOpenCheck, Radio, Briefcase, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Mic, Ticket, Vote } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { CartaoBiometria, CartaoNotificacoes } from "@/componentes/AppWeb";
@@ -65,6 +65,20 @@ export default function TelaInicio() {
 
       {erro && !d ? <T cor={c.suave} centro>{erro}</T> : null}
 
+      {d?.aoVivo ? (
+        <Cartao onPress={() => router.push("/ao-vivo")} style={{ backgroundColor: AZUL, borderColor: AZUL, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" }}><Radio color="#fff" size={21} /></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#CC2127" }} />
+              <T s={10.5} f={F.negrito} cor="#D9E6EF" style={{ letterSpacing: 2, textTransform: "uppercase" }}>Ao vivo agora</T>
+            </View>
+            <T s={16} f={F.negrito} cor="#fff" linhas={2}>{d.aoVivo.titulo}</T>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center" }}><T s={12.5} f={F.negrito} cor="#fff" style={{ letterSpacing: 1.4, textTransform: "uppercase" }}>Assistir</T><ChevronRight color="#fff" size={18} /></View>
+        </Cartao>
+      ) : null}
+
       {abertas.map((v) => (
         <Cartao key={v.id} onPress={() => router.push(`/votacao/${v.token}`)} style={{ backgroundColor: AZUL, borderColor: AZUL, padding: 18, gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -98,7 +112,7 @@ export default function TelaInicio() {
         { id: "boletim", rotulo: "Boletim", Icone: FileText, ir: () => (d?.boletim ? router.push(`/boletim/${d.boletim.data}`) : router.push("/boletins")) },
         { id: "agenda", rotulo: "Agenda", Icone: CalendarDays, ir: () => router.push("/igreja") },
         { id: "ofertar", rotulo: "Ofertar", Icone: HandHeart, ir: () => router.push("/ofertar") },
-        { id: "biblia", rotulo: "Bíblia", Icone: BookOpen, ir: () => router.push("/biblia") },
+        { id: "aovivo", rotulo: "Ao vivo", Icone: Radio, ir: () => router.push("/ao-vivo"), aceso: !!d?.aoVivo, aviso: !!d?.aoVivo, descricao: d?.aoVivo ? "transmissão agora" : undefined },
         { id: "gabinete", rotulo: "Gabinete", Icone: Briefcase, ir: () => router.push(d?.gabinete?.pastorPendentes ? "/gabinete/pastor" : "/gabinete"),
           aceso: !!d?.gabinete?.proximo, aviso: !!(d?.gabinete?.pastorPendentes || d?.gabinete?.sugestao), descricao: d?.gabinete?.proximo ? "conversa marcada" : undefined },
         { id: "leitura", rotulo: "Leitura", Icone: BookOpenCheck, ir: () => router.push("/leitura"), aceso: !!plano && !plano.terminou, descricao: plano && !plano.terminou ? (plano.hojeFeito ? "leitura de hoje feita" : "plano em andamento") : undefined },
