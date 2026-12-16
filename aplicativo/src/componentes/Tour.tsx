@@ -171,7 +171,7 @@ function CenaAbertura({ largura }: PropsCena) {
 }
 
 function CenaInicio({ nome, largura }: PropsCena) {
-  const v = useSequencia(4, 260);
+  const v = useSequencia(3, 260);
   const dom = proximoDomingo();
   return (
     <View style={{ width: largura, gap: 12 }}>
@@ -190,18 +190,14 @@ function CenaInicio({ nome, largura }: PropsCena) {
           <Tx s={13} cor="#D9E6EFdd">Pastoral, avisos, liturgia e aniversariantes da semana.</Tx>
         </View>
       </Animated.View>
-      <Animated.View style={[{ flexDirection: "row", gap: 10 }, surgir(v[2]!)]}>
-        {([["Boletim", FileText], ["Agenda", CalendarDays], ["Ofertar", HandHeart]] as const).map(([t, I]) => (
-          <Moldura key={t} style={{ flex: 1, padding: 12, gap: 8, borderRadius: 20 }}>
-            <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: P.ceu, alignItems: "center", justifyContent: "center" }}><I size={17} color={AZUL} /></View>
-            <Tx s={13} f={F.negrito}>{t}</Tx>
-          </Moldura>
-        ))}
-      </Animated.View>
-      <Animated.View style={surgir(v[3]!)}>
-        <Moldura style={{ gap: 8 }}>
-          <Sobre>Pastoral</Sobre>
-          <Barra w="92%" /><Barra w="78%" /><Barra w="54%" />
+      <Animated.View style={surgir(v[2]!)}>
+        <Moldura style={{ flexDirection: "row", flexWrap: "wrap", gap: 0, rowGap: 10, paddingHorizontal: 6, paddingVertical: 14, borderRadius: 26 }}>
+          {([["Boletim", FileText, false], ["Agenda", CalendarDays, false], ["Ofertar", HandHeart, false], ["Bíblia", BookOpen, false], ["Gabinete", Briefcase, true], ["Leitura", BookOpen, false], ["Sermão", Mic, true], ["Eventos", CalendarCheck, false]] as const).map(([t, I, aceso]) => (
+            <View key={t} style={{ width: "25%", alignItems: "center", gap: 5 }}>
+              <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: aceso ? AZUL : P.ceu, alignItems: "center", justifyContent: "center" }}><I size={19} color={aceso ? "#fff" : AZUL} /></View>
+              <Tx s={10.5} f={F.semi}>{t}</Tx>
+            </View>
+          ))}
         </Moldura>
       </Animated.View>
     </View>
@@ -636,7 +632,7 @@ const PASSOS: Passo[] = [
     texto: ({ modo }) => (modo === "novidade" ? "Preparamos um tour rápido com tudo o que o aplicativo da igreja faz, inclusive o que você talvez ainda não usou." : "Este é o aplicativo da 1ª IEC Brasília. Em um minuto, veja tudo o que dá para fazer nele."),
     Cena: CenaAbertura,
   },
-  { chip: "Início", Icone: Home, titulo: () => "A semana da igreja na tela inicial", texto: () => "O boletim de domingo, a agenda de cultos, a pastoral, os avisos e as inscrições abertas em eventos, sempre atualizados.", Cena: CenaInicio },
+  { chip: "Início", Icone: Home, titulo: () => "A semana da igreja na tela inicial", texto: () => "O boletim, os avisos e uma central de atalhos: boletim, agenda, ofertas, Bíblia, gabinete, leitura, sermão e eventos, a um toque.", Cena: CenaInicio },
   { chip: "Bíblia", Icone: BookOpen, titulo: () => "Bíblia ARA e NVI, até sem internet", texto: () => "Leia, pesquise e guarde os seus versículos preferidos. As duas versões ficam salvas no seu celular.", Cena: CenaBiblia },
   { chip: "Hinário", Icone: Music, titulo: () => "Salmos e Hinos na palma da mão", texto: () => "Encontre qualquer hino pelo número, pelo título ou por um trecho da letra, e marque os seus favoritos.", Cena: CenaHinario },
   { chip: "Escalas", Icone: CalendarCheck, titulo: () => "As escalas dos ministérios no app", texto: () => "Quem serve recebe a escala, confirma a presença com um toque e ganha lembretes antes do culto. Veja um exemplo.", Cena: CenaEscala },

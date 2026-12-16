@@ -1,9 +1,10 @@
 /** Início: saudação, o que é para hoje, votações, versículo e avisos. */
 import { router, useFocusEffect } from "expo-router";
-import { BookOpen, Briefcase, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Mic, Ticket, Vote } from "lucide-react-native";
+import { BookOpen, BookOpenCheck, Briefcase, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Mic, Ticket, Vote } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { CartaoBiometria, CartaoNotificacoes } from "@/componentes/AppWeb";
+import { CentralControle } from "@/componentes/CentralControle";
 import { Avatar, Cartao, Marcado, Sobre, T, Tela, Titulo } from "@/componentes/ui";
 import { chamar } from "@/lib/api";
 import { gravarCache, lerCache } from "@/lib/cache";
@@ -93,24 +94,24 @@ export default function TelaInicio() {
         </Cartao>
       ))}
 
+      <CentralControle botoes={[
+        { id: "boletim", rotulo: "Boletim", Icone: FileText, ir: () => (d?.boletim ? router.push(`/boletim/${d.boletim.data}`) : router.push("/boletins")) },
+        { id: "agenda", rotulo: "Agenda", Icone: CalendarDays, ir: () => router.push("/igreja") },
+        { id: "ofertar", rotulo: "Ofertar", Icone: HandHeart, ir: () => router.push("/ofertar") },
+        { id: "biblia", rotulo: "Bíblia", Icone: BookOpen, ir: () => router.push("/biblia") },
+        { id: "gabinete", rotulo: "Gabinete", Icone: Briefcase, ir: () => router.push(d?.gabinete?.pastorPendentes ? "/gabinete/pastor" : "/gabinete"),
+          aceso: !!d?.gabinete?.proximo, aviso: !!(d?.gabinete?.pastorPendentes || d?.gabinete?.sugestao), descricao: d?.gabinete?.proximo ? "conversa marcada" : undefined },
+        { id: "leitura", rotulo: "Leitura", Icone: BookOpenCheck, ir: () => router.push("/leitura"), aceso: !!plano && !plano.terminou, descricao: plano && !plano.terminou ? (plano.hojeFeito ? "leitura de hoje feita" : "plano em andamento") : undefined },
+        { id: "sermao", rotulo: "Sermão", Icone: Mic, ir: () => router.push(d?.sermao ? `/sermao?data=${d.sermao.data}` : "/sermao"), aceso: !!d?.sermao, descricao: d?.sermao?.titulo },
+        { id: "eventos", rotulo: "Eventos", Icone: Ticket, ir: () => router.push("/igreja?aba=eventos"), aceso: !!d?.inscricoes?.some((x) => !x.inscrito), descricao: d?.inscricoes?.some((x) => !x.inscrito) ? "inscrições abertas" : undefined },
+      ]} />
+
       {d?.boletim?.versiculo ? (
         <Pressable onPress={() => router.push(`/boletim/${d.boletim!.data}`)} style={{ backgroundColor: c.escuro ? NOITE : AZUL, padding: 22, gap: 12, borderRadius: 22, overflow: "hidden" }}>
           <T s={10} f={F.negrito} cor="#D9E6EF" style={{ letterSpacing: 2.4, textTransform: "uppercase" }}>Versículo da semana</T>
           <T s={19 * letra} f={F.verso} cor="#fff" style={{ lineHeight: 29 * letra }}>“{d.boletim.versiculo}”</T>
           <T s={11} f={F.negrito} cor="#fff" style={{ letterSpacing: 2, textTransform: "uppercase" }}>{d.boletim.referencia}</T>
         </Pressable>
-      ) : null}
-
-      {d?.sermao ? (
-        <Cartao onPress={() => router.push(`/sermao?data=${d.sermao!.data}`)} style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><Mic color={c.azul} size={20} /></View>
-          <View style={{ flex: 1 }}>
-            <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.6, textTransform: "uppercase" }}>Sermão de domingo</T>
-            <T s={16} f={F.negrito} linhas={2}>{d.sermao.titulo}</T>
-            {d.sermao.pregador ? <T s={12.5} cor={c.suave}>{d.sermao.pregador} · esboço e anotações</T> : null}
-          </View>
-          <ChevronRight color={c.suave} size={20} />
-        </Cartao>
       ) : null}
 
       {plano && !plano.terminou ? (
@@ -133,19 +134,6 @@ export default function TelaInicio() {
           <ChevronRight color={c.suave} size={20} />
         </Cartao>
       ) : null}
-
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        {[
-          { t: "Boletim", s: d?.boletim ? dataBR(d.boletim.data) : "da semana", I: FileText, ir: () => (d?.boletim ? router.push(`/boletim/${d.boletim.data}`) : router.push("/boletins")) },
-          { t: "Agenda", s: "cultos e eventos", I: CalendarDays, ir: () => router.push("/igreja") },
-          { t: "Ofertar", s: "dízimos e ofertas", I: HandHeart, ir: () => router.push("/ofertar") },
-        ].map((a) => (
-          <Cartao key={a.t} onPress={a.ir} style={{ flex: 1, padding: 14, gap: 10 }}>
-            <a.I color={c.azul} size={22} />
-            <View><T s={14} f={F.negrito} linhas={1}>{a.t}</T><T s={11.5} cor={c.suave} linhas={1}>{a.s}</T></View>
-          </Cartao>
-        ))}
-      </View>
 
       {d?.boletim?.pastoral ? (
         <Cartao onPress={() => router.push(`/boletim/${d.boletim!.data}`)} style={{ padding: 18, gap: 6 }}>
