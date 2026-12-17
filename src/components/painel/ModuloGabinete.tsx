@@ -75,8 +75,8 @@ export function ModuloGabinete() {
             {visiveis.map((a) => {
               const ativa = a.pastor.id === ag.pastor.id;
               return (
-                <button key={a.pastor.id} role="tab" aria-selected={ativa} onClick={() => setSel(a.pastor.id)} className={cn("sec-aba2 flex h-11 shrink-0 items-center gap-2 px-4 text-[14px] font-semibold", !ativa && "text-white/75 hover:bg-white/10 hover:text-white")}>
-                  {a.pastor.foto ? <img src={a.pastor.foto} alt="" className="size-6 rounded-full object-cover" /> : <Briefcase size={16} />}
+                <button key={a.pastor.id} role="tab" aria-selected={ativa} onClick={() => setSel(a.pastor.id)} className={cn("sec-aba2 flex h-11 shrink-0 items-center gap-2.5 pl-1.5 pr-4 text-[14px] font-semibold", !ativa && "text-white/75 hover:bg-white/10 hover:text-white")}>
+                  {a.pastor.foto ? <img src={a.pastor.foto} alt="" className="size-8 rounded-full object-cover ring-2 ring-white/70" /> : <Briefcase size={16} />}
                   {a.pastor.nome}
                   {!!a.pendentes.length && <span className={cn("ef-num grid h-[19px] min-w-[19px] place-items-center rounded-full px-1 text-[10.5px] font-bold", ativa ? "bg-destaque text-white" : "bg-white text-[#002a47]")}>{a.pendentes.length}</span>}
                 </button>
