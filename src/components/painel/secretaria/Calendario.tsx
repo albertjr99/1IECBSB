@@ -83,7 +83,7 @@ export function Calendario({ dados, aoMudar }: { dados: Dados; aoMudar: () => vo
         </div>
         <div className="flex gap-2">
           <BotaoPdf tipo="calendario" rotulo="Baixar PDF" />
-          <button onClick={() => setEditando({ data: `${ano}-01-01`, tipo: "igreja" })} className="ef-btn ef-btn-pri !h-10"><CalendarPlus size={15} /> Novo compromisso</button>
+          <button onClick={() => { const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); setEditando({ data: hoje.startsWith(String(ano)) ? hoje : `${ano}-01-01`, tipo: "igreja" }); }} className="ef-btn ef-btn-pri !h-10"><CalendarPlus size={15} /> Novo compromisso</button>
         </div>
       </section>
 
@@ -181,7 +181,7 @@ export function Calendario({ dados, aoMudar }: { dados: Dados; aoMudar: () => vo
       </section>
 
       {dia && <DiaAberto dia={dia} info={porDia.get(dia)} aoFechar={() => setDia(null)} aoNovo={() => { setEditando({ data: dia, tipo: "igreja" }); setDia(null); }} aoEditar={(e) => { setEditando(e); setDia(null); }} aoDecidir={(p, ok) => (ok ? decidir(p, true) : (setRecusando(p), setDia(null)))} />}
-      {editando && <EditarEvento ev={editando} ano={ano} aoFechar={() => setEditando(null)} aoSalvar={() => { setEditando(null); aoMudar(); }} />}
+      {editando && <EditarEvento ev={editando} ano={ano} eventos={ag.eventos} aoFechar={() => setEditando(null)} aoSalvar={() => { setEditando(null); aoMudar(); }} />}
       {recusando && <Recusar p={recusando} aoFechar={() => setRecusando(null)} aoConfirmar={(motivo) => decidir(recusando, false, motivo)} />}
     </div>
   );
@@ -270,16 +270,66 @@ function DiaAberto({ dia, info, aoFechar, aoNovo, aoEditar, aoDecidir }: {
   );
 }
 
-function EditarEvento({ ev, ano, aoFechar, aoSalvar }: { ev: Edicao; ano: number; aoFechar: () => void; aoSalvar: () => void }) {
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const SEMANA_CURTA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+/** Tipo pelo nome (enquanto a pessoa não escolher outro). */
+function tipoPeloTitulo(t: string): TipoEvento | null {
+  const s = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (/congresso/.test(s)) return "congresso";
+  if (/conferencia|retiro|acampamento|encontro|semana de/.test(s)) return "conferencia";
+  if (/natal|pascoa|aniversario da igreja|ano novo|reforma|dia das maes|dia dos pais|santa ceia/.test(s)) return "magna";
+  if (/departamento|jovens|adolescentes|criancas|infantil|mulheres|homens|casais|louvor/.test(s)) return "departamento";
+  return null;
+}
+const maisComuns = (l: (string | undefined)[], n: number) => {
+  const c = new Map<string, number>();
+  for (const x of l) if (x?.trim()) c.set(x.trim(), (c.get(x.trim()) ?? 0) + 1);
+  return [...c.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, n);
+};
+
+function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={ativo}
+      className={cn("inline-flex h-8 items-center gap-1 rounded-full border px-3 text-[12.5px] font-semibold transition", ativo ? "border-p-acento bg-p-acento text-white" : "border-p-borda bg-p-superficie text-p-texto-2 hover:border-p-acento hover:text-p-acento")}>{children}</button>
+  );
+}
+function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-3">
+      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-p-acento">{titulo}</p>
+      {children}
+    </section>
+  );
+}
+
+function EditarEvento({ ev, ano, eventos, aoFechar, aoSalvar }: { ev: Edicao; ano: number; eventos: EventoAgenda[]; aoFechar: () => void; aoSalvar: () => void }) {
   const [f, setF] = useState({ titulo: ev.titulo ?? "", data: ev.data, dataFim: ev.dataFim ?? "", hora: ev.hora ?? "", tipo: (ev.tipo ?? "igreja") as TipoEvento, local: ev.local ?? "", bloqueia: Boolean(ev.bloqueia), responsavel: ev.responsavel ?? "", apoio: ev.apoio ?? "", acao: ev.acao ?? "", situacao: ev.situacao ?? "", obs: ev.obs ?? "" });
+  const [tipoEscolhido, setTipoEscolhido] = useState(Boolean(ev.id));
+  const [mais, setMais] = useState(Boolean(ev.responsavel || ev.apoio || ev.acao || ev.situacao || ev.obs));
   const [salvando, setSalvando] = useState(false);
   const [insc, setInsc] = useState(ev.inscricoes);
   const [descricao, setDescricao] = useState(ev.descricao ?? "");
-  const campo = "ef-campo !h-10 !text-[14.5px]";
+  const campo = "ef-campo !h-11 !text-[15px]";
+  const locais = maisComuns(["Templo", ...eventos.map((e) => e.local)], 5);
+  const nomesTitulos = maisComuns(eventos.map((e) => e.titulo), 60);
+  const responsaveis = maisComuns(eventos.flatMap((e) => [e.responsavel, e.departamento, e.apoio]), 40);
+  const dias = f.dataFim && f.dataFim > f.data ? diasDoEvento({ data: f.data, dataFim: f.dataFim }).length : 1;
+  const sem = f.data ? diaDaSemana(f.data) : 0;
   // a ficha de inscrição é a mesma dos eventos do site
   const comoEvento: Evento = { id: `ag-${ev.id ?? "novo"}`, titulo: f.titulo, data: f.data, dataFim: f.dataFim, horario: f.hora, local: f.local, descricao, imagem: "", rotuloLink: "", link: "", destaque: false, publicado: true, inscricoes: insc };
-  const mudarInsc = (fn: (d: Evento) => void) => { const d = structuredClone(comoEvento); fn(d); setInsc(d.inscricoes); };
+  const mudarInsc = (fn: (d: Evento) => void) => {
+    const d = structuredClone(comoEvento); fn(d);
+    // ao ligar, já sugere o prazo na véspera
+    if (d.inscricoes?.ativo && !insc?.ativo && !insc && f.data) d.inscricoes.ate = somarDias(f.data, -1);
+    setInsc(d.inscricoes);
+  };
+  const mudarTitulo = (titulo: string) => {
+    const t = tipoEscolhido ? null : tipoPeloTitulo(titulo);
+    setF((x) => ({ ...x, titulo, ...(t ? { tipo: t } : {}) }));
+  };
+  const pronto = f.titulo.trim().length >= 3 && !!f.data;
   const salvar = async () => {
+    if (!pronto) return;
     setSalvando(true);
     try { await secEventoSalvar({ data: { id: ev.id, ...f, dataFim: f.dataFim || undefined, inscricoes: insc, descricao } }); toast.success(insc?.ativo ? "Salvo. As inscrições já aparecem no app." : "Compromisso salvo no calendário."); aoSalvar(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setSalvando(false); }
@@ -288,46 +338,90 @@ function EditarEvento({ ev, ano, aoFechar, aoSalvar }: { ev: Edicao; ano: number
     if (!ev.id || !confirm(ev.pedidoId ? "Tirar do calendário? O pedido do departamento volta para “aguardando”." : "Excluir este compromisso?")) return;
     try { await secEventoExcluir({ data: { id: ev.id } }); toast.success("Compromisso retirado."); aoSalvar(); } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); }
   };
+  const duracoes: { r: string; n: number }[] = [{ r: "Só esse dia", n: 0 }, { r: "2 dias", n: 1 }, { r: "3 dias", n: 2 }, { r: "4 dias", n: 3 }];
+  if (sem === 5) duracoes.push({ r: "Sexta a domingo", n: 2 });
+  if (sem === 6) duracoes.push({ r: "Sábado e domingo", n: 1 });
   return (
     <Camada>
       <div className="sec-veu fixed inset-0 z-[60] grid place-items-center p-4" onClick={aoFechar}>
-        <div className="ef sec sec-janela ef-folha max-h-[92vh] w-full max-w-[560px] overflow-y-auto" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Compromisso">
+        <div className="ef sec sec-janela ef-folha flex max-h-[94vh] w-full max-w-[720px] flex-col overflow-hidden" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Compromisso"
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void salvar(); if (e.key === "Escape") aoFechar(); }}>
           <header className="flex items-center justify-between border-b border-p-borda px-6 py-4">
-            <h2 className="text-[18px] font-bold text-p-texto">{ev.id ? "Editar compromisso" : "Novo compromisso"}</h2>
+            <div>
+              <h2 className="text-[18px] font-bold text-p-texto">{ev.id ? "Editar compromisso" : "Novo compromisso"}</h2>
+              {f.data && <p className="mt-0.5 text-[13px] text-p-suave">{maiuscula(`${dataLonga(f.data)}${dias > 1 ? ` a ${dataLonga(f.dataFim)} · ${dias} dias` : ""}${f.hora ? ` · ${f.hora}` : ""}`)}</p>}
+            </div>
             <button onClick={aoFechar} className="grid size-9 place-items-center text-p-suave hover:bg-p-hover" aria-label="Fechar"><X size={18} /></button>
           </header>
-          <div className="grid gap-3 px-6 py-5">
-            <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">O que é</span><input autoFocus value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} placeholder="Ex.: Conferência Missionária" className={campo} /></label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Data</span><input type="date" min={`${ano}-01-01`} max={`${ano}-12-31`} value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} className={campo} /></label>
-              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Até (se for mais de um dia)</span><input type="date" min={f.data} max={`${ano}-12-31`} value={f.dataFim} onChange={(e) => setF({ ...f, dataFim: e.target.value })} className={campo} /></label>
-              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Horário</span><input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} className={campo} /></label>
-              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Tipo</span><select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value as TipoEvento })} className={campo}>{(Object.keys(TIPO_EVENTO_ROTULO) as TipoEvento[]).map((k) => <option key={k} value={k}>{TIPO_EVENTO_ROTULO[k]}</option>)}</select></label>
-            </div>
-            <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Local</span><input value={f.local} onChange={(e) => setF({ ...f, local: e.target.value })} placeholder="Templo" className={campo} /></label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Responsável</span><input value={f.responsavel} onChange={(e) => setF({ ...f, responsavel: e.target.value })} placeholder="Ex.: Escola Dominical" className={campo} /></label>
-              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Equipe de apoio</span><input value={f.apoio} onChange={(e) => setF({ ...f, apoio: e.target.value })} placeholder="Ex.: Diaconisas" className={campo} /></label>
-            </div>
-            <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Ação prevista</span><input value={f.acao} onChange={(e) => setF({ ...f, acao: e.target.value })} placeholder="Ex.: Presentear os pastores no culto noturno" className={campo} /></label>
-            <div className="grid grid-cols-[1fr_2fr] gap-3">
-              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Situação</span><select value={f.situacao} onChange={(e) => setF({ ...f, situacao: e.target.value })} className={campo}><option value="">—</option>{SITUACOES_EVENTO.map((x) => <option key={x}>{x}</option>)}</select></label>
-              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Observações (só no painel)</span><input value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} className={campo} /></label>
-            </div>
-            <label className="flex cursor-pointer items-start gap-3 border border-p-borda px-3 py-2.5">
-              <input type="checkbox" checked={f.bloqueia} onChange={(e) => setF({ ...f, bloqueia: e.target.checked })} className="mt-1 size-4 accent-[var(--p-acento)]" />
-              <span><span className="block text-[13.5px] font-bold text-p-texto">Reservar o dia para a igreja toda</span><span className="block text-[12.5px] text-p-suave">Os líderes não conseguem pedir este dia para os departamentos.</span></span>
-            </label>
-            <div className="grid gap-2">
-              <ConfigInscricoes ev={comoEvento} mudar={mudarInsc} />
+          <div className="grid gap-6 overflow-y-auto px-6 py-5">
+            <Secao titulo="O que é">
+              <input autoFocus value={f.titulo} onChange={(e) => mudarTitulo(e.target.value)} list="titulos-agenda" placeholder="Ex.: Retiro de Carnaval, Conferência Missionária" className={cn(campo, "!h-12 !text-[17px] font-semibold")} aria-label="O que é" />
+              <datalist id="titulos-agenda">{nomesTitulos.map((t) => <option key={t} value={t} />)}</datalist>
+              <div className="flex flex-wrap gap-1.5">
+                {(Object.keys(TIPO_EVENTO_ROTULO) as TipoEvento[]).map((k) => <Chip key={k} ativo={f.tipo === k} onClick={() => { setTipoEscolhido(true); setF({ ...f, tipo: k }); }}>{TIPO_EVENTO_ROTULO[k]}</Chip>)}
+              </div>
+              {!tipoEscolhido && f.titulo.trim().length > 3 && tipoPeloTitulo(f.titulo) && <p className="-mt-1 text-[12px] text-p-suave">Tipo escolhido pelo nome. Toque em outro para trocar.</p>}
+            </Secao>
+
+            <Secao titulo="Quando">
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Dia</span>
+                  <input type="date" min={`${ano}-01-01`} max={`${ano}-12-31`} value={f.data} onChange={(e) => { const d = e.target.value; setF((x) => ({ ...x, data: d, dataFim: x.dataFim && x.dataFim > d && x.data ? somarDias(d, diasDoEvento({ data: x.data, dataFim: x.dataFim }).length - 1) : "" })); }} className={campo} />
+                </label>
+                <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Horário</span>
+                  <input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} className={campo} />
+                </label>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[12px] font-semibold text-p-suave">Horário:</span>
+                {["", "08:00", "09:00", "18:00", "19:00", "19:30"].map((h) => <Chip key={h || "dia"} ativo={f.hora === h} onClick={() => setF({ ...f, hora: h })}>{h ? h.replace(":00", "h").replace(":", "h") : "Dia todo"}</Chip>)}
+              </div>
+              {f.data && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-[12px] font-semibold text-p-suave">Duração:</span>
+                  {duracoes.map((d) => { const fim = d.n ? somarDias(f.data, d.n) : ""; return <Chip key={d.r} ativo={(f.dataFim || "") === fim} onClick={() => setF({ ...f, dataFim: fim && fim.startsWith(String(ano)) ? fim : "" })}>{d.r}</Chip>; })}
+                  <label className="ml-1 inline-flex items-center gap-1.5 text-[12px] text-p-suave">até <input type="date" min={f.data} max={`${ano}-12-31`} value={f.dataFim} onChange={(e) => setF({ ...f, dataFim: e.target.value })} className="ef-campo !h-8 !w-auto !px-2 !text-[12.5px]" aria-label="Até" /></label>
+                </div>
+              )}
+              {f.data && <p className="text-[12px] text-p-suave">{SEMANA_CURTA[sem]}, {dataCurta(f.data)}{dias > 1 ? ` → ${SEMANA_CURTA[diaDaSemana(f.dataFim)]}, ${dataCurta(f.dataFim)}` : ""}</p>}
+            </Secao>
+
+            <Secao titulo="Onde">
+              <input value={f.local} onChange={(e) => setF({ ...f, local: e.target.value })} placeholder="Templo" className={campo} aria-label="Local" />
+              <div className="flex flex-wrap gap-1.5">{locais.map((l) => <Chip key={l} ativo={f.local === l} onClick={() => setF({ ...f, local: l })}>{l}</Chip>)}</div>
+              <label className="flex cursor-pointer items-start gap-3 border border-p-borda px-3 py-2.5">
+                <input type="checkbox" checked={f.bloqueia} onChange={(e) => setF({ ...f, bloqueia: e.target.checked })} className="mt-1 size-4 accent-[var(--p-acento)]" />
+                <span><span className="block text-[13.5px] font-bold text-p-texto">Reservar o dia para a igreja toda</span><span className="block text-[12.5px] text-p-suave">Os líderes não conseguem pedir este dia para os departamentos.</span></span>
+              </label>
+            </Secao>
+
+            <Secao titulo="Inscrições pelo app">
+              {!insc?.ativo && (f.tipo === "conferencia" || f.tipo === "congresso") && <p className="-mt-1 text-[12.5px] text-p-suave">Retiros, conferências e congressos costumam ter inscrição: ligue abaixo e o app cuida da ficha, do ingresso e do Pix.</p>}
+              <ConfigInscricoes ev={comoEvento} mudar={mudarInsc} contexto="agenda" novo={!ev.id} />
               {insc?.ativo && <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Texto para a página de inscrição no app</span><textarea value={descricao} onChange={(e) => setDescricao(e.target.value.slice(0, 1200))} rows={3} placeholder="Ex.: Quatro dias de comunhão, palavra e descanso. Saída de ônibus às 7h da igreja." className="ef-campo !text-[14px]" /></label>}
-              {insc?.ativo && !ev.id && <p className="text-[12.5px] text-p-suave">Salve o compromisso para ver a lista de inscritos.</p>}
-            </div>
-            {f.data && <p className="text-[12.5px] text-p-suave">{dataLonga(f.data)}{f.dataFim && f.dataFim > f.data ? ` até ${dataLonga(f.dataFim)} (${diasDoEvento({ data: f.data, dataFim: f.dataFim }).length} dias)` : ""}</p>}
+            </Secao>
+
+            <section className="grid gap-3">
+              <button type="button" onClick={() => setMais(!mais)} className="flex items-center gap-1.5 justify-self-start text-[12.5px] font-bold text-p-acento">
+                <ChevronDown size={14} className={cn("transition-transform", mais && "rotate-180")} /> Organização (responsável, apoio, ação, situação, observações)
+              </button>
+              {mais && (
+                <div className="grid gap-3">
+                  <datalist id="responsaveis-agenda">{responsaveis.map((t) => <option key={t} value={t} />)}</datalist>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Responsável</span><input value={f.responsavel} list="responsaveis-agenda" onChange={(e) => setF({ ...f, responsavel: e.target.value })} placeholder="Ex.: Escola Dominical" className={campo} /></label>
+                    <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Equipe de apoio</span><input value={f.apoio} list="responsaveis-agenda" onChange={(e) => setF({ ...f, apoio: e.target.value })} placeholder="Ex.: Diaconisas" className={campo} /></label>
+                  </div>
+                  <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Ação prevista</span><input value={f.acao} onChange={(e) => setF({ ...f, acao: e.target.value })} placeholder="Ex.: Presentear os pastores no culto noturno" className={campo} /></label>
+                  <div className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Situação</span><div className="flex flex-wrap gap-1.5"><Chip ativo={!f.situacao} onClick={() => setF({ ...f, situacao: "" })}>—</Chip>{SITUACOES_EVENTO.map((x) => <Chip key={x} ativo={f.situacao === x} onClick={() => setF({ ...f, situacao: x })}>{x}</Chip>)}</div></div>
+                  <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Observações (só no painel)</span><input value={f.obs} onChange={(e) => setF({ ...f, obs: e.target.value })} className={campo} /></label>
+                </div>
+              )}
+            </section>
           </div>
-          <footer className="flex items-center justify-between gap-2 border-t border-p-borda px-6 py-3">
-            {ev.id ? <button onClick={excluir} className="ef-btn ef-btn-perigo"><Trash2 size={14} /> Excluir</button> : <span />}
-            <div className="flex gap-2"><button onClick={aoFechar} className="ef-btn ef-btn-fantasma">Cancelar</button><button onClick={salvar} disabled={salvando} className="ef-btn ef-btn-pri">Salvar</button></div>
+          <footer className="flex items-center justify-between gap-2 border-t border-p-borda bg-p-superficie px-6 py-3">
+            {ev.id ? <button onClick={excluir} className="ef-btn ef-btn-perigo"><Trash2 size={14} /> Excluir</button> : <span className="text-[12px] text-p-suave">Ctrl + Enter salva</span>}
+            <div className="flex gap-2"><button onClick={aoFechar} className="ef-btn ef-btn-fantasma">Cancelar</button><button onClick={salvar} disabled={salvando || !pronto} className="ef-btn ef-btn-pri">{salvando ? "Salvando…" : "Salvar"}</button></div>
           </footer>
         </div>
       </div>

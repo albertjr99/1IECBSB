@@ -2,7 +2,8 @@
 import type { Evento, PerguntaInscricao } from "./conteudo";
 
 export type Respostas = Record<string, string | string[]>;
-export type PessoaInscrita = { nome: string; idade?: number; eu?: boolean; respostas?: Respostas };
+/** membroId: a pessoa também usa o app (foi escolhida no rol de membros). */
+export type PessoaInscrita = { nome: string; idade?: number; eu?: boolean; membroId?: string; respostas?: Respostas };
 export type Inscricao = { id: string; membroId: string; nome: string; celular: string; pessoas: PessoaInscrita[]; criadoEm: string; chegou?: string; respostas?: Respostas };
 
 export const TIPOS_PERGUNTA: Record<PerguntaInscricao["tipo"], string> = {

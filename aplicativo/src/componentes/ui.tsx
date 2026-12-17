@@ -1,12 +1,12 @@
 /** Peças visuais do app — identidade da 1ª IEC Brasília. */
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView, KeyboardToolbar } from "react-native-keyboard-controller";
 import { CRUZ, HORIZONTAL, HORIZONTAL_NEGATIVO, SIMBOLO, SIMBOLO_NEGATIVO } from "@/lib/marca";
 import { AZUL, F, RAIO, RAIO_CAMPO, VERMELHO, useTema } from "@/lib/tema";
 import { iniciais } from "@/lib/util";
@@ -114,8 +114,14 @@ export function Aviso({ texto, acao, rotulo = "Tentar de novo" }: { texto: strin
   );
 }
 
+/** Barra acima do teclado (anterior, próximo, pronto), nas cores do manual. */
+const BARRA_TECLADO = {
+  light: { primary: AZUL, disabled: "#B5C4D0", background: "#F3F6F9", ripple: "#D9E6EF" },
+  dark: { primary: "#8FB6D3", disabled: "#4A5D70", background: "#121C26", ripple: "#22313F" },
+};
+
 /** Tela rolável com margem segura, puxar para atualizar e cabeçalho opcional. */
-export function Tela({ children, titulo, voltar, direita, atualizar, atualizando, semRolagem, fundo, conteudoStyle }: { children: ReactNode; titulo?: string; voltar?: boolean; direita?: ReactNode; atualizar?: () => void; atualizando?: boolean; semRolagem?: boolean; fundo?: string; conteudoStyle?: StyleProp<ViewStyle> }) {
+export function Tela({ children, titulo, voltar, direita, atualizar, atualizando, semRolagem, fundo, conteudoStyle, formulario }: { children: ReactNode; titulo?: string; voltar?: boolean; direita?: ReactNode; atualizar?: () => void; atualizando?: boolean; semRolagem?: boolean; fundo?: string; conteudoStyle?: StyleProp<ViewStyle>; formulario?: boolean }) {
   const { c } = useTema();
   const ins = useSafeAreaInsets();
   const cab = titulo !== undefined || voltar;
@@ -137,7 +143,8 @@ export function Tela({ children, titulo, voltar, direita, atualizar, atualizando
         <View style={[{ flex: 1, paddingTop: cab ? 0 : ins.top }, conteudoStyle]}>{children}</View>
       ) : (
         <KeyboardAwareScrollView
-          bottomOffset={28}
+          bottomOffset={formulario ? 96 : 40}
+          keyboardDismissMode="interactive"
           contentContainerStyle={[{ paddingTop: cab ? 10 : ins.top + 14, paddingBottom: 120, paddingHorizontal: 18, gap: 16 }, conteudoStyle]}
           refreshControl={atualizar ? <RefreshControl refreshing={!!atualizando} onRefresh={atualizar} tintColor={c.azul} colors={[AZUL]} /> : undefined}
           keyboardShouldPersistTaps="handled"
@@ -145,6 +152,13 @@ export function Tela({ children, titulo, voltar, direita, atualizar, atualizando
           {children}
         </KeyboardAwareScrollView>
       )}
+      {formulario && Platform.OS !== "web" ? (
+        <KeyboardToolbar theme={BARRA_TECLADO}>
+          <KeyboardToolbar.Prev />
+          <KeyboardToolbar.Next />
+          <KeyboardToolbar.Done text="Pronto" />
+        </KeyboardToolbar>
+      ) : null}
     </View>
   );
 }

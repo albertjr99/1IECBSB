@@ -11,34 +11,77 @@ import { TIPOS_PERGUNTA, textoResposta } from "@/lib/inscricoes";
 import { dataHora } from "@/lib/datas";
 import { cn } from "@/lib/utils";
 import { Camada } from "./Camada";
-import { Campo, Grade, Interruptor } from "./kit";
+import { Interruptor } from "./kit";
 import "./secretaria/secretaria.css";
 
 const PADRAO: InscricoesEvento = { ativo: true, vagas: 0, ate: "", valorCentavos: 0, familiares: true, gratisAte: 0 };
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const lerReais = (t: string) => Math.max(0, Math.round(Number(t.replace(/[^\d,]/g, "").replace(",", ".")) * 100) || 0);
+const somar = (d: string, n: number) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const dataBr = (d: string) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "");
 
-export function ConfigInscricoes({ ev, mudar }: { ev: Evento; mudar: (f: (d: Evento) => void) => void }) {
+/** Dinheiro como na maquininha: os números entram da direita (1, 8, 0, 0, 0 → R$ 180,00). */
+export function CampoDinheiro({ centavos, mudar, rotulo, placeholder = "Gratuito" }: { centavos: number; mudar: (c: number) => void; rotulo: string; placeholder?: string }) {
+  return (
+    <label className="grid min-w-0 gap-2">
+      <span className="text-[12.5px] font-bold text-p-texto-2">{rotulo}</span>
+      <input inputMode="numeric" value={centavos ? reais(centavos) : ""} placeholder={placeholder}
+        onChange={(e) => { const d = e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 8); mudar(Number(d || 0)); }}
+        onKeyDown={(e) => { if (e.key === "Backspace" && !centavos) e.preventDefault(); }}
+        className="ef-campo ef-num !h-11 !text-[15px] font-semibold" aria-label={rotulo} />
+    </label>
+  );
+}
+
+function Chips<T extends string | number>({ opcoes, valor, mudar }: { opcoes: { v: T; r: string }[]; valor: T; mudar: (v: T) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {opcoes.map((o) => (
+        <button key={String(o.v)} type="button" onClick={() => mudar(o.v)} aria-pressed={valor === o.v}
+          className={cn("inline-flex h-8 items-center rounded-full border px-3 text-[12.5px] font-semibold transition", valor === o.v ? "border-p-acento bg-p-acento text-white" : "border-p-borda bg-p-superficie text-p-texto-2 hover:border-p-acento hover:text-p-acento")}>{o.r}</button>
+      ))}
+    </div>
+  );
+}
+
+export function ConfigInscricoes({ ev, mudar, contexto = "site", novo }: { ev: Evento; mudar: (f: (d: Evento) => void) => void; contexto?: "site" | "agenda"; novo?: boolean }) {
   const c = ev.inscricoes;
   const [vendo, setVendo] = useState(false);
   const set = (x: Partial<InscricoesEvento>) => mudar((d) => { d.inscricoes = { ...(d.inscricoes ?? PADRAO), ...x }; });
+  const dia = ev.data;
+  const prazos = dia ? [{ v: "", r: `Até o dia (${dataBr(dia)})` }, { v: somar(dia, -1), r: `Véspera (${dataBr(somar(dia, -1))})` }, { v: somar(dia, -7), r: `1 semana antes (${dataBr(somar(dia, -7))})` }, { v: somar(dia, -15), r: `15 dias antes (${dataBr(somar(dia, -15))})` }] : [];
+  const valoresVagas = [0, 30, 50, 100, 150, 200];
   return (
     <div className="grid gap-3 border border-p-borda bg-p-superficie p-4">
-      <Interruptor rotulo="Inscrições pelo aplicativo" valor={!!c?.ativo} onChange={(v) => set({ ativo: v })} dica="Os membros se inscrevem no app (com familiares, se quiser), recebem um ingresso com QR e pagam por Pix no app do banco." />
+      <Interruptor rotulo="Inscrições pelo aplicativo" valor={!!c?.ativo} onChange={(v) => set({ ativo: v, ...(v && !c ? PADRAO : {}) })} dica="Os membros se inscrevem no app (com familiares, se quiser), recebem um ingresso com QR e pagam por Pix no app do banco." />
       {c?.ativo && (
         <>
-          <Grade cols={3}>
-            <Campo rotulo="Vagas" tipo="number" valor={c.vagas ? String(c.vagas) : ""} onChange={(v) => set({ vagas: Math.max(0, Math.floor(Number(v) || 0)) })} placeholder="Sem limite" />
-            <Campo rotulo="Inscrições até" tipo="date" valor={c.ate} onChange={(v) => set({ ate: v })} dica="Vazio: até o dia do evento" />
-            <Campo rotulo="Valor por pessoa" valor={c.valorCentavos ? reais(c.valorCentavos) : ""} onChange={(v) => set({ valorCentavos: lerReais(v) })} placeholder="Gratuito" />
-          </Grade>
-          <Grade>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <CampoDinheiro rotulo="Valor por pessoa" centavos={c.valorCentavos} mudar={(v) => set({ valorCentavos: v })} />
+            <label className="grid min-w-0 gap-2">
+              <span className="text-[12.5px] font-bold text-p-texto-2">Vagas</span>
+              <input type="number" min={0} inputMode="numeric" value={c.vagas ? String(c.vagas) : ""} onChange={(e) => set({ vagas: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} placeholder="Sem limite" className="ef-campo ef-num !h-11 !text-[15px]" />
+            </label>
+          </div>
+          <Chips opcoes={valoresVagas.map((v) => ({ v, r: v ? `${v} vagas` : "Sem limite" }))} valor={valoresVagas.includes(c.vagas) ? c.vagas : -1} mudar={(v) => set({ vagas: v })} />
+          <div className="grid gap-2">
+            <span className="text-[12.5px] font-bold text-p-texto-2">Inscrições até</span>
+            {prazos.length ? <Chips opcoes={prazos} valor={prazos.some((x) => x.v === c.ate) ? c.ate : "outra"} mudar={(v) => set({ ate: v })} /> : null}
+            <input type="date" value={c.ate} max={dia || undefined} onChange={(e) => set({ ate: e.target.value })} className="ef-campo !h-10 !w-auto !text-[14px]" aria-label="Outra data limite" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
             <Interruptor rotulo="Pode incluir familiares" valor={c.familiares} onChange={(v) => set({ familiares: v })} />
-            <Campo rotulo="Crianças não pagam até (anos)" tipo="number" valor={c.gratisAte ? String(c.gratisAte) : ""} onChange={(v) => set({ gratisAte: Math.max(0, Math.min(17, Math.floor(Number(v) || 0))) })} placeholder="Todos pagam" dica="Pede a idade de cada familiar." />
-          </Grade>
+            {c.familiares && c.valorCentavos ? (
+              <div className="grid gap-2">
+                <span className="text-[12.5px] font-bold text-p-texto-2">Crianças não pagam até</span>
+                <Chips opcoes={[0, 5, 10, 12].map((v) => ({ v, r: v ? `${v} anos` : "Todos pagam" }))} valor={[0, 5, 10, 12].includes(c.gratisAte) ? c.gratisAte : -1} mudar={(v) => set({ gratisAte: v })} />
+              </div>
+            ) : null}
+          </div>
           <Ficha perguntas={c.perguntas ?? []} familiares={c.familiares} mudar={(l) => set({ perguntas: l })} />
-          <button type="button" onClick={() => setVendo(true)} className="ef-btn ef-btn-sec justify-self-start"><Users size={15} /> Ver inscritos</button>
-          <p className="text-[12px] text-p-suave">As mudanças valem no app depois de publicar o site.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            {!novo && <button type="button" onClick={() => setVendo(true)} className="ef-btn ef-btn-sec"><Users size={15} /> Ver inscritos</button>}
+            <p className="text-[12px] text-p-suave">{contexto === "site" ? "As mudanças valem no app depois de publicar o site." : novo ? "As inscrições abrem no app assim que salvar. Depois, a lista de inscritos fica aqui." : "Vale no app assim que salvar o compromisso."}</p>
+          </div>
         </>
       )}
       {vendo && <JanelaInscritos ev={ev} aoFechar={() => setVendo(false)} />}
@@ -51,9 +94,9 @@ const novaId = () => `p${Date.now().toString(36)}${Math.random().toString(36).sl
 const MODELOS: { rotulo: string; p: Omit<PerguntaInscricao, "id"> }[] = [
   { rotulo: "Camiseta", p: { texto: "Tamanho da camiseta", tipo: "escolha", opcoes: ["PP", "P", "M", "G", "GG", "XG", "Infantil"], obrigatoria: true, porPessoa: true } },
   { rotulo: "Restrição alimentar", p: { texto: "Restrição alimentar ou alergia", tipo: "longa", obrigatoria: false, porPessoa: true, ajuda: "Deixe em branco se não tiver." } },
-  { rotulo: "Contato de emergência", p: { texto: "Contato de emergência (nome e telefone)", tipo: "curta", obrigatoria: true } },
-  { rotulo: "Igreja de origem", p: { texto: "Igreja de origem", tipo: "curta", obrigatoria: false } },
-  { rotulo: "Transporte", p: { texto: "Vai precisar de transporte da igreja?", tipo: "simnao", obrigatoria: true } },
+  { rotulo: "Contato de emergência", p: { texto: "Contato de emergência (nome e telefone)", tipo: "curta", obrigatoria: true, porPessoa: true } },
+  { rotulo: "Igreja de origem", p: { texto: "Igreja de origem", tipo: "curta", obrigatoria: false, porPessoa: true } },
+  { rotulo: "Transporte", p: { texto: "Vai precisar de transporte da igreja?", tipo: "simnao", obrigatoria: true, porPessoa: true } },
   { rotulo: "Data de nascimento", p: { texto: "Data de nascimento", tipo: "data", obrigatoria: true, porPessoa: true } },
   { rotulo: "Autorização de uso de imagem", p: { texto: "Autorizo o uso de fotos e vídeos do evento nos canais da igreja.", tipo: "aceite", obrigatoria: false } },
   { rotulo: "Termo de responsabilidade", p: { texto: "Li e aceito as regras do evento e me responsabilizo pelos menores inscritos.", tipo: "aceite", obrigatoria: true } },
@@ -71,7 +114,7 @@ function Ficha({ perguntas, familiares, mudar }: { perguntas: PerguntaInscricao[
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-p-superficie text-p-acento"><ClipboardList size={17} /></span>
         <div>
           <p className="text-[14.5px] font-bold text-p-texto">Ficha de inscrição</p>
-          <p className="text-[12.5px] text-p-suave">No lugar do formulário do Google: as perguntas aparecem no app na hora de se inscrever, e as respostas vão para a lista de inscritos e a planilha.</p>
+          <p className="text-[12.5px] text-p-suave">No lugar do formulário do Google: as perguntas aparecem no app na hora de se inscrever, e as respostas vão para a lista de inscritos e a planilha. Com familiares, cada pessoa tem a sua ficha; quem já usa o app chega com os dados preenchidos.</p>
         </div>
       </div>
       {perguntas.map((p, i) => (
@@ -90,7 +133,7 @@ function Ficha({ perguntas, familiares, mudar }: { perguntas: PerguntaInscricao[
           <input value={p.ajuda ?? ""} onChange={(e) => alterar(i, { ajuda: e.target.value.slice(0, 160) || undefined })} placeholder="Explicação (opcional)" className="ef-campo !h-9 !text-[13px]" aria-label="Explicação" />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
             <label className="flex items-center gap-2"><input type="checkbox" checked={p.obrigatoria} onChange={(e) => alterar(i, { obrigatoria: e.target.checked })} /> Obrigatória</label>
-            {familiares && p.tipo !== "aceite" ? <label className="flex items-center gap-2"><input type="checkbox" checked={!!p.porPessoa} onChange={(e) => alterar(i, { porPessoa: e.target.checked || undefined })} /> Perguntar para cada pessoa</label> : null}
+            {familiares && p.tipo !== "aceite" ? <label className="flex items-center gap-2"><input type="checkbox" checked={!!p.porPessoa} onChange={(e) => alterar(i, { porPessoa: e.target.checked || undefined })} /> Cada pessoa responde (uma ficha por pessoa)</label> : null}
             <span className="ml-auto flex gap-1">
               <button type="button" disabled={i === 0} onClick={() => mover(i, -1)} className="grid size-8 place-items-center rounded-full border border-p-borda text-p-suave disabled:opacity-30" aria-label="Subir"><ArrowUp size={14} /></button>
               <button type="button" disabled={i === perguntas.length - 1} onClick={() => mover(i, 1)} className="grid size-8 place-items-center rounded-full border border-p-borda text-p-suave disabled:opacity-30" aria-label="Descer"><ArrowDown size={14} /></button>
@@ -100,7 +143,7 @@ function Ficha({ perguntas, familiares, mudar }: { perguntas: PerguntaInscricao[
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-1.5">
-        <button type="button" onClick={() => incluir({ texto: "", tipo: "curta", obrigatoria: false })} className="ef-btn ef-btn-sec !h-9"><Plus size={14} /> Pergunta</button>
+        <button type="button" onClick={() => incluir({ texto: "", tipo: "curta", obrigatoria: false, ...(familiares ? { porPessoa: true } : {}) })} className="ef-btn ef-btn-sec !h-9"><Plus size={14} /> Pergunta</button>
         {MODELOS.filter((m) => !usados.has(m.p.texto)).map((m) => (
           <button key={m.rotulo} type="button" onClick={() => incluir({ ...m.p, ...(m.p.porPessoa && !familiares ? { porPessoa: undefined } : {}) })} className="inline-flex h-9 items-center gap-1 rounded-full border border-p-borda bg-p-superficie px-3 text-[12.5px] font-semibold text-p-texto-2 hover:border-p-acento hover:text-p-acento"><Plus size={12} /> {m.rotulo}</button>
         ))}

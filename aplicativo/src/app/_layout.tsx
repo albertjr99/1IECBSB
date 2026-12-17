@@ -13,6 +13,7 @@ import { useFonts } from "expo-font";
 import * as Notifications from "expo-notifications";
 import { router, Stack } from "expo-router";
 import { KeyboardProvider } from "react-native-keyboard-controller";
+import { ajustarTecladoWeb } from "@/lib/teclado-web";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
@@ -86,6 +87,7 @@ export default function Raiz() {
   useEffect(() => { carregar(); quandoExpirar(() => { setMembro(null); setEstado("fora"); }); }, [carregar]);
   // a vinheta assume logo que monta (o splash nativo é só o fundo azul-noite)
   useEffect(() => { SplashScreen.hideAsync().catch(() => {}); }, []);
+  useEffect(() => (Platform.OS === "web" ? ajustarTecladoWeb() : undefined), []);
   useEffect(() => { SystemUI.setBackgroundColorAsync(c.fundo).catch(() => {}); }, [c.fundo]);
 
   const ativo = estado === "dentro" && membro?.situacao === "ativo" && !membro.trocarSenha;

@@ -1,0 +1,60 @@
+/**
+ * No navegador (iPhone com o app na tela de início) o teclado cobre a página
+ * sem encolher a tela: nada rola o campo para cima. Aqui, ao focar um campo,
+ * damos espaço no fim da rolagem e trazemos o campo para acima do teclado.
+ */
+const editavel = (el: Element | null): el is HTMLElement =>
+  !!el && (el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !["checkbox", "radio", "button", "submit", "range", "file"].includes(el.type)) || (el as HTMLElement).isContentEditable);
+
+function rolavel(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const s = getComputedStyle(p);
+    if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 4) return p;
+  }
+  return null;
+}
+
+export function ajustarTecladoWeb(): () => void {
+  if (typeof window === "undefined" || !window.visualViewport) return () => {};
+  const vv = window.visualViewport;
+  let alvo: HTMLElement | null = null;
+  let folga: { el: HTMLElement; antes: string; base: number } | null = null;
+  const soltar = () => { if (folga) { folga.el.style.paddingBottom = folga.antes; folga = null; } };
+
+  const ajustar = () => {
+    const teclado = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    document.documentElement.style.setProperty("--teclado", `${teclado}px`);
+    if (!alvo || document.activeElement !== alvo) return;
+    const caixa = rolavel(alvo);
+    if (!caixa) return;
+    const conteudo = caixa.firstElementChild as HTMLElement | null;
+    if (conteudo && teclado > 0) {
+      if (!folga || folga.el !== conteudo) { soltar(); folga = { el: conteudo, antes: conteudo.style.paddingBottom, base: parseFloat(getComputedStyle(conteudo).paddingBottom) || 0 }; }
+      conteudo.style.paddingBottom = `${folga.base + teclado}px`;
+    } else if (teclado === 0) soltar();
+    const r = alvo.getBoundingClientRect();
+    const baixo = vv.offsetTop + vv.height - 28;
+    const cima = vv.offsetTop + 90;
+    if (r.bottom > baixo) caixa.scrollTop += Math.min(r.bottom - baixo, r.top - cima);
+    else if (r.top < cima) caixa.scrollTop -= cima - r.top;
+  };
+  const tempos: ReturnType<typeof setTimeout>[] = [];
+  const agendar = () => { tempos.splice(0).forEach(clearTimeout); [60, 320, 650].forEach((ms) => tempos.push(setTimeout(ajustar, ms))); };
+  const entrou = (e: FocusEvent) => { if (editavel(e.target as Element)) { alvo = e.target as HTMLElement; agendar(); } };
+  const saiu = () => setTimeout(() => { if (!editavel(document.activeElement)) { alvo = null; soltar(); } }, 120);
+  const digitou = () => { if (alvo) ajustar(); };
+
+  document.addEventListener("focusin", entrou);
+  document.addEventListener("focusout", saiu);
+  document.addEventListener("input", digitou);
+  vv.addEventListener("resize", ajustar);
+  vv.addEventListener("scroll", ajustar);
+  return () => {
+    document.removeEventListener("focusin", entrou);
+    document.removeEventListener("focusout", saiu);
+    document.removeEventListener("input", digitou);
+    vv.removeEventListener("resize", ajustar);
+    vv.removeEventListener("scroll", ajustar);
+    tempos.forEach(clearTimeout); soltar();
+  };
+}
