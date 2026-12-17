@@ -20,7 +20,7 @@ export type EscalaVista = {
 };
 export type MeuMinisterio = { id: string; nome: string; icone: string; lider: boolean; repertorio?: boolean; funcoes: string[]; pessoas: number; rascunhos: number; recusas: number };
 export type PedidoTroca = { escalaId: string; vagaId: string; de: string; funcao: string; ministerio: string; titulo: string; inicio: string; pedidoEm: string };
-export type AvisoEscala = { id: string; tipo: "troca" | "escalado" | "lembrete" | "troca-minha" | "recusa"; titulo: string; sub: string; em: string; novo: boolean; escalaId?: string; vagaId?: string };
+export type AvisoEscala = { id: string; tipo: "troca" | "escalado" | "lembrete" | "troca-minha" | "recusa" | "lider"; titulo: string; sub: string; em: string; novo: boolean; escalaId?: string; vagaId?: string };
 export type InicioEscalas = {
   ministerios: MeuMinisterio[]; proximas: EscalaVista[]; recentes: EscalaVista[]; pendentes: number; ausencias: Indisponibilidade[];
   prefs?: Required<PrefsEscala>; conjuge?: string | null; diasCulto?: { dia: string; titulo: string }[];
@@ -33,7 +33,12 @@ export type Lideranca = {
   id: string; nome: string; icone: string; repertorio: boolean; pessoas: number;
   mes: { escalas: number; preenchidas: number; total: number; confirmadas: number };
   pendencias: PendenciaLider[];
+  naoConfirmaram?: { escalaId: string; titulo: string; inicio: string; funcao: string; membroId: string; nome: string; foto?: string }[];
+  equipe?: { membroId: string; nome: string; foto?: string; lider: boolean }[];
+  enviadas?: { id: string; texto: string; em: string; deNome: string; pessoas: number }[];
 };
+export const notificarEquipe = (ministerioId: string, para: string[] | "todos", texto: string) =>
+  chamar<{ pessoas: number; aparelhos: number }>("escalaNotificar", { ministerioId, para, texto });
 export type Candidato = { membroId: string; nome: string; foto?: string; ok: boolean; motivo: string; vezesMes: number; melhor?: boolean };
 export type PessoaPlantao = { vagaId: string; funcao: string; membroId?: string; nome?: string; foto?: string; resposta: Resposta };
 export type Plantao = {

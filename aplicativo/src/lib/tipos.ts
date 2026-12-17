@@ -38,6 +38,8 @@ export type Inicio = {
   inscricoes?: { id: string; titulo: string; data: string; inscrito: boolean }[];
   sermao?: { data: string; titulo: string; pregador: string } | null;
   aoVivo?: { id: string; titulo: string } | null;
+  /** só para quem aprova cadastros pelo app: quantos esperam */
+  cadastros?: number | null;
   gabinete?: { sugestao: { pastor: string; inicio: string } | null; proximo: { pastor: string; inicio: string } | null; pastorPendentes: number | null } | null;
 };
 

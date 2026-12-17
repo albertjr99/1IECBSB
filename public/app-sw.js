@@ -66,7 +66,11 @@ function destino(d) {
   if (d.tela === "boletim" && d.data) return "/app/boletim/" + encodeURIComponent(d.data);
   if (d.tela === "escala" && d.id) return "/app/escala/" + encodeURIComponent(d.id);
   if (d.tela === "escala" || d.tela === "escalas") return "/app/participar?aba=escalas";
-  if (d.tela === "votacao" || d.tela === "participar") return "/app/participar";
+  if (d.tela === "votacao") return "/app/votacoes";
+  if (d.tela === "participar") return "/app/participar";
+  if (d.tela === "escalas-avisos") return "/app/participar?aba=avisos";
+  if (d.tela === "cadastros") return "/app/cadastros";
+  if (d.tela === "inicio") return "/app";
   if (d.tela === "calendario") return "/app/calendario";
   if (d.tela === "gabinete") return "/app/gabinete";
   if (d.tela === "gabinete-pastor") return "/app/gabinete/pastor";

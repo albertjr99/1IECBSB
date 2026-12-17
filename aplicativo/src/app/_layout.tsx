@@ -114,7 +114,10 @@ export default function Raiz() {
       if (d?.tela === "boletim" && typeof d.data === "string") router.push(`/boletim/${d.data}`);
       else if (d?.tela === "escala" && typeof d.id === "string" && d.id) router.push(`/escala/${d.id}`);
       else if (d?.tela === "escala" || d?.tela === "escalas") router.push("/participar?aba=escalas");
-      else if (d?.tela === "votacao" || d?.tela === "participar") router.push("/participar");
+      else if (d?.tela === "votacao") router.push("/votacoes");
+      else if (d?.tela === "participar") router.push("/participar");
+      else if (d?.tela === "escalas-avisos") router.push("/participar?aba=avisos");
+      else if (d?.tela === "cadastros") router.push("/cadastros");
       else if (d?.tela === "calendario") router.push("/calendario");
       else if (d?.tela === "gabinete") router.push("/gabinete");
       else if (d?.tela === "leitura") router.push("/leitura");

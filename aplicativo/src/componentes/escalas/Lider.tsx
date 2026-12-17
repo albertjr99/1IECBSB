@@ -1,16 +1,16 @@
 /**
- * Área do líder: só a gestão das equipes. O que pede atenção (recusas,
- * vagas vazias, trocas, rascunhos), o preenchimento do mês de cada ministério,
- * os atalhos de gestão e os pedidos de datas da agenda da igreja.
+ * Área do líder: só a gestão das equipes. Quem ainda não confirmou presença
+ * (com o atalho para lembrar pelo Notificar), o preenchimento do mês de cada
+ * ministério, os atalhos de gestão e os pedidos de datas da agenda da igreja.
  */
 import { router } from "expo-router";
-import { CalendarCheck, CalendarDays, CalendarOff, CheckCircle2, ChevronRight, FileClock, LayoutGrid, ListMusic, UserX, Users, ArrowLeftRight, UserRoundSearch } from "lucide-react-native";
+import { BellRing, CalendarCheck, CalendarDays, CalendarOff, CheckCircle2, ChevronRight, LayoutGrid, ListMusic, Users } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { IconeMinisterio } from "../IconeMinisterio";
-import { DEG_CAB, Degrade, M, Ondas, gc, sombra1, CEU } from "./Pecas";
+import { Av, DEG_CAB, Degrade, M, Ondas, gc, sombra1, CEU } from "./Pecas";
 import { TrocarArea } from "./Voluntario";
-import { type InicioEscalas, type Lideranca, type PendenciaLider } from "@/lib/escalas";
+import { type InicioEscalas, type Lideranca } from "@/lib/escalas";
 import { F, useTema } from "@/lib/tema";
 
 const SEM = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -19,19 +19,13 @@ function quando(iso: string) {
   return `${SEM[d.getUTCDay()]}, ${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-const TIPO: Record<PendenciaLider["tipo"], { Icone: typeof UserX; cor: () => string; bg: () => string; titulo: (p: PendenciaLider) => string; acao: string }> = {
-  recusa: { Icone: UserX, cor: () => M.nao, bg: () => M.naoBg, titulo: (p) => `${p.nome.split(" ")[0]} não pode`, acao: "Resolver" },
-  vazia: { Icone: UserRoundSearch, cor: () => M.pend, bg: () => M.pendBg, titulo: () => "Vaga sem ninguém", acao: "Escolher" },
-  troca: { Icone: ArrowLeftRight, cor: () => M.sug, bg: () => M.sugBg, titulo: (p) => `${p.nome.split(" ")[0]} pediu troca`, acao: "Ver" },
-  rascunho: { Icone: FileClock, cor: () => M.medio, bg: () => M.nevoa, titulo: () => "Rascunho não publicado", acao: "Abrir" },
-};
-
 export function AreaLider({ d, aoArea }: { d: InicioEscalas; aoArea: () => void }) {
   useTema(); // redesenha com o tema (a paleta M acompanha)
   const [todas, setTodas] = useState(false);
   const ls = d.lideranca ?? [];
-  const pend = ls.flatMap((m) => m.pendencias.map((p) => ({ ...p, m }))).sort((a, b) => a.inicio.localeCompare(b.inicio));
-  const vistas = todas ? pend : pend.slice(0, 4);
+  const grupos = ls.map((m) => ({ m, l: [...(m.naoConfirmaram ?? [])].sort((a, b) => a.inicio.localeCompare(b.inicio)) })).filter((g) => g.l.length);
+  const total = grupos.reduce((n, g) => n + g.l.length, 0);
+  const lembrar = (m: Lideranca, ids: string[]) => router.push(`/participar?aba=notificar&min=${m.id}&para=${[...new Set(ids)].join(",")}&msg=${encodeURIComponent("Você ainda não confirmou a sua presença na escala. Pode confirmar pelo app, em Participar?")}`);
 
   return (
     <View style={{ gap: 0 }}>
@@ -48,35 +42,47 @@ export function AreaLider({ d, aoArea }: { d: InicioEscalas; aoArea: () => void 
         </View>
       </View>
 
-      <Titulo t="Pede a sua atenção" n={pend.length} />
-      <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
-        {!pend.length ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}>
-            <CheckCircle2 size={22} color={M.ok} />
-            <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 13.5, lineHeight: 19, color: M.grafite }}>Tudo em dia: nenhuma recusa, vaga vazia ou troca esperando você.</Text>
-          </View>
-        ) : vistas.map((p, i) => {
-          const t = TIPO[p.tipo];
-          return (
-            <Pressable key={`${p.escalaId}${p.tipo}${p.funcao}${i}`} onPress={() => router.push(p.tipo === "rascunho" ? `/ministerio/${p.m.id}?aba=escalas` : `/escala/${p.escalaId}`)}
-              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: M.linha, backgroundColor: pressed ? M.selBg : "transparent" })}>
-              <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: t.bg(), alignItems: "center", justifyContent: "center" }}><t.Icone size={17} color={t.cor()} /></View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 13.5, color: M.grafite }}>{t.titulo(p)}</Text>
-                <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>{[p.m.nome, quando(p.inicio), p.funcao || p.titulo].filter(Boolean).join(" · ")}</Text>
+      <Titulo t="Quem não confirmou" n={total} />
+      {!total ? (
+        <View style={{ backgroundColor: M.branco, borderRadius: M.rL, flexDirection: "row", alignItems: "center", gap: 12, padding: 16, ...sombra1 }}>
+          <CheckCircle2 size={22} color={M.ok} />
+          <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 13.5, lineHeight: 19, color: M.grafite }}>Todo mundo escalado nos próximos 30 dias já respondeu.</Text>
+        </View>
+      ) : (
+        <View style={{ gap: 10 }}>
+          {grupos.map(({ m, l }) => {
+            const vistas = todas ? l : l.slice(0, 5);
+            return (
+              <View key={m.id} style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 8 }}>
+                  <Text style={{ flex: 1, fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.4, textTransform: "uppercase", color: M.medio }}>{m.nome} · {l.length}</Text>
+                  <Pressable onPress={() => lembrar(m, l.map((x) => x.membroId))} accessibilityRole="button" accessibilityLabel={`Lembrar quem não confirmou em ${m.nome}`}
+                    style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, height: 32, paddingHorizontal: 12, borderRadius: 999, backgroundColor: pressed ? M.azul2 : M.acao })}>
+                    <BellRing size={14} color="#fff" />
+                    <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 0.8, textTransform: "uppercase", color: "#fff" }}>Lembrar todos</Text>
+                  </Pressable>
+                </View>
+                {vistas.map((p, i) => (
+                  <Pressable key={`${p.escalaId}${p.membroId}${i}`} onPress={() => router.push(`/escala/${p.escalaId}`)}
+                    style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: M.linha, backgroundColor: pressed ? M.selBg : "transparent" })}>
+                    <Av id={p.membroId} nome={p.nome} foto={p.foto} tam={36} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 13.5, color: M.grafite }}>{p.nome}</Text>
+                      <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11.5, color: M.medio }}>{[quando(p.inicio), p.funcao || p.titulo].filter(Boolean).join(" · ")}</Text>
+                    </View>
+                    <View style={{ paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: M.pendBg }}><Text style={{ fontFamily: F.negrito, fontSize: 10.5, color: M.pend }}>Sem resposta</Text></View>
+                  </Pressable>
+                ))}
+                {l.length > 5 ? (
+                  <Pressable onPress={() => setTodas(!todas)} style={{ padding: 12, borderTopWidth: 1, borderTopColor: M.linha, alignItems: "center" }}>
+                    <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.azul }}>{todas ? "Mostrar menos" : `Ver todos (${l.length})`}</Text>
+                  </Pressable>
+                ) : null}
               </View>
-              <View style={{ height: 30, paddingHorizontal: 11, borderRadius: 999, backgroundColor: M.nevoa, alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 0.8, textTransform: "uppercase", color: M.azul }}>{t.acao}</Text>
-              </View>
-            </Pressable>
-          );
-        })}
-        {pend.length > 4 ? (
-          <Pressable onPress={() => setTodas(!todas)} style={{ padding: 12, borderTopWidth: 1, borderTopColor: M.linha, alignItems: "center" }}>
-            <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.azul }}>{todas ? "Mostrar menos" : `Ver todas (${pend.length})`}</Text>
-          </Pressable>
-        ) : null}
-      </View>
+            );
+          })}
+        </View>
+      )}
 
       <Titulo t={ls.length > 1 ? "Seus ministérios" : "Seu ministério"} />
       <View style={{ gap: 10 }}>{ls.map((m) => <CartaoMinisterio key={m.id} m={m} />)}</View>

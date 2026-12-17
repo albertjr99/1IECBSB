@@ -274,3 +274,29 @@ export const desfazerAjusteFoto = createServerFn({ method: "POST" })
     await registrar(s.nome, "Desfez o ajuste da foto", m.nome);
     return { ok: true };
   });
+
+/** Painel: quem aprova cadastros pelo app (recebe aviso a cada novo cadastro). */
+export const aprovadoresPainel = createServerFn({ method: "GET" }).handler(async () => {
+  const { exigirAcesso } = await import("../server/auth");
+  const { lerAprovadores } = await import("../server/cadastros");
+  await exigirAcesso("membros");
+  return { ids: await lerAprovadores() };
+});
+
+export const aprovadoresSalvar = createServerFn({ method: "POST" })
+  .validator((d: { ids: string[] }) => {
+    if (!Array.isArray(d?.ids) || d.ids.length > 12) throw new Error("Escolha até 12 pessoas.");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { exigirAcesso } = await import("../server/auth");
+    const { gravarAprovadores } = await import("../server/cadastros");
+    const { lerMembros } = await import("../server/membros");
+    const { registrar } = await import("../server/armazem");
+    const s = await exigirAcesso("membros");
+    const l = await lerMembros();
+    const ids = data.ids.filter((id) => l.some((m) => m.id === id && m.situacao === "ativo"));
+    await gravarAprovadores(ids);
+    await registrar(s.nome, "Definiu quem aprova cadastros pelo app", ids.map((id) => l.find((m) => m.id === id)?.nome).join(", ") || "ninguém");
+    return { ids };
+  });

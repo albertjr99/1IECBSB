@@ -1,18 +1,27 @@
-/** Plano de leitura da Bíblia: leitura de hoje, dias seguidos, lembrete diário e troca de plano. */
+/**
+ * Plano de leitura da Bíblia, no jeito dos apps de plano: cada dia tem uma data
+ * e uma leitura fixa. Tocar num capítulo abre a Bíblia; ao concluir, o capítulo
+ * ganha o check e, no fim do dia, o dia inteiro.
+ */
 import { router } from "expo-router";
-import { BellOff, BookOpen, Check, ChevronRight, Flame, PartyPopper } from "lucide-react-native";
-import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { BellOff, BookOpen, Check, ChevronRight, Flame, PartyPopper, RotateCcw } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
+import { Alert, FlatList, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Tela } from "@/componentes/ui";
-import { Btn, Degrade, DEG_PROX, M, Ondas, sombra1 } from "@/componentes/escalas/Pecas";
-import { PLANOS, chaveCap, comecarPlano, definirLembrete, hojeBR, marcarCapitulo, nomeCap, pararPlano, situacao, textoDoDia, usePlanoLeitura, type Plano } from "@/lib/leitura";
+import { Degrade, DEG_PROX, M, Ondas, sombra1, sombra2 } from "@/componentes/escalas/Pecas";
+import { PLANOS, ajustarCalendario, chaveCap, comecarPlano, definirLembrete, hojeBR, marcarCapitulo, nomeCap, pararPlano, situacao, usePlanoLeitura, type Cap, type Plano } from "@/lib/leitura";
 import { F, useTema } from "@/lib/tema";
 
-const LETRAS = ["D", "S", "T", "Q", "Q", "S", "S"];
 const HORAS = ["06:00", "07:00", "12:00", "19:00", "21:00"];
-function ultimos7(hoje: string) {
-  return Array.from({ length: 7 }, (_, i) => { const t = new Date(`${hoje}T12:00:00Z`); t.setUTCDate(t.getUTCDate() - 6 + i); return t.toISOString().slice(0, 10); });
-}
+const MESES = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
+const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const curta = (d: string) => `${Number(d.slice(8, 10))} de ${MESES[Number(d.slice(5, 7)) - 1]}`;
+const longa = (d: string) => `${SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()]}, ${Number(d.slice(8, 10))} de ${MESES_LONGOS[Number(d.slice(5, 7)) - 1]}`;
+const LARG = 84;
+const VAO = 10;
+
+const abrirCap = (c: Cap, dia: number) => router.push(`/biblia?ref=${c.livro}.${c.cap}&dia=${dia}`);
 
 export default function Leitura() {
   useTema();
@@ -20,22 +29,38 @@ export default function Leitura() {
   const hoje = hojeBR();
   const s = situacao(pr, hoje);
   const [ocupado, setOcupado] = useState(false);
+  const [sel, setSel] = useState<number | null>(null);
+  const lista = useRef<FlatList<number>>(null);
+  const idxSel = s ? Math.min(s.dias.length - 1, sel ?? s.idx) : 0;
+
+  // ao abrir, o carrossel mostra o dia de hoje no meio
+  const [largura, setLargura] = useState(0);
+  useEffect(() => {
+    if (!s || !largura) return;
+    const t = setTimeout(() => lista.current?.scrollToOffset({ offset: Math.max(0, s.idx * (LARG + VAO) - (largura - LARG) / 2), animated: false }), 50);
+    return () => clearTimeout(t);
+  }, [largura, s?.plano.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const escolherDia = (i: number) => {
+    setSel(i);
+    if (largura) lista.current?.scrollToOffset({ offset: Math.max(0, i * (LARG + VAO) - (largura - LARG) / 2), animated: true });
+  };
 
   const comecar = (p: Plano) => {
-    const iniciar = async () => { setOcupado(true); await comecarPlano(p.id); setOcupado(false); };
-    if (s && !s.terminou) Alert.alert("Trocar de plano?", `O progresso de “${s.plano.nome}” será substituído.`, [{ text: "Voltar", style: "cancel" }, { text: "Trocar", onPress: iniciar }]);
+    const iniciar = async () => { setOcupado(true); await comecarPlano(p.id); setSel(null); setOcupado(false); };
+    if (s && !s.terminou && Platform.OS !== "web") Alert.alert("Trocar de plano?", `O progresso de “${s.plano.nome}” será substituído.`, [{ text: "Voltar", style: "cancel" }, { text: "Trocar", onPress: iniciar }]);
     else void iniciar();
   };
 
   const planos = (titulo: string) => (
     <>
-      <Text style={{ fontFamily: F.negrito, fontSize: 14, color: M.grafite, marginTop: 6 }}>{titulo}</Text>
+      <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.noite, marginTop: 8, marginLeft: 4 }}>{titulo}</Text>
       {PLANOS.filter((p) => p.id !== s?.plano.id || s?.terminou).map((p) => (
         <Pressable key={p.id} onPress={() => comecar(p)} disabled={ocupado} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: M.rL, backgroundColor: pressed ? M.selBg : M.branco, ...sombra1 })}>
           <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><BookOpen size={21} color={M.azul} /></View>
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.grafite }}>{p.nome}</Text>
-            <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: M.medio }}>{p.descricao}</Text>
+            <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: M.medio }}>{p.dias} dias · {p.descricao}</Text>
           </View>
           <ChevronRight size={18} color={M.medio} />
         </Pressable>
@@ -43,102 +68,165 @@ export default function Leitura() {
     </>
   );
 
-  return (
-    <Tela titulo="Plano de leitura" voltar>
-      {!s ? (
-        <>
+  if (!s || s.terminou) {
+    return (
+      <Tela titulo="Plano de leitura" voltar>
+        {!s ? (
           <View style={{ borderRadius: 24, overflow: "hidden", padding: 20, gap: 8 }}>
             <Degrade cores={DEG_PROX} angulo={150} /><Ondas opacidade={0.1} />
             <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2, color: "#D9E6EF" }}>BÍBLIA</Text>
             <Text style={{ fontFamily: F.negrito, fontSize: 22, color: "#fff" }}>Leia a Bíblia com constância</Text>
-            <Text style={{ fontFamily: F.regular, fontSize: 13.5, lineHeight: 20, color: "#D9E6EFE6" }}>Escolha um plano. Todo dia aparece a leitura de hoje, e um lembrete chega na hora que você escolher. Se atrasar, continua de onde parou.</Text>
+            <Text style={{ fontFamily: F.regular, fontSize: 13.5, lineHeight: 20, color: "#D9E6EFE6" }}>Escolha um plano. Cada dia tem a sua leitura; toque no capítulo para ler e ele ganha o check ao concluir. Um lembrete chega na hora que você escolher.</Text>
           </View>
-          {planos("Escolha um plano")}
-        </>
-      ) : s.terminou ? (
-        <>
+        ) : (
           <View style={{ alignItems: "center", gap: 10, padding: 24, borderRadius: M.rL, backgroundColor: M.branco, ...sombra1 }}>
             <PartyPopper size={40} color={M.azul} />
             <Text style={{ fontFamily: F.negrito, fontSize: 20, color: M.azul, textAlign: "center" }}>Você concluiu “{s.plano.nome}”!</Text>
             <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: M.medio, textAlign: "center" }}>Que a Palavra continue frutificando na sua vida.</Text>
           </View>
-          {planos("Começar outro plano")}
-        </>
-      ) : (
-        <>
-          <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, gap: 14, ...sombra1 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: F.negrito, fontSize: 18, color: M.azul }}>{s.plano.nome}</Text>
-                <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: M.medio }}>Dia {s.dia} de {s.plano.dias} · {s.pct}% lido</Text>
+        )}
+        {planos(s ? "Começar outro plano" : "Escolha um plano")}
+      </Tela>
+    );
+  }
+
+  const caps = s.dias[idxSel]!;
+  const lidosDia = caps.filter((c) => s.lidos.has(chaveCap(c))).length;
+  const diaFeito = s.completos[idxSel]!;
+  const proximo = caps.find((c) => !s.lidos.has(chaveCap(c)));
+  const dataSel = s.dataDoDia(idxSel);
+  const futuro = dataSel > hoje;
+
+  return (
+    <Tela titulo="Visão geral" voltar semRolagem>
+      <ScrollView contentContainerStyle={{ paddingBottom: 120, gap: 18 }} showsVerticalScrollIndicator={false}>
+        <View style={{ marginHorizontal: 18, borderRadius: 24, overflow: "hidden", padding: 22, minHeight: 168, justifyContent: "flex-end", gap: 6 }}>
+          <Degrade cores={DEG_PROX} angulo={150} /><Ondas opacidade={0.12} />
+          <View style={{ position: "absolute", top: 18, left: 22, right: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2.2, color: "#D9E6EF" }}>PLANO DE LEITURA</Text>
+            {s.seguidos ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.16)" }}>
+                <Flame size={14} color="#fff" /><Text style={{ fontFamily: F.negrito, fontSize: 12, color: "#fff" }}>{s.seguidos} {s.seguidos === 1 ? "dia seguido" : "dias seguidos"}</Text>
               </View>
-              {s.seguidos ? (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: M.pendBg }}>
-                  <Flame size={15} color={M.pend} /><Text style={{ fontFamily: F.negrito, fontSize: 12, color: M.pend }}>{s.seguidos} {s.seguidos === 1 ? "dia" : "dias"}</Text>
-                </View>
-              ) : null}
-            </View>
-            <View style={{ height: 6, borderRadius: 3, backgroundColor: M.linha, overflow: "hidden" }}><View style={{ width: `${Math.max(2, s.pct)}%`, height: 6, backgroundColor: M.azul }} /></View>
-            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              {ultimos7(hoje).map((d) => {
-                const feito = pr!.diasFeitos.includes(d);
-                const ehHoje = d === hoje;
-                const lidosHoje = s.caps.filter((c) => s.lidos.has(chaveCap(c))).length;
-                return (
-                  <View key={d} style={{ alignItems: "center", gap: 6 }}>
-                    <Text style={{ fontFamily: F.negrito, fontSize: 11, color: M.medio }}>{LETRAS[new Date(`${d}T12:00:00Z`).getUTCDay()]}</Text>
-                    <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: feito ? M.acao : ehHoje ? "transparent" : M.nevoa, borderWidth: ehHoje && !feito ? 2 : 0, borderColor: M.azul }}>
-                      {feito ? <Check size={15} color="#fff" strokeWidth={3} /> : ehHoje ? <Text style={{ fontFamily: F.extra, fontSize: 11.5, color: M.azul }}>{lidosHoje}/{s.caps.length}</Text> : null}
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
+            ) : null}
           </View>
+          <Text style={{ fontFamily: F.negrito, fontSize: 27, lineHeight: 31, letterSpacing: -0.4, color: "#fff" }}>{s.plano.nome}</Text>
+          <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: "#D9E6EF" }}>{s.feitosDias} de {s.plano.dias} dias lidos · {s.pct}%</Text>
+          <View style={{ height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.2)", overflow: "hidden", marginTop: 4 }}><View style={{ width: `${Math.max(2, s.pct)}%`, height: 5, backgroundColor: "#fff" }} /></View>
+        </View>
 
-          <Text style={{ fontFamily: F.negrito, fontSize: 14, color: M.grafite, marginTop: 6 }}>Leitura de hoje · {textoDoDia(s.caps)}</Text>
-          <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
-            {s.caps.map((c, i) => {
-              const lido = s.lidos.has(chaveCap(c));
+        <View onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
+          <FlatList
+            ref={lista}
+            horizontal
+            data={s.dias.map((_, i) => i)}
+            keyExtractor={(i) => String(i)}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 18, gap: VAO, paddingVertical: 4 }}
+            getItemLayout={(_, i) => ({ length: LARG + VAO, offset: 18 + i * (LARG + VAO), index: i })}
+            initialNumToRender={20}
+            windowSize={7}
+            renderItem={({ item: i }) => {
+              const d = s.dataDoDia(i);
+              const ativo = i === idxSel;
+              const ehHoje = i === s.idx;
+              const ok = s.completos[i]!;
+              const perdido = !ok && i < s.idx;
               return (
-                <View key={chaveCap(c)} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: M.linha }}>
-                  <Pressable onPress={() => marcarCapitulo(c, !lido)} accessibilityRole="checkbox" accessibilityState={{ checked: lido }} accessibilityLabel={nomeCap(c)} hitSlop={8}
-                    style={{ width: 26, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: lido ? M.ok : "transparent", borderWidth: lido ? 0 : 2, borderColor: M.passado }}>
-                    {lido ? <Check size={15} color="#fff" strokeWidth={3} /> : null}
-                  </Pressable>
-                  <Text style={{ flex: 1, fontFamily: F.semi, fontSize: 15, color: lido ? M.medio : M.grafite, textDecorationLine: lido ? "line-through" : "none" }}>{nomeCap(c)}</Text>
-                  <Pressable onPress={() => router.push(`/biblia?ref=${c.livro}.${c.cap}`)} hitSlop={8} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: M.nevoa }}>
-                    <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 0.8, color: M.azul }}>LER</Text>
-                  </Pressable>
-                </View>
+                <Pressable onPress={() => escolherDia(i)} accessibilityRole="button" accessibilityState={{ selected: ativo }} accessibilityLabel={`Dia ${i + 1}, ${curta(d)}${ok ? ", concluído" : perdido ? ", não lido" : ""}`}
+                  style={{ width: LARG, height: 78, borderRadius: 16, alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: ativo ? M.branco : M.nevoa, borderWidth: 2, borderColor: ativo ? M.noite : "transparent", ...(ativo ? sombra1 : {}) }}>
+                  {ok ? <View style={{ position: "absolute", top: 6, right: 7 }}><Check size={15} color={M.ok} strokeWidth={3} /></View> : perdido ? <View style={{ position: "absolute", top: 9, right: 10, width: 6, height: 6, borderRadius: 3, backgroundColor: M.cruz }} /> : null}
+                  <Text style={{ fontFamily: F.extra, fontSize: 20, color: ativo ? M.noite : M.grafite }}>{i + 1}</Text>
+                  <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: ehHoje ? M.acao : "transparent" }}>
+                    <Text style={{ fontFamily: ehHoje ? F.negrito : F.regular, fontSize: 11.5, color: ehHoje ? "#fff" : M.medio }}>{curta(d)}</Text>
+                  </View>
+                </Pressable>
               );
-            })}
-          </View>
-          {s.caps.some((c) => !s.lidos.has(chaveCap(c))) ? (
-            <Btn tipo="pri" icone={<Check size={16} color="#fff" />} onPress={async () => { for (const c of s.caps) if (!s.lidos.has(chaveCap(c))) await marcarCapitulo(c); }}>Marcar a leitura de hoje como feita</Btn>
-          ) : <Text style={{ fontFamily: F.regular, fontSize: 13, color: M.ok, textAlign: "center" }}>Leitura de hoje feita. Amanhã tem mais!</Text>}
+            }}
+          />
+        </View>
 
-          <Text style={{ fontFamily: F.negrito, fontSize: 14, color: M.grafite, marginTop: 6 }}>Lembrete diário</Text>
+        <View style={{ marginHorizontal: 18, gap: 4 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+            <Text style={{ fontFamily: F.negrito, fontSize: 23, letterSpacing: -0.3, color: M.noite }}>Dia {idxSel + 1} de {s.plano.dias}</Text>
+            {s.perdidos.length ? (
+              <Pressable onPress={() => escolherDia(s.perdidos[0]!)} accessibilityRole="button" accessibilityLabel={`${s.perdidos.length} dias perdidos. Ir para o primeiro`}
+                style={{ paddingHorizontal: 14, height: 36, borderRadius: 999, borderWidth: 1.5, borderColor: M.linha, justifyContent: "center", backgroundColor: M.branco }}>
+                <Text style={{ fontFamily: F.negrito, fontSize: 13, color: M.grafite }}>{s.perdidos.length} {s.perdidos.length === 1 ? "dia perdido" : "dias perdidos"}</Text>
+              </Pressable>
+            ) : (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 12, height: 32, borderRadius: 999, backgroundColor: M.okBg }}>
+                <Check size={14} color={M.ok} strokeWidth={3} /><Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.ok }}>Em dia</Text>
+              </View>
+            )}
+          </View>
+          <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: M.medio }}>{longa(dataSel)}{idxSel === s.idx ? " · hoje" : ""}{diaFeito ? " · concluído" : caps.length > 1 ? ` · ${lidosDia} de ${caps.length} lidos` : ""}</Text>
+        </View>
+
+        <View style={{ marginHorizontal: 18, backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
+          {caps.map((c, i) => {
+            const lido = s.lidos.has(chaveCap(c));
+            return (
+              <Pressable key={chaveCap(c)} onPress={() => abrirCap(c, idxSel + 1)} accessibilityRole="button" accessibilityLabel={`Ler ${nomeCap(c)}${lido ? ", lido" : ""}`}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 16, paddingHorizontal: 16, paddingVertical: 17, borderTopWidth: i ? 1 : 0, borderTopColor: M.linha, backgroundColor: pressed ? M.selBg : "transparent" })}>
+                <Pressable onPress={() => marcarCapitulo(c, !lido)} hitSlop={10} accessibilityRole="checkbox" accessibilityState={{ checked: lido }} accessibilityLabel={`Marcar ${nomeCap(c)} como ${lido ? "não lido" : "lido"}`}
+                  style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center", borderRadius: 14, borderWidth: lido ? 0 : 2, borderColor: M.passado }}>
+                  {lido ? <Check size={24} color={M.noite} strokeWidth={2.6} /> : null}
+                </Pressable>
+                <Text style={{ flex: 1, fontFamily: F.semi, fontSize: 17, color: M.grafite }}>{nomeCap(c)}</Text>
+                <ChevronRight size={18} color={M.passado} />
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={{ marginHorizontal: 18, gap: 10 }}>
+          <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.noite, marginTop: 6, marginLeft: 4 }}>Lembrete diário</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {[null, ...HORAS].map((h) => {
-              const sel = pr!.lembrete === h;
+              const on = pr!.lembrete === h;
               return (
-                <Pressable key={h ?? "off"} onPress={() => definirLembrete(h)} accessibilityRole="radio" accessibilityState={{ selected: sel }}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, height: 38, borderRadius: 999, backgroundColor: sel ? M.acao : M.branco, borderWidth: sel ? 0 : 1.5, borderColor: M.linha }}>
-                  {h === null ? <BellOff size={14} color={sel ? "#fff" : M.medio} /> : null}
-                  <Text style={{ fontFamily: F.negrito, fontSize: 13, color: sel ? "#fff" : M.grafite }}>{h ?? "Sem lembrete"}</Text>
+                <Pressable key={h ?? "off"} onPress={() => definirLembrete(h)} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, height: 38, borderRadius: 999, backgroundColor: on ? M.acao : M.branco, borderWidth: on ? 0 : 1.5, borderColor: M.linha }}>
+                  {h === null ? <BellOff size={14} color={on ? "#fff" : M.medio} /> : null}
+                  <Text style={{ fontFamily: F.negrito, fontSize: 13, color: on ? "#fff" : M.grafite }}>{h ?? "Sem lembrete"}</Text>
                 </Pressable>
               );
             })}
           </ScrollView>
-          <Text style={{ fontFamily: F.regular, fontSize: 12, color: M.medio }}>O aviso chega só nos dias em que a leitura ainda não foi feita.</Text>
+          <Text style={{ fontFamily: F.regular, fontSize: 12, color: M.medio, marginLeft: 4 }}>O aviso chega só nos dias em que a leitura de hoje ainda não foi feita.</Text>
+
+          {s.perdidos.length >= 3 ? (
+            <Pressable onPress={() => { void ajustarCalendario(); setSel(null); }} accessibilityRole="button"
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, marginTop: 6, borderRadius: M.rL, backgroundColor: pressed ? M.selBg : M.branco, ...sombra1 })}>
+              <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: M.pendBg, alignItems: "center", justifyContent: "center" }}><RotateCcw size={20} color={M.pend} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.grafite }}>Ficou para trás?</Text>
+                <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: M.medio }}>Recomeçar o calendário hoje, do primeiro dia ainda não lido. O que você já leu continua marcado.</Text>
+              </View>
+            </Pressable>
+          ) : null}
 
           {planos("Outros planos")}
-          <Pressable onPress={() => Alert.alert("Parar o plano?", "O progresso será apagado.", [{ text: "Voltar", style: "cancel" }, { text: "Parar", style: "destructive", onPress: () => pararPlano() }])} style={{ alignSelf: "center", padding: 10 }}>
+          <Pressable onPress={() => (Platform.OS === "web" ? void pararPlano() : Alert.alert("Parar o plano?", "O progresso será apagado.", [{ text: "Voltar", style: "cancel" }, { text: "Parar", style: "destructive", onPress: () => pararPlano() }]))} style={{ alignSelf: "center", padding: 10 }}>
             <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.medio, textDecorationLine: "underline" }}>Parar o plano</Text>
           </Pressable>
-        </>
-      )}
+        </View>
+      </ScrollView>
+
+      <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 22, alignItems: "center" }}>
+        {diaFeito ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 22, height: 52, borderRadius: 999, backgroundColor: M.okBg, ...sombra2 }}>
+            <Check size={18} color={M.ok} strokeWidth={3} /><Text style={{ fontFamily: F.negrito, fontSize: 15.5, color: M.ok }}>Dia {idxSel + 1} concluído</Text>
+          </View>
+        ) : proximo ? (
+          <Pressable onPress={() => abrirCap(proximo, idxSel + 1)} accessibilityRole="button"
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 28, height: 56, borderRadius: 999, backgroundColor: pressed ? M.azul2 : M.acao, ...sombra2 })}>
+            <BookOpen size={19} color="#fff" />
+            <Text style={{ fontFamily: F.negrito, fontSize: 16.5, color: "#fff" }}>{futuro ? "Ler adiantado" : lidosDia ? "Continuar a leitura" : "Começar a leitura"}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </Tela>
   );
 }

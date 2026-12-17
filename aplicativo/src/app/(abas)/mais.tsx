@@ -1,9 +1,9 @@
 /** Perfil, preferências, favoritos, boletins, a igreja e a conta. */
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Fingerprint, BookOpen, Bookmark, Briefcase, Sparkles, Church, FileText, HandHeart, KeyRound, LogOut, Moon, Shield, Sun, SunMoon, Trash2, Type, UserRound } from "lucide-react-native";
+import { Fingerprint, BookOpen, Bookmark, Briefcase, UserPlus, Vote, Sparkles, Church, FileText, HandHeart, KeyRound, LogOut, Moon, Shield, Sun, SunMoon, Trash2, Type, UserRound } from "lucide-react-native";
 import { Alert, Pressable, Switch, Text, View } from "react-native";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { biometriaDoAparelho, biometriaLigada, desligarBiometria, ligarBiometria, type Biometria } from "@/lib/biometria";
 import { tokenAtual } from "@/lib/api";
 import Constants from "expo-constants";
@@ -11,8 +11,9 @@ import { Avatar, Cartao, Linha, Logo, Separador, Sobre, T, Tela, Titulo } from "
 import { API } from "@/lib/api";
 import { useMembro } from "@/lib/sessao";
 import { AZUL, F, useTema } from "@/lib/tema";
-import type { Preferencias } from "@/lib/tipos";
+import type { Inicio, Preferencias } from "@/lib/tipos";
 import { abrirTour } from "@/lib/tour";
+import { lerCache } from "@/lib/cache";
 
 export default function Mais() {
   const { membro, salvarPerfil, sair } = useMembro();
@@ -22,6 +23,9 @@ export default function Mais() {
   const [bio, setBio] = useState<Biometria | null>(null);
   const [bioLigada, setBioLigada] = useState(false);
   useEffect(() => { biometriaDoAparelho().then(setBio); biometriaLigada().then(setBioLigada); }, []);
+  // quem aprova cadastros pelo app (o Início traz o número; fica guardado)
+  const [cadastros, setCadastros] = useState<number | null>(null);
+  useFocusEffect(useCallback(() => { lerCache<Inicio>("inicio").then((i) => setCadastros(i?.cadastros ?? null)).catch(() => {}); }, []));
   const alternarBio = async (v: boolean) => {
     if (v) { const t = tokenAtual(); if (t && (await ligarBiometria(t, membro.nome))) setBioLigada(true); }
     else { await desligarBiometria(); setBioLigada(false); }
@@ -53,6 +57,14 @@ export default function Mais() {
         <Linha icone={ic(BookOpen)} titulo="Plano de leitura" sub="Leia a Bíblia com um plano diário" onPress={() => router.push("/leitura")} />
         <Separador />
         <Linha icone={ic(Briefcase)} titulo="Gabinete pastoral" sub="Marque uma conversa com o pastor" onPress={() => router.push("/gabinete")} />
+        <Separador />
+        <Linha icone={ic(Vote)} titulo="Votações" sub="Assembleias e votações da igreja" onPress={() => router.push("/votacoes")} />
+        {cadastros !== null ? (
+          <>
+            <Separador />
+            <Linha icone={ic(UserPlus)} titulo="Cadastros no app" sub={cadastros ? `${cadastros} esperando aprovação` : "Aprovar quem pede acesso"} onPress={() => router.push("/cadastros")} />
+          </>
+        ) : null}
       </Cartao>
 
       <Sobre style={{ marginTop: 6 }}>Aparência</Sobre>

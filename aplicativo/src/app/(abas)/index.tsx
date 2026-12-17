@@ -1,6 +1,6 @@
 /** Início: saudação, o que é para hoje, votações, versículo e avisos. */
 import { router, useFocusEffect } from "expo-router";
-import { BookOpen, BookOpenCheck, Radio, Briefcase, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Mic, Ticket, Vote } from "lucide-react-native";
+import { BookOpen, BookOpenCheck, Radio, Briefcase, UserPlus, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Mic, Ticket, Vote } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { CartaoBiometria, CartaoNotificacoes } from "@/componentes/AppWeb";
@@ -79,6 +79,17 @@ export default function TelaInicio() {
         </Cartao>
       ) : null}
 
+      {d?.cadastros ? (
+        <Cartao onPress={() => router.push("/cadastros")} style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><UserPlus color={c.azul} size={20} /></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.6, textTransform: "uppercase" }}>Cadastros no app</T>
+            <T s={15.5} f={F.negrito}>{d.cadastros === 1 ? "1 pessoa espera aprovação" : `${d.cadastros} pessoas esperam aprovação`}</T>
+          </View>
+          <ChevronRight color={c.suave} size={20} />
+        </Cartao>
+      ) : null}
+
       {abertas.map((v) => (
         <Cartao key={v.id} onPress={() => router.push(`/votacao/${v.token}`)} style={{ backgroundColor: AZUL, borderColor: AZUL, padding: 18, gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -117,7 +128,7 @@ export default function TelaInicio() {
           aceso: !!d?.gabinete?.proximo, aviso: !!(d?.gabinete?.pastorPendentes || d?.gabinete?.sugestao), descricao: d?.gabinete?.proximo ? "conversa marcada" : undefined },
         { id: "leitura", rotulo: "Leitura", Icone: BookOpenCheck, ir: () => router.push("/leitura"), aceso: !!plano && !plano.terminou, descricao: plano && !plano.terminou ? (plano.hojeFeito ? "leitura de hoje feita" : "plano em andamento") : undefined },
         { id: "sermao", rotulo: "Sermão", Icone: Mic, ir: () => router.push(d?.sermao ? `/sermao?data=${d.sermao.data}` : "/sermao"), aceso: !!d?.sermao, descricao: d?.sermao?.titulo },
-        { id: "eventos", rotulo: "Eventos", Icone: Ticket, ir: () => router.push("/igreja?aba=eventos"), aceso: !!d?.inscricoes?.some((x) => !x.inscrito), descricao: d?.inscricoes?.some((x) => !x.inscrito) ? "inscrições abertas" : undefined },
+        { id: "votacoes", rotulo: "Votações", Icone: Vote, ir: () => router.push("/votacoes"), aceso: abertas.length > 0, aviso: abertas.length > 0, descricao: abertas.length ? "votação aberta" : undefined },
       ]} />
 
       {d?.boletim?.versiculo ? (

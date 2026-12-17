@@ -1,7 +1,9 @@
 /**
  * Planos de leitura da Bíblia: os capítulos de cada dia, o progresso (guardado
  * no servidor para valer em qualquer aparelho) e os dias seguidos.
- * O dia do plano é o primeiro ainda não lido: quem atrasa continua de onde parou.
+ * Cada dia do plano tem uma data fixa a partir do início (como nos apps de
+ * plano de leitura): o dia de hoje é o da data; dias passados sem leitura
+ * contam como perdidos e podem ser lidos a qualquer momento.
  */
 import { useEffect, useState } from "react";
 import { chamar } from "./api";
@@ -53,26 +55,34 @@ export const nomeCap = (c: Cap) => `${nomeLivro(c.livro)} ${c.cap}`;
 
 export type Progresso = { planoId: string; inicio: string; lidos: string[]; diasFeitos: string[]; lembrete: string | null };
 
+/** Dias entre duas datas yyyy-mm-dd. */
+const entre = (de: string, ate: string) => Math.round((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 864e5);
+export function somarDias(dia: string, n: number) { const t = new Date(`${dia}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); }
+
 export function situacao(pr: Progresso | null, hoje: string) {
   const plano = pr ? PLANOS.find((p) => p.id === pr.planoId) : undefined;
   if (!pr || !plano) return null;
   const lidos = new Set(pr.lidos);
   const dias = diasDoPlano(plano);
-  let idx = dias.findIndex((d) => d.some((c) => !lidos.has(chaveCap(c))));
-  const terminou = idx === -1;
-  if (terminou) idx = dias.length - 1;
-  const caps = dias[idx]!;
-  const feitosDias = dias.filter((d) => d.every((c) => lidos.has(chaveCap(c)))).length;
+  const completos = dias.map((d) => d.every((c) => lidos.has(chaveCap(c))));
+  // o dia de hoje no calendário do plano (antes do início: dia 1; depois do fim: o último)
+  const idx = Math.min(dias.length - 1, Math.max(0, entre(pr.inicio, hoje)));
+  const terminou = completos.every(Boolean);
+  const perdidos = completos.slice(0, idx).map((ok, i) => (ok ? -1 : i)).filter((i) => i >= 0);
+  const feitosDias = completos.filter(Boolean).length;
   // dias seguidos: datas em que um dia do plano foi concluído, até hoje (ou ontem)
   const datas = new Set(pr.diasFeitos);
   let seguidos = 0;
   let d = datas.has(hoje) ? hoje : diaAntes(hoje);
   while (datas.has(d)) { seguidos++; d = diaAntes(d); }
   return {
-    plano, dia: idx + 1, caps, terminou, hojeFeito: datas.has(hoje), seguidos,
+    plano, dias, completos, idx, dia: idx + 1, caps: dias[idx]!, terminou, hojeFeito: completos[idx]!, perdidos, seguidos,
     lidos, pct: Math.round((feitosDias / dias.length) * 100), feitosDias,
+    /** data (yyyy-mm-dd) de um dia do plano (0 = primeiro dia) */
+    dataDoDia: (i: number) => somarDias(pr.inicio, i),
   };
 }
+export type SituacaoLeitura = NonNullable<ReturnType<typeof situacao>>;
 function diaAntes(dia: string) { const t = new Date(`${dia}T12:00:00Z`); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); }
 export const hojeBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
 
@@ -92,8 +102,9 @@ let carregado = false;
 
 async function salvar(p: Progresso | null) {
   atual = p; avisar(); gravarCache("leitura", p);
-  const s = p ? situacao(p, hojeBR()) : null;
-  await chamar("leituraSalvar", { progresso: p, ...(s ? { resumo: { plano: s.plano.nome, dia: s.dia, texto: textoDoDia(s.caps) } } : {}) }).catch(() => {});
+  const hoje = hojeBR();
+  const s = p ? situacao(p, hoje) : null;
+  await chamar("leituraSalvar", { progresso: p, ...(s ? { resumo: { plano: s.plano.nome, dia: s.dia, texto: textoDoDia(s.caps), data: hoje, hojeFeito: s.hojeFeito } } : {}) }).catch(() => {});
 }
 
 export async function comecarPlano(planoId: string) {
@@ -113,6 +124,16 @@ export async function marcarCapitulo(c: Cap, lido = true) {
   if (antes && depois && (depois.feitosDias > antes.feitosDias) && !novo.diasFeitos.includes(hoje)) novo.diasFeitos = [...novo.diasFeitos, hoje].slice(-400);
   await salvar(novo);
 }
+/** Ficou para trás: o calendário recomeça hoje a partir do primeiro dia ainda não lido (o que já foi lido continua). */
+export async function ajustarCalendario() {
+  if (!atual) return;
+  const s = situacao(atual, hojeBR());
+  if (!s) return;
+  const primeiro = s.completos.findIndex((ok) => !ok);
+  if (primeiro < 0) return;
+  await salvar({ ...atual, inicio: somarDias(hojeBR(), -primeiro) });
+}
+
 export const definirLembrete = (hora: string | null) => (atual ? salvar({ ...atual, lembrete: hora }) : Promise.resolve());
 
 export function usePlanoLeitura() {

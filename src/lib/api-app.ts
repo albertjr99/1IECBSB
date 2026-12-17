@@ -38,6 +38,7 @@ export const appCadastrar = comValidacao((d: { nome: string; celular: string; em
     l.push(m);
     await gravarMembros(l);
     await registrar(m.nome, "Pediu cadastro no aplicativo", m.celular);
+    try { const { avisarNovoCadastro } = await import("../server/cadastros"); await avisarNovoCadastro(m); } catch { /* o cadastro vale mesmo sem o aviso */ }
     abrirSessaoMembro(m);
     return { membro: publico(m) };
   });
@@ -124,6 +125,7 @@ export const appInicio = sem(async () => {
     gabinete: await resumoGabinete(eu.id),
     sermao: await sermaoDaSemana(),
     aoVivo: await aoVivoAgora(),
+    cadastros: await cadastrosParaMim(eu.id),
     inscricoes: await inscricoesParaMim(eu.id),
     boletim: ultimo ? { data: ultimo.data, versiculo: ultimo.versiculo ?? "", referencia: ultimo.versiculoRef ?? "", pastoral: pt?.pastoral?.titulo ?? "", autor: pt?.pastoral?.autor ?? "" } : null,
     avisos,
@@ -147,6 +149,35 @@ async function inscricoesParaMim(euId: string) {
       .sort((a, b) => a.data.localeCompare(b.data)).slice(0, 3)
       .map((e) => ({ id: e.id, titulo: e.titulo, data: e.data, inscrito: (todas[e.id] ?? []).some((i) => i.membroId === euId) }));
   } catch { return []; }
+}
+
+/** App: cadastros esperando aprovação (só para quem a administração escolheu). */
+export const appCadastros = sem(async () => {
+  const { exigirMembro } = await import("../server/membros");
+  const { ehAprovador, listarPendentes } = await import("../server/cadastros");
+  const eu = await exigirMembro();
+  if (!(await ehAprovador(eu.id))) throw new Error("A aprovação de cadastros é feita pela administração.");
+  return { pendentes: await listarPendentes() };
+});
+
+export const appCadastroDecidir = comValidacao((d: { id: string; aprovar: boolean }) => {
+    if (!d?.id || typeof d.aprovar !== "boolean") throw new Error("Pedido inválido.");
+    return d;
+  },
+  async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { ehAprovador, decidirCadastro } = await import("../server/cadastros");
+    const eu = await exigirMembro();
+    if (!(await ehAprovador(eu.id))) throw new Error("A aprovação de cadastros é feita pela administração.");
+    return decidirCadastro(data.id, data.aprovar, eu.nome);
+  });
+
+async function cadastrosParaMim(euId: string) {
+  try {
+    const { ehAprovador, listarPendentes } = await import("../server/cadastros");
+    if (!(await ehAprovador(euId))) return null;
+    return (await listarPendentes()).length;
+  } catch { return null; }
 }
 
 /** Transmissão no YouTube agora (o cache do servidor segura a cota: 1 consulta a cada 90 s). */
@@ -286,7 +317,8 @@ export const appParticipar = sem(async () => {
 
 // ─── plano de leitura da Bíblia ───
 type ProgressoLeitura = { planoId: string; inicio: string; lidos: string[]; diasFeitos: string[]; lembrete: string | null };
-type LeituraGuardada = ProgressoLeitura & { resumo?: { plano: string; dia: number; texto: string }; avisadoEm?: string };
+type ResumoLeitura = { plano: string; dia: number; texto: string; data?: string; hojeFeito?: boolean };
+type LeituraGuardada = ProgressoLeitura & { resumo?: ResumoLeitura; avisadoEm?: string };
 const CHAVE_LEITURA = "leitura-planos";
 
 export const appLeitura = sem(async () => {
@@ -299,7 +331,7 @@ export const appLeitura = sem(async () => {
   return { progresso };
 });
 
-export const appLeituraSalvar = comValidacao((d: { progresso: ProgressoLeitura | null; resumo?: { plano: string; dia: number; texto: string } }) => {
+export const appLeituraSalvar = comValidacao((d: { progresso: ProgressoLeitura | null; resumo?: ResumoLeitura }) => {
   const p = d?.progresso;
   if (p) {
     if (!/^[a-z0-9]{2,8}$/.test(p.planoId) || !/^\d{4}-\d{2}-\d{2}$/.test(p.inicio)) throw new Error("Plano inválido.");
@@ -314,7 +346,7 @@ export const appLeituraSalvar = comValidacao((d: { progresso: ProgressoLeitura |
   const eu = await exigirMembro();
   const todos = (await ler<Record<string, LeituraGuardada>>(CHAVE_LEITURA)) ?? {};
   if (!data.progresso) delete todos[eu.id];
-  else todos[eu.id] = { ...data.progresso, ...(data.resumo ? { resumo: { plano: String(data.resumo.plano).slice(0, 60), dia: Number(data.resumo.dia) || 1, texto: String(data.resumo.texto).slice(0, 160) } } : {}), ...(todos[eu.id]?.avisadoEm ? { avisadoEm: todos[eu.id]!.avisadoEm } : {}) };
+  else todos[eu.id] = { ...data.progresso, ...(data.resumo ? { resumo: { plano: String(data.resumo.plano).slice(0, 60), dia: Number(data.resumo.dia) || 1, texto: String(data.resumo.texto).slice(0, 160), ...(typeof data.resumo.data === "string" ? { data: data.resumo.data.slice(0, 10), hojeFeito: Boolean(data.resumo.hojeFeito) } : {}) } } : {}), ...(todos[eu.id]?.avisadoEm ? { avisadoEm: todos[eu.id]!.avisadoEm } : {}) };
   await gravar(CHAVE_LEITURA, todos);
   return { ok: true };
 });
@@ -330,12 +362,14 @@ export async function lembretesLeitura() {
   const hoje = diaBrasilia();
   let n = 0;
   for (const [id, p] of Object.entries(todos)) {
-    if (!p.lembrete || p.avisadoEm === hoje || p.diasFeitos.includes(hoje)) continue;
+    if (!p.lembrete || p.avisadoEm === hoje) continue;
+    // app novo: sabe se a leitura do dia de hoje foi feita; app antigo: qualquer dia concluído hoje
+    if (p.resumo?.data ? p.resumo.data === hoje && p.resumo.hojeFeito : p.diasFeitos.includes(hoje)) continue;
     const [h, m] = p.lembrete.split(":").map(Number);
     const alvo = (h ?? 7) * 60 + (m ?? 0);
     if (agoraMin < alvo || agoraMin > alvo + 45) continue;
     p.avisadoEm = hoje;
-    await enviarPush([id], { titulo: "Leitura de hoje", texto: p.resumo ? `${p.resumo.plano} · dia ${p.resumo.dia}: ${p.resumo.texto}` : "Seu plano de leitura da Bíblia está esperando você.", dados: { tela: "leitura" } }).catch(() => null);
+    await enviarPush([id], { titulo: "Leitura de hoje", texto: p.resumo && (!p.resumo.data || p.resumo.data === hoje) ? `${p.resumo.plano} · dia ${p.resumo.dia}: ${p.resumo.texto}` : p.resumo ? `${p.resumo.plano}: a leitura de hoje está esperando você.` : "Seu plano de leitura da Bíblia está esperando você.", dados: { tela: "leitura" } }).catch(() => null);
     n++;
   }
   if (n) await gravar(CHAVE_LEITURA, todos);

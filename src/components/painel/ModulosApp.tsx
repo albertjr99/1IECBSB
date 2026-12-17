@@ -8,7 +8,7 @@ import { Bell, BookOpen, Check, Copy, Download, KeyRound, Loader2, Music, Pencil
 import { toast } from "sonner";
 import {
   listarMembrosPainel, listarReunioesPainel,
-  cancelarReuniaoPainel, enviarNotificacaoPainel, removerMembroPainel, resumoAparelhosPainel, salvarMembroPainel, salvarReuniaoPainel, senhaProvisoriaMembro, situacaoMembroPainel,
+  aprovadoresPainel, aprovadoresSalvar, cancelarReuniaoPainel, enviarNotificacaoPainel, removerMembroPainel, resumoAparelhosPainel, salvarMembroPainel, salvarReuniaoPainel, senhaProvisoriaMembro, situacaoMembroPainel,
 } from "@/lib/api-membros";
 import { importarLivroBibliaPainel, situacaoBibliaPainel } from "@/lib/api-biblia";
 import { SITUACAO_MEMBRO_ROTULO, TIPO_CONTRIBUICAO, linkDaSala, reais, salaAberta, soDigitos, type MembroPublico, type SituacaoMembro } from "@/lib/membros";
@@ -66,6 +66,7 @@ export function ModuloMembros() {
       />
 
       <FotosAchatadas />
+      <AprovacaoPeloApp lista={lista} />
       <EnviarAviso />
       <BibliaDoApp />
 
@@ -266,6 +267,68 @@ export function ModuloReunioes() {
 
 
 /** Notificação no celular dos membros que usam o app das lojas. */
+/** Quem aprova cadastros pelo celular: recebe aviso a cada novo cadastro e aprova no app. */
+function AprovacaoPeloApp({ lista }: { lista: MembroPublico[] | null }) {
+  const [ids, setIds] = useState<string[] | null>(null);
+  const [aberto, setAberto] = useState(false);
+  const [marcados, setMarcados] = useState<string[]>([]);
+  const [busca, setBusca] = useState("");
+  const [indo, setIndo] = useState(false);
+  useEffect(() => { aprovadoresPainel().then((r) => setIds(r.ids)).catch(() => setIds([])); }, []);
+  const ativos = (lista ?? []).filter((m) => m.situacao === "ativo");
+  const nomes = (ids ?? []).map((id) => ativos.find((m) => m.id === id)?.nome).filter(Boolean) as string[];
+  const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const visiveis = ativos.filter((m) => marcados.includes(m.id) || (busca.trim().length >= 2 && norm(`${m.nome} ${m.celular}`).includes(norm(busca))));
+  const salvar = async () => {
+    setIndo(true);
+    try { const r = await aprovadoresSalvar({ data: { ids: marcados } }); setIds(r.ids); setAberto(false); toast.success("Aprovação pelo app atualizada."); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setIndo(false); }
+  };
+  return (
+    <section className="ef-peca grid gap-4 px-6 py-5">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+        <div>
+          <p className="ef-h2 flex items-center gap-2"><UserCheck size={17} /> Aprovação pelo app</p>
+          <p className="mt-1.5 text-[14px] text-p-suave">
+            {ids === null ? "Carregando…" : nomes.length
+              ? <>Recebem aviso a cada novo cadastro e aprovam pelo celular: <strong className="text-p-texto">{nomes.join(", ")}</strong>.</>
+              : "Escolha quem recebe aviso a cada novo cadastro e aprova pelo próprio celular (Mais › Cadastros no app)."}
+          </p>
+        </div>
+        {!aberto && <button onClick={() => { setMarcados(ids ?? []); setBusca(""); setAberto(true); }} className="ef-btn ef-btn-sec"><Users size={15} /> {nomes.length ? "Alterar" : "Escolher pessoas"}</button>}
+      </div>
+      {aberto && (
+        <div className="grid gap-3">
+          <label className="relative max-w-[360px]">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-p-suave" />
+            <input autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pelo nome (membro ativo no app)" className="ef-campo !h-10 pl-9 !text-[14px]" />
+          </label>
+          <ul className="grid gap-1.5 sm:grid-cols-2">
+            {visiveis.map((m) => {
+              const on = marcados.includes(m.id);
+              return (
+                <li key={m.id}>
+                  <button type="button" aria-pressed={on} onClick={() => setMarcados((x) => (on ? x.filter((i) => i !== m.id) : [...x, m.id]))}
+                    className={cn("flex w-full items-center gap-3 border px-3 py-2 text-left", on ? "border-p-acento bg-p-realce" : "border-p-borda hover:bg-p-hover")}>
+                    <Avatar nome={m.nome} foto={m.foto} tamanho={32} />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-[14px] font-bold text-p-texto">{m.nome}</span><span className="block text-[12.5px] text-p-suave">{m.celular}</span></span>
+                    {on ? <Check size={17} className="text-p-acento" /> : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {!visiveis.length && <p className="text-[13.5px] text-p-suave">Digite ao menos 2 letras do nome.</p>}
+          <div className="flex justify-end gap-2">
+            <button onClick={() => setAberto(false)} className="ef-btn ef-btn-fantasma">Cancelar</button>
+            <button disabled={indo} onClick={salvar} className="ef-btn ef-btn-pri">{indo ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Salvar ({marcados.length})</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function EnviarAviso() {
   const [resumo, setResumo] = useState<{ ativos: number; comApp: number } | null>(null);
   const [aberto, setAberto] = useState(false);

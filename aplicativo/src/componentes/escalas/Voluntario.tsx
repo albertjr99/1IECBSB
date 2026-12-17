@@ -5,7 +5,7 @@
  * o calendário de indisponibilidade e os avisos (com as trocas).
  */
 import { router } from "expo-router";
-import { ArrowLeftRight, Bell, CalendarDays, ListMusic, ChevronLeft, ChevronRight, CircleSlash, Trash2, Users } from "lucide-react-native";
+import { ArrowLeftRight, Bell, CalendarDays, ListMusic, ChevronLeft, ChevronRight, CircleSlash, Megaphone, Trash2, Users } from "lucide-react-native";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, Alert, Pressable, Switch, Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
@@ -30,13 +30,13 @@ const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const estadoDa = (v: VagaVista): Estado => (v.troca ? "troca" : v.resposta === "confirmado" ? "ok" : v.resposta === "recusado" ? "nao" : "pend");
 const ROT_ESTADO: Record<Estado, string> = { ok: "Confirmado", pend: "Aguardando você", nao: "Você recusou", troca: "Troca pendente", sug: "", neutro: "" };
 
-export function EscalasVoluntario({ d, recarregar, aoArea }: { d: InicioEscalas; recarregar: () => Promise<void> | void; aoArea?: () => void }) {
+export function EscalasVoluntario({ d, recarregar, aoArea, abaInicial }: { d: InicioEscalas; recarregar: () => Promise<void> | void; aoArea?: () => void; abaInicial?: "avisos" }) {
   useTema(); // redesenha quando o tema muda (a paleta M acompanha)
   const { membro } = useMembro();
-  const [aba, setAba] = useState<Aba>("escalas");
+  const [aba, setAba] = useState<Aba>(abaInicial ?? "escalas");
   const pendentes = d.proximas.reduce((n, e) => n + e.vagas.filter((v) => e.minhas.includes(v.id) && v.resposta === "pendente").length, 0);
   const titulos = { escalas: ["Minhas escalas", `Olá, ${primeiroNome(membro.nome)}`], indisp: ["Disponibilidade", "Quando você pode?"], avisos: ["Avisos", "Novidades"] } as const;
-  const ABAS: [Aba, string, typeof CalendarDays, number][] = [["escalas", "Escalas", CalendarDays, pendentes], ["indisp", "Não posso", CircleSlash, 0], ["avisos", "Avisos", Bell, d.pedidosTroca?.length ?? 0]];
+  const ABAS: [Aba, string, typeof CalendarDays, number][] = [["escalas", "Escalas", CalendarDays, pendentes], ["indisp", "Não posso", CircleSlash, 0], ["avisos", "Avisos", Bell, (d.pedidosTroca?.length ?? 0) + (d.avisos?.filter((a) => a.tipo === "lider" && a.novo).length ?? 0)]];
   const [larg, setLarg] = useState(0);
   const idx = ABAS.findIndex((a) => a[0] === aba);
 
@@ -548,11 +548,11 @@ function AbaAvisos({ d, recarregar }: { d: InicioEscalas; recarregar: () => Prom
       if (aceitar) Alert.alert("Troca aceita", "A escala agora é sua, já confirmada.");
     } catch (x) { Alert.alert("Troca", x instanceof Error ? x.message : "Erro"); } finally { setOcupado(null); }
   };
-  const Icone = { troca: ArrowLeftRight, "troca-minha": ArrowLeftRight, escalado: CalendarDays, lembrete: Bell, recusa: CircleSlash } as const;
+  const Icone = { troca: ArrowLeftRight, "troca-minha": ArrowLeftRight, escalado: CalendarDays, lembrete: Bell, recusa: CircleSlash, lider: Megaphone } as const;
   return (
     <View>
       <Titulo titulo="Avisos" dir={`${avisos.filter((a) => a.novo).length} novos`} />
-      {!avisos.length ? <Vazio icone={<Bell size={24} color={M.azul} />} titulo="Nada novo por aqui" texto="Escalas publicadas, lembretes e pedidos de troca aparecem aqui." /> : (
+      {!avisos.length ? <Vazio icone={<Bell size={24} color={M.azul} />} titulo="Nada novo por aqui" texto="Escalas publicadas, lembretes, pedidos de troca e mensagens da liderança aparecem aqui." /> : (
         <View style={{ gap: 10 }}>
           {avisos.map((a) => {
             const I = Icone[a.tipo];

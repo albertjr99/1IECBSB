@@ -26,7 +26,7 @@ export default function Biblia() {
   const { membro, salvarPerfil } = useMembro();
   const { c, letra } = useTema();
   const ins = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ ref?: string }>();
+  const params = useLocalSearchParams<{ ref?: string; dia?: string }>();
   const [indice, setIndice] = useState<Indice | null>(null);
   const [versao, setVersao] = useState(["ara", "nvi"].includes(membro.prefs.versao) ? membro.prefs.versao : "ara");
   const [livro, setLivro] = useState(membro.ultimaLeitura?.livro ?? "JHN");
@@ -76,10 +76,25 @@ export default function Biblia() {
     if (b) { setLivro(b); setCap(Number(ch) || 1); alvo.current = Number(vs) || null; if (alvo.current) setSel([alvo.current]); }
   }, [params.ref]);
 
-  // plano de leitura: o capítulo aberto faz parte da leitura de hoje?
+  // plano de leitura: o capítulo aberto é de qual dia do plano? (o dia escolhido no plano, o de hoje ou um dia perdido)
   const plano = situacao(usePlanoLeitura(), hojeBR());
-  const capDoPlano = plano && !plano.terminou ? plano.caps.find((x) => x.livro === livro && x.cap === cap) : undefined;
+  const diaPedido = params.dia ? Number(params.dia) - 1 : -1;
+  const ehDoDia = (i: number) => !!plano?.dias[i]?.some((x) => x.livro === livro && x.cap === cap);
+  const diaDoCap = !plano || plano.terminou ? -1
+    : ehDoDia(diaPedido) ? diaPedido
+    : ehDoDia(plano.idx) ? plano.idx
+    : (plano.perdidos.find(ehDoDia) ?? -1);
+  const capDoPlano = diaDoCap >= 0 ? plano!.dias[diaDoCap]!.find((x) => x.livro === livro && x.cap === cap) : undefined;
   const capLido = capDoPlano ? plano!.lidos.has(chaveCap(capDoPlano)) : false;
+  /** Concluir: marca o capítulo e segue para o próximo do dia; no fim do dia, volta ao plano com o check. */
+  const concluir = async () => {
+    if (!capDoPlano || !plano) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    await marcarCapitulo(capDoPlano);
+    const prox = plano.dias[diaDoCap]!.find((x) => !(x.livro === livro && x.cap === cap) && !plano.lidos.has(chaveCap(x)));
+    if (prox) { setLivro(prox.livro); setCap(prox.cap); }
+    else router.push("/leitura");
+  };
   const passo = (d: 1 | -1) => {
     // seguir para o próximo capítulo conta como lido no plano
     if (d === 1 && capDoPlano && !capLido) void marcarCapitulo(capDoPlano);
@@ -205,8 +220,8 @@ export default function Biblia() {
             {plano && !plano.terminou ? (
               <Pressable onPress={() => router.push("/leitura")} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, marginBottom: 18, borderRadius: 16, backgroundColor: c.realce }}>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontFamily: F.negrito, fontSize: 10, letterSpacing: 1.6, textTransform: "uppercase", color: c.suave }}>{plano.hojeFeito ? "Leitura de hoje feita" : `Plano · dia ${plano.dia}`}</Text>
-                  <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 14, color: c.escuro ? c.texto : AZUL }}>{textoDoDia(plano.caps)}</Text>
+                  <Text style={{ fontFamily: F.negrito, fontSize: 10, letterSpacing: 1.6, textTransform: "uppercase", color: c.suave }}>{diaDoCap >= 0 ? `Plano · dia ${diaDoCap + 1}${plano.completos[diaDoCap] ? " · concluído" : ""}` : plano.hojeFeito ? "Leitura de hoje feita" : `Plano · dia ${plano.dia}`}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 14, color: c.escuro ? c.texto : AZUL }}>{textoDoDia(diaDoCap >= 0 ? plano.dias[diaDoCap]! : plano.caps)}</Text>
                 </View>
                 {plano.seguidos ? <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}><Flame size={14} color="#B0700F" /><Text style={{ fontFamily: F.negrito, fontSize: 12, color: "#B0700F" }}>{plano.seguidos}</Text></View> : null}
                 <ChevronRight size={17} color={c.suave} />
@@ -235,11 +250,17 @@ export default function Biblia() {
                 </View>
               );
             })}
-            {capDoPlano ? (
-              <Pressable onPress={() => marcarCapitulo(capDoPlano, !capLido)} accessibilityRole="checkbox" accessibilityState={{ checked: capLido }}
-                style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 48, marginTop: 28, borderRadius: 14, borderWidth: 1.5, borderColor: capLido ? "#17845A" : AZUL, backgroundColor: capLido ? "#E4F4EC" : "transparent" }}>
-                <Check size={17} color={capLido ? "#17845A" : c.azul} strokeWidth={2.6} />
-                <T f={F.semi} s={14} cor={capLido ? "#17845A" : c.azul}>{capLido ? "Lido no seu plano" : "Marcar como lido no plano"}</T>
+            {capDoPlano && !capLido ? (
+              <Pressable onPress={() => void concluir()} accessibilityRole="button" accessibilityLabel={`Concluir ${l?.nome ?? ""} ${cap} no plano`}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, height: 56, marginTop: 30, borderRadius: 999, backgroundColor: pressed ? "#0A5A8F" : AZUL })}>
+                <Check size={20} color="#fff" strokeWidth={2.8} />
+                <T f={F.negrito} s={16} cor="#fff">Concluir</T>
+              </Pressable>
+            ) : capDoPlano ? (
+              <Pressable onPress={() => marcarCapitulo(capDoPlano, false)} accessibilityRole="checkbox" accessibilityState={{ checked: true }} accessibilityLabel="Lido no plano. Toque para desmarcar"
+                style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 48, marginTop: 28, borderRadius: 999, backgroundColor: c.escuro ? "rgba(76,195,138,0.15)" : "#E4F4EC" }}>
+                <Check size={17} color={c.escuro ? "#4CC38A" : "#17845A"} strokeWidth={2.8} />
+                <T f={F.semi} s={14} cor={c.escuro ? "#4CC38A" : "#17845A"}>Lido no seu plano</T>
               </Pressable>
             ) : null}
             <View style={{ flexDirection: "row", gap: 10, marginTop: capDoPlano ? 12 : 30 }}>

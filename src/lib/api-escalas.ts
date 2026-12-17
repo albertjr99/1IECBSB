@@ -141,15 +141,50 @@ export const escInicio = createServerFn({ method: "GET" }).handler(async () => {
       + escalas.filter((e) => e.situacao === "publicada" && new Date(e.inicio).getTime() > Date.now()).reduce((n, e) => n + e.vagas.filter((v) => v.troca?.para === eu.id).length, 0),
     ausencias: (await lerIndisponibilidades()).filter((i) => i.membroId === eu.id).sort((a, b) => a.de.localeCompare(b.de)),
     ...(await extrasDoVoluntario(eu.id, meus, escalas, porId, nomes)),
-    lideranca: resumoLideranca(meus.filter((m) => ehLider(m, eu.id)), escalas, nomes),
+    lideranca: resumoLideranca(meus.filter((m) => ehLider(m, eu.id)), escalas, nomes, await (await import("../server/mensagens-lider")).lerMensagensLider(), eu.id),
   };
 });
+
+/**
+ * Participar › Notificar: a liderança manda uma mensagem (notificação no
+ * celular e aviso na área do escalado) para quem escolher da equipe, ou para todos.
+ */
+export const escNotificar = createServerFn({ method: "POST" })
+  .validator((d: { ministerioId: string; para: string[] | "todos"; texto: string }) => {
+    if (!d?.ministerioId) throw new Error("Escolha o ministério.");
+    const t = (d.texto ?? "").trim();
+    if (t.length < 3) throw new Error("Escreva a mensagem.");
+    if (t.length > 300) throw new Error("A mensagem pode ter até 300 letras.");
+    if (d.para !== "todos" && (!Array.isArray(d.para) || !d.para.length)) throw new Error("Escolha quem vai receber.");
+    return { ...d, texto: t };
+  })
+  .handler(async ({ data }) => {
+    const { exigirMembro } = await import("../server/membros");
+    const { lerMinisterios, ehLider } = await import("../server/escalas");
+    const { lerMensagensLider, gravarMensagensLider } = await import("../server/mensagens-lider");
+    const { enviarPush } = await import("../server/push");
+    const { registrar } = await import("../server/armazem");
+    const eu = await exigirMembro();
+    const m = (await lerMinisterios()).find((x) => x.id === data.ministerioId);
+    if (!m || !ehLider(m, eu.id)) throw new Error("Só a liderança do ministério pode mandar mensagens para a equipe.");
+    const equipe = new Set(m.membros.map((x) => x.membroId));
+    const para = (data.para === "todos" ? [...equipe] : data.para.filter((id) => equipe.has(id))).filter((id) => id !== eu.id);
+    if (!para.length) throw new Error("Escolha ao menos uma pessoa da equipe.");
+    const l = await lerMensagensLider();
+    const umaHora = new Date(Date.now() - 3600e3).toISOString();
+    if (l.filter((x) => x.de === eu.id && x.em >= umaHora).length >= 10) throw new Error("Você já mandou 10 mensagens na última hora. Espere um pouco.");
+    const msg = { id: `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, ministerioId: m.id, de: eu.id, deNome: eu.nome, para, texto: data.texto, em: new Date().toISOString() };
+    await gravarMensagensLider([...l, msg]);
+    const r = await enviarPush(para, { titulo: `${m.nome} · ${eu.nome.split(" ")[0]}`, texto: data.texto, dados: { tela: "escalas-avisos" } });
+    await registrar(eu.nome, `Notificou a equipe (${m.nome})`, `${para.length} pessoa(s)`);
+    return { pessoas: para.length, aparelhos: r.aparelhos };
+  });
 
 /**
  * Área do líder: o que pede atenção em cada ministério que a pessoa lidera
  * (recusas, vagas vazias, trocas em aberto, rascunhos) e o preenchimento do mês.
  */
-function resumoLideranca(lidera: MinisterioApp[], escalas: Escala[], nomes: Nomes) {
+function resumoLideranca(lidera: MinisterioApp[], escalas: Escala[], nomes: Nomes, mensagens: import("../server/mensagens-lider").MensagemLider[] = [], euId = "") {
   const agora = Date.now();
   const mes = new Date(agora - 3 * 3600e3).toISOString().slice(0, 7);
   return lidera.map((m) => {
@@ -168,10 +203,21 @@ function resumoLideranca(lidera: MinisterioApp[], escalas: Escala[], nomes: Nome
       }
     }
     const vagas = doMes.flatMap((e) => e.vagas);
+    // escalas publicadas dos próximos 30 dias com alguém que ainda não respondeu
+    const naoConfirmaram = futuras
+      .filter((e) => e.situacao === "publicada" && new Date(e.inicio).getTime() < agora + 30 * 864e5)
+      .flatMap((e) => e.vagas.filter((v) => v.membroId && v.membroId !== euId && !v.sugerida && v.resposta === "pendente" && !v.troca).map((v) => ({
+        escalaId: e.id, titulo: e.titulo, inicio: e.inicio, funcao: fn.get(v.funcaoId) ?? "", membroId: v.membroId!, nome: nomes[v.membroId!] ?? "", foto: fotosAtuais[v.membroId!],
+      })))
+      .slice(0, 60);
     return {
       id: m.id, nome: m.nome, icone: m.icone, repertorio: Boolean(m.repertorio), pessoas: m.membros.length,
       mes: { escalas: doMes.length, preenchidas: vagas.filter((v) => v.membroId && !v.sugerida).length, total: vagas.length, confirmadas: vagas.filter((v) => v.resposta === "confirmado").length },
       pendencias: pend.slice(0, 25),
+      naoConfirmaram,
+      equipe: m.membros.map((x) => ({ membroId: x.membroId, nome: nomes[x.membroId] ?? "", foto: fotosAtuais[x.membroId], lider: Boolean(x.lider) }))
+        .filter((x) => x.nome).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+      enviadas: mensagens.filter((x) => x.ministerioId === m.id).slice(-8).reverse().map((x) => ({ id: x.id, texto: x.texto, em: x.em, deNome: x.deNome, pessoas: x.para.length })),
     };
   });
 }
@@ -770,8 +816,16 @@ async function extrasDoVoluntario(euId: string, meus: MinisterioApp[], escalas: 
     const m = porId.get(e.ministerioId)!;
     return { escalaId: e.id, vagaId: v.id, de: nomes[v.membroId!] ?? "", funcao: fn(m, v.funcaoId), ministerio: m.nome, titulo: e.titulo, inicio: e.inicio, pedidoEm: v.troca!.pedidoEm };
   }));
-  type Aviso = { id: string; tipo: "troca" | "escalado" | "lembrete" | "troca-minha" | "recusa"; titulo: string; sub: string; em: string; novo: boolean; escalaId?: string; vagaId?: string };
+  type Aviso = { id: string; tipo: "troca" | "escalado" | "lembrete" | "troca-minha" | "recusa" | "lider"; titulo: string; sub: string; em: string; novo: boolean; escalaId?: string; vagaId?: string };
   const avisos: Aviso[] = [];
+  {
+    const { lerMensagensLider } = await import("../server/mensagens-lider");
+    const desde = new Date(agora - 30 * 864e5).toISOString();
+    const recente = new Date(agora - 2 * 864e5).toISOString();
+    for (const x of (await lerMensagensLider()).filter((y) => y.em >= desde && y.para.includes(euId))) {
+      avisos.push({ id: x.id, tipo: "lider", titulo: x.texto, sub: `${porId.get(x.ministerioId)?.nome ?? "Liderança"} · ${x.deNome.split(" ")[0]}`, em: x.em, novo: x.em >= recente });
+    }
+  }
   for (const p of pedidos) avisos.push({ id: `t${p.vagaId}`, tipo: "troca", titulo: `${p.de.split(" ")[0]} pediu para você ficar no lugar`, sub: `${p.ministerio} · ${p.funcao} · ${dataComDia(diaDeRegra(p.inicio))} às ${hora(p.inicio)}`, em: p.pedidoEm, novo: true, escalaId: p.escalaId, vagaId: p.vagaId });
   for (const e of futuras.filter((x) => x.situacao === "publicada")) {
     const m = porId.get(e.ministerioId);
