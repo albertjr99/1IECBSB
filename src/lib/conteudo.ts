@@ -59,6 +59,18 @@ export type InscricoesEvento = {
   familiares: boolean;
   /** crianças até esta idade não pagam (0 = todos pagam) */
   gratisAte: number;
+  /** ficha de inscrição (como num formulário): perguntas que o app faz */
+  perguntas?: PerguntaInscricao[];
+};
+
+export type TipoPergunta = "curta" | "longa" | "escolha" | "varias" | "simnao" | "data" | "numero" | "aceite";
+export type PerguntaInscricao = {
+  id: string; texto: string; tipo: TipoPergunta; obrigatoria: boolean;
+  /** escolha e várias */
+  opcoes?: string[];
+  /** perguntada para cada pessoa da inscrição (ex.: tamanho da camiseta) */
+  porPessoa?: boolean;
+  ajuda?: string;
 };
 
 export type Membro = { id: string; nome: string; cargo: string; foto: string; bio: string };

@@ -85,7 +85,7 @@ export default function LeituraComunidade() {
       {d.participo && eu && !eu.temPlano ? (
         <Pressable onPress={() => router.push("/leitura")} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: M.rL, backgroundColor: M.pendBg }}>
           <BookOpen size={20} color={M.pend} />
-          <Text style={{ flex: 1, fontFamily: F.semi, fontSize: 13.5, lineHeight: 19, color: M.grafite }}>Escolha um plano de leitura para o seu check aparecer aqui.</Text>
+          <Text style={{ flex: 1, fontFamily: F.semi, fontSize: 13.5, lineHeight: 19, color: M.grafite }}>Comece a leitura anual para o seu check aparecer aqui.</Text>
         </Pressable>
       ) : null}
 

@@ -18,7 +18,7 @@ export type Plano = { id: string; nome: string; descricao: string; dias: number;
 const AT = INDICE.livros.filter((l) => l.testamento === "AT").map((l) => l.id);
 const NT = INDICE.livros.filter((l) => l.testamento === "NT").map((l) => l.id);
 export const PLANOS: Plano[] = [
-  { id: "ano", nome: "Bíblia em 1 ano", descricao: "Antigo e Novo Testamento juntos, todos os dias", dias: 365, trilhas: [AT, NT] },
+  { id: "ano", nome: "Leitura anual da Bíblia", descricao: "Antigo e Novo Testamento juntos, todos os dias", dias: 365, trilhas: [AT, NT] },
   { id: "nt90", nome: "Novo Testamento em 90 dias", descricao: "Dos Evangelhos ao Apocalipse, uns 3 capítulos por dia", dias: 90, trilhas: [NT] },
   { id: "ev40", nome: "Evangelhos em 40 dias", descricao: "Mateus, Marcos, Lucas e João", dias: 40, trilhas: [["MAT", "MRK", "LUK", "JHN"]] },
   { id: "sp31", nome: "Salmos e Provérbios em 31 dias", descricao: "Uns 5 salmos e 1 capítulo de Provérbios por dia", dias: 31, trilhas: [["PSA"], ["PRO"]] },

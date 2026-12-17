@@ -13,7 +13,8 @@ import { Aviso, Carregando, Tela } from "@/componentes/ui";
 import { Btn, M, St, sombra1 } from "@/componentes/escalas/Pecas";
 import { chamar } from "@/lib/api";
 import { gravarCache, lerCache } from "@/lib/cache";
-import { cancelarInscricao, carregarEventos, imagemEvento, inscrever, pagantes, type EventoApp, type PessoaInscrita } from "@/lib/eventos";
+import { cancelarInscricao, carregarEventos, faltando, imagemEvento, inscrever, pagantes, type EventoApp, type PessoaInscrita, type Respostas } from "@/lib/eventos";
+import { CampoFicha } from "@/componentes/FichaInscricao";
 import { brCode, normalizarChave } from "@/lib/pix";
 import { useMembro } from "@/lib/sessao";
 import { F, useTema } from "@/lib/tema";
@@ -27,6 +28,8 @@ export default function Evento() {
   const [erro, setErro] = useState("");
   const [editando, setEditando] = useState(false);
   const [familia, setFamilia] = useState<PessoaInscrita[]>([]);
+  const [respostas, setRespostas] = useState<Respostas>({});
+  const [minhasResp, setMinhasResp] = useState<Respostas>({});
   const [enviando, setEnviando] = useState(false);
   const [pix, setPix] = useState<string>("");
   const [copiado, setCopiado] = useState(false);
@@ -40,12 +43,32 @@ export default function Evento() {
 
   const ins = e?.inscricoes;
   const minha = ins?.minha;
-  const abrirEdicao = () => { setFamilia(minha?.pessoas.filter((p) => !p.eu) ?? []); setEditando(true); setPix(""); };
-  const quem: PessoaInscrita[] = [{ nome: membro.nome, eu: true }, ...familia];
+  const perguntas = ins?.perguntas ?? [];
+  const geral = perguntas.filter((p) => !p.porPessoa && p.tipo !== "aceite");
+  const aceites = perguntas.filter((p) => p.tipo === "aceite");
+  const dePessoa = perguntas.filter((p) => p.porPessoa && p.tipo !== "aceite");
+  const abrirEdicao = () => {
+    setFamilia(minha?.pessoas.filter((p) => !p.eu) ?? []);
+    setRespostas(minha?.respostas ?? {}); setMinhasResp(minha?.pessoas.find((p) => p.eu)?.respostas ?? {});
+    setEditando(true); setPix("");
+  };
+  const quem: PessoaInscrita[] = [{ nome: membro.nome, eu: true, respostas: minhasResp }, ...familia];
+  const responder = (id: string, v: string | string[] | undefined) => setRespostas((r) => { const n = { ...r }; if (v === undefined) delete n[id]; else n[id] = v; return n; });
+  const responderPessoa = (i: number, id: string, v: string | string[] | undefined) => {
+    const muda = (r: Respostas | undefined) => { const n = { ...(r ?? {}) }; if (v === undefined) delete n[id]; else n[id] = v; return n; };
+    if (i === 0) setMinhasResp((r) => muda(r));
+    else setFamilia((l) => l.map((x, k) => (k === i - 1 ? { ...x, respostas: muda(x.respostas) } : x)));
+  };
   const enviar = async () => {
     if (!e) return;
+    const f = faltando([...geral, ...aceites], respostas);
+    if (f) return Alert.alert("Ficha de inscrição", f.tipo === "aceite" ? `É preciso aceitar: ${f.texto}` : `Responda: ${f.texto}`);
+    for (const p of quem) {
+      const fp = faltando(dePessoa, p.respostas);
+      if (fp) return Alert.alert("Ficha de inscrição", `Responda: ${fp.texto} (${p.eu ? "você" : p.nome || "familiar"})`);
+    }
     setEnviando(true);
-    try { await inscrever(e.id, quem); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); setEditando(false); await carregar(); }
+    try { await inscrever(e.id, quem, respostas); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); setEditando(false); await carregar(); }
     catch (err) { Alert.alert("Inscrição", err instanceof Error ? err.message : "Erro"); } finally { setEnviando(false); }
   };
   const cancelar = () => e && Alert.alert("Cancelar a inscrição?", "As vagas ficam livres para outras pessoas.", [
@@ -110,6 +133,15 @@ export default function Evento() {
               </View>
             </View>
           </View>
+          {perguntas.length && (Object.keys(minha.respostas ?? {}).length || minha.pessoas.some((p) => p.respostas)) ? (
+            <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, gap: 8, ...sombra1 }}>
+              <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.grafite }}>Ficha enviada</Text>
+              {perguntas.flatMap((q) => (q.porPessoa ? minha.pessoas.map((p) => ({ k: q.id + p.nome, rot: `${q.texto} · ${p.eu ? "você" : primeiroNome(p.nome)}`, v: p.respostas?.[q.id] })) : [{ k: q.id, rot: q.tipo === "aceite" ? "Termo" : q.texto, v: minha.respostas?.[q.id] }]))
+                .filter((x) => x.v).map((x) => (
+                  <Text key={x.k} style={{ fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: M.medio }}><Text style={{ fontFamily: F.semi, color: M.grafite }}>{/[?:]$/.test(x.rot) ? `${x.rot} ` : `${x.rot}: `}</Text>{Array.isArray(x.v) ? x.v.join(", ") : /^\d{4}-\d{2}-\d{2}$/.test(x.v!) ? dataBR(x.v!) : x.rot === "Termo" ? "aceito" : x.v}</Text>
+                ))}
+            </View>
+          ) : null}
           {minha.totalCentavos ? (
             <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, gap: 12, ...sombra1 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -130,7 +162,7 @@ export default function Evento() {
             </View>
           ) : null}
           <View style={{ flexDirection: "row", gap: 8 }}>
-            {ins.aberto && ins.familiares ? <Btn style={{ flex: 1 }} onPress={abrirEdicao}>Alterar quem vai</Btn> : null}
+            {ins.aberto && (ins.familiares || perguntas.length) ? <Btn style={{ flex: 1 }} onPress={abrirEdicao}>{perguntas.length ? "Alterar inscrição" : "Alterar quem vai"}</Btn> : null}
             {ins.aberto ? <Btn style={{ flex: 1 }} onPress={cancelar}>Cancelar inscrição</Btn> : null}
           </View>
         </>
@@ -155,6 +187,25 @@ export default function Evento() {
               </Pressable>
             ) : null}
           </View>
+          {geral.length ? (
+            <>
+              <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.grafite, marginTop: 4 }}>Ficha de inscrição</Text>
+              <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, gap: 18, ...sombra1 }}>
+                {geral.map((q) => <CampoFicha key={q.id} p={q} valor={respostas[q.id]} mudar={(v) => responder(q.id, v)} />)}
+              </View>
+            </>
+          ) : null}
+          {dePessoa.length ? quem.map((p, i) => (
+            <View key={i} style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, gap: 18, ...sombra1 }}>
+              <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.4, textTransform: "uppercase", color: M.medio }}>{p.eu ? `Você · ${primeiroNome(membro.nome)}` : p.nome.trim() || `Familiar ${i}`}</Text>
+              {dePessoa.map((q) => <CampoFicha key={q.id} p={q} valor={p.respostas?.[q.id]} mudar={(v) => responderPessoa(i, q.id, v)} />)}
+            </View>
+          )) : null}
+          {aceites.length ? (
+            <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, gap: 12, ...sombra1 }}>
+              {aceites.map((q) => <CampoFicha key={q.id} p={q} valor={respostas[q.id]} mudar={(v) => responder(q.id, v)} />)}
+            </View>
+          ) : null}
           {ins.valorCentavos ? <Text style={{ fontFamily: F.regular, fontSize: 13, color: M.medio, textAlign: "center" }}>Total: {reais(totalForm)} · pago por Pix depois da inscrição</Text> : null}
           <Btn tipo="pri" icone={<Check size={17} color="#fff" />} carregando={enviando} onPress={enviar}>{editando && minha ? "Salvar inscrição" : quem.length > 1 ? `Inscrever ${quem.length} pessoas` : "Inscrever-me"}</Btn>
           {editando ? <Pressable onPress={() => setEditando(false)} style={{ alignSelf: "center", padding: 8 }}><Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.medio }}>Voltar</Text></Pressable> : null}

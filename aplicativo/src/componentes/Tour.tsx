@@ -540,10 +540,10 @@ function CenaPalavra({ largura }: PropsCena) {
       <Animated.View style={surgir(v[0]!)}>
         <Moldura style={{ gap: 10 }}>
           <Exemplo />
-          <Sobre>Plano de leitura · dia 12</Sobre>
-          <Tx s={17} f={F.negrito}>Novo Testamento em 90 dias</Tx>
+          <Sobre>Leitura anual · dia 12</Sobre>
+          <Tx s={17} f={F.negrito}>Leitura anual da Bíblia</Tx>
           <View style={{ height: 6, borderRadius: 3, backgroundColor: P.ceu, overflow: "hidden" }}><View style={{ width: lidos[2] ? "14%" : "12%", height: 6, backgroundColor: AZUL }} /></View>
-          {["Mateus 26", "Mateus 27", "Mateus 28"].map((c, k) => (
+          {["Gênesis 29", "Gênesis 30", "Mateus 8"].map((c, k) => (
             <View key={c} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <View>
                 <View style={{ width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: lidos[k] ? P.ok : P.linha, backgroundColor: lidos[k] ? P.ok : "transparent", alignItems: "center", justifyContent: "center" }}>{lidos[k] ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
@@ -640,7 +640,7 @@ const PASSOS: Passo[] = [
   { chip: "Votações", Icone: Vote, titulo: () => "Vote nas assembleias pelo celular", texto: () => "Quando a igreja abre uma votação, você recebe um aviso e vota com segurança, de onde estiver.", Cena: CenaVotacao },
   { chip: "Ofertar", Icone: HandHeart, titulo: () => "Dízimos e ofertas com Pix", texto: () => "Escolha dízimo, oferta ou missões, digite o valor e pague com Pix copia e cola ou QR Code, no app do seu banco.", Cena: CenaOfertar },
   { chip: "Gabinete", Icone: Briefcase, titulo: () => "Converse com o pastor", texto: () => "Escolha o pastor, o assunto e um horário livre no gabinete. Ele confirma ou sugere outro horário, e você é avisado no celular.", Cena: CenaGabinete },
-  { chip: "Palavra", Icone: BookOpen, titulo: () => "Plano de leitura e sermão de domingo", texto: () => "Siga um plano diário, leia em grupo com a igreja (quem já leu aparece com o check) e acompanhe o esboço do sermão.", Cena: CenaPalavra },
+  { chip: "Palavra", Icone: BookOpen, titulo: () => "Leitura anual e sermão de domingo", texto: () => "Leia a Bíblia em um ano junto com a igreja (quem já leu aparece com o check) e acompanhe o esboço do sermão.", Cena: CenaPalavra },
   { chip: "Do seu jeito", Icone: Bell, titulo: () => "Avisos na hora e o app do seu jeito", texto: () => "Receba os avisos da igreja, use o modo escuro, aumente a letra e entre com a sua biometria.", Cena: CenaAvisos },
   { chip: "Pronto", Icone: Check, titulo: () => "Tudo pronto!", texto: () => "Que este aplicativo ajude você a caminhar junto com a igreja todos os dias.", Cena: CenaFim },
 ];

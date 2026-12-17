@@ -1,15 +1,28 @@
 /** Eventos da igreja com inscrição pelo app. */
 import { API, chamar } from "./api";
 
-export type PessoaInscrita = { nome: string; idade?: number; eu?: boolean };
+export type Respostas = Record<string, string | string[]>;
+export type PessoaInscrita = { nome: string; idade?: number; eu?: boolean; respostas?: Respostas };
+export type TipoPergunta = "curta" | "longa" | "escolha" | "varias" | "simnao" | "data" | "numero" | "aceite";
+export type PerguntaInscricao = { id: string; texto: string; tipo: TipoPergunta; obrigatoria: boolean; opcoes?: string[]; porPessoa?: boolean; ajuda?: string };
 export type InscricoesEvento = {
   aberto: boolean; vagas: number; restantes: number | null; inscritos: number; ate: string; valorCentavos: number; familiares: boolean; gratisAte: number;
-  minha: { id: string; pessoas: PessoaInscrita[]; criadoEm: string; totalCentavos: number } | null;
+  /** ficha de inscrição (apps antigos ignoram) */
+  perguntas?: PerguntaInscricao[];
+  minha: { id: string; pessoas: PessoaInscrita[]; criadoEm: string; totalCentavos: number; respostas?: Respostas } | null;
 };
 export type EventoApp = { id: string; titulo: string; data: string; dataFim: string; horario: string; local: string; descricao: string; imagem: string; inscricoes: InscricoesEvento | null };
 
 export const carregarEventos = () => chamar<{ eventos: EventoApp[] }>("eventos");
-export const inscrever = (eventoId: string, pessoas: PessoaInscrita[]) => chamar<{ ok: true }>("eventoInscrever", { eventoId, pessoas });
+export const inscrever = (eventoId: string, pessoas: PessoaInscrita[], respostas?: Respostas) => chamar<{ ok: true }>("eventoInscrever", { eventoId, pessoas, respostas });
+/** Primeira pergunta obrigatória sem resposta (para avisar antes de enviar). */
+export function faltando(perguntas: PerguntaInscricao[], r: Respostas | undefined) {
+  return perguntas.find((p) => {
+    if (!p.obrigatoria) return false;
+    const v = r?.[p.id];
+    return v === undefined || v === "" || (Array.isArray(v) && !v.length) || (p.tipo === "aceite" && v !== "Sim");
+  });
+}
 export const cancelarInscricao = (eventoId: string) => chamar<{ ok: true }>("eventoCancelar", { eventoId });
 export const imagemEvento = (u: string) => (!u ? "" : u.startsWith("http") ? u : `${API}${u}`);
 export const pagantes = (i: InscricoesEvento, p: PessoaInscrita[]) => p.filter((x) => !(i.gratisAte && x.idade !== undefined && x.idade <= i.gratisAte)).length;

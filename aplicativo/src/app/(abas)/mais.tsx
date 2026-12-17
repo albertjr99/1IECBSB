@@ -54,7 +54,7 @@ export default function Mais() {
         <Separador />
         <Linha icone={ic(Sparkles)} titulo="Conhecer o app" sub="Tour rápido por todas as funções" onPress={() => abrirTour("manual")} />
         <Separador />
-        <Linha icone={ic(BookOpen)} titulo="Plano de leitura" sub="Leia a Bíblia com um plano diário" onPress={() => router.push("/leitura")} />
+        <Linha icone={ic(BookOpen)} titulo="Leitura anual" sub="A Bíblia em um ano, junto com a igreja" onPress={() => router.push("/leitura")} />
         <Separador />
         <Linha icone={ic(Briefcase)} titulo="Gabinete pastoral" sub="Marque uma conversa com o pastor" onPress={() => router.push("/gabinete")} />
         <Separador />

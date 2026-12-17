@@ -1,6 +1,6 @@
 /** Inscrições em eventos: armazenamento e funções do app (/api/m). */
 import type { Evento } from "@/lib/conteudo";
-import { inscricoesAbertas, pagantes, type Inscricao, type PessoaInscrita } from "@/lib/inscricoes";
+import { conferirRespostas, inscricoesAbertas, pagantes, type Inscricao, type PessoaInscrita, type Respostas } from "@/lib/inscricoes";
 
 const CHAVE = "eventos:inscricoes";
 const comValidacao = <T, R>(validar: (d: T) => T, h: (a: { data: T }) => Promise<R>) => ({ data }: { data: T }) => h({ data: validar(data) });
@@ -11,6 +11,9 @@ async function eventosPublicados() {
   const { obterConteudoPublico } = await import("@/lib/api");
   return (await obterConteudoPublico()).eventos.itens.filter((e) => e.publicado !== false);
 }
+/** Perguntas da ficha que valem (com texto e, se for de opções, com opções). */
+const perguntasValidas = (e: Evento) => (e.inscricoes?.perguntas ?? []).filter((p) => p.texto.trim() && (!(p.tipo === "escolha" || p.tipo === "varias") || (p.opcoes ?? []).some((o) => o.trim())))
+  .map((p) => ({ ...p, opcoes: p.opcoes?.map((o) => o.trim()).filter(Boolean) }));
 const total = (l: Inscricao[]) => l.reduce((n, i) => n + i.pessoas.length, 0);
 
 function resumo(e: Evento, l: Inscricao[], euId: string, hoje: string) {
@@ -20,7 +23,8 @@ function resumo(e: Evento, l: Inscricao[], euId: string, hoje: string) {
   return {
     aberto: inscricoesAbertas(e, hoje), vagas: c.vagas, restantes: c.vagas ? Math.max(0, c.vagas - ocupadas) : null, inscritos: ocupadas,
     ate: c.ate || e.dataFim || e.data, valorCentavos: c.valorCentavos, familiares: c.familiares, gratisAte: c.gratisAte,
-    minha: minha ? { id: minha.id, pessoas: minha.pessoas, criadoEm: minha.criadoEm, totalCentavos: pagantes(e, minha.pessoas) * c.valorCentavos } : null,
+    perguntas: perguntasValidas(e),
+    minha: minha ? { id: minha.id, pessoas: minha.pessoas, criadoEm: minha.criadoEm, totalCentavos: pagantes(e, minha.pessoas) * c.valorCentavos, respostas: minha.respostas ?? {} } : null,
   };
 }
 
@@ -41,7 +45,7 @@ export const appEventos = async () => {
   };
 };
 
-export const appEventoInscrever = comValidacao((d: { eventoId: string; pessoas: PessoaInscrita[] }) => {
+export const appEventoInscrever = comValidacao((d: { eventoId: string; pessoas: PessoaInscrita[]; respostas?: Respostas }) => {
   if (!d?.eventoId || !Array.isArray(d.pessoas) || !d.pessoas.length || d.pessoas.length > 12) throw new Error("Escolha quem vai.");
   for (const p of d.pessoas) {
     if (!p.eu && (p.nome ?? "").trim().length < 2) throw new Error("Escreva o nome de cada familiar.");
@@ -61,14 +65,24 @@ export const appEventoInscrever = comValidacao((d: { eventoId: string; pessoas: 
   const todas = await lerTodas();
   const l = todas[e.id] ?? [];
   const minha = l.find((i) => i.membroId === eu.id);
-  const pessoas = data.pessoas.map((p) => ({ nome: p.eu ? eu.nome : p.nome.trim().slice(0, 80), ...(p.idade !== undefined ? { idade: p.idade } : {}), ...(p.eu ? { eu: true } : {}) }));
+  // ficha de inscrição: perguntas da inscrição e de cada pessoa
+  const perguntas = perguntasValidas(e);
+  const geral = perguntas.filter((p) => !p.porPessoa);
+  const dePessoa = perguntas.filter((p) => p.porPessoa);
+  const respostas = conferirRespostas(geral, data.respostas);
+  const pessoas = data.pessoas.map((p) => {
+    const nome = p.eu ? eu.nome : p.nome.trim().slice(0, 80);
+    const rp = dePessoa.length ? conferirRespostas(dePessoa, p.respostas, nome.split(" ")[0]) : {};
+    return { nome, ...(p.idade !== undefined ? { idade: p.idade } : {}), ...(p.eu ? { eu: true } : {}), ...(Object.keys(rp).length ? { respostas: rp } : {}) };
+  });
   const outras = total(l) - (minha ? minha.pessoas.length : 0);
   if (e.inscricoes.vagas && outras + pessoas.length > e.inscricoes.vagas) {
     const sobra = Math.max(0, e.inscricoes.vagas - outras);
     throw new Error(sobra ? `Restam só ${sobra} vaga${sobra > 1 ? "s" : ""}.` : "As vagas acabaram.");
   }
-  if (minha) { minha.pessoas = pessoas; }
-  else l.push({ id: novoId("i"), membroId: eu.id, nome: eu.nome, celular: eu.celular, pessoas, criadoEm: new Date().toISOString() });
+  const comRespostas = Object.keys(respostas).length ? { respostas } : {};
+  if (minha) { minha.pessoas = pessoas; if (comRespostas.respostas) minha.respostas = respostas; else delete minha.respostas; }
+  else l.push({ id: novoId("i"), membroId: eu.id, nome: eu.nome, celular: eu.celular, pessoas, criadoEm: new Date().toISOString(), ...comRespostas });
   todas[e.id] = l;
   await gravarTodas(todas);
   await registrar(eu.nome, minha ? "Alterou a inscrição num evento" : "Inscreveu-se num evento", `${e.titulo} · ${pessoas.length} pessoa(s)`);

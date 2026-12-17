@@ -12,7 +12,7 @@ import { Degrade, DEG_PROX, M, Ondas, Pilha, sombra1, sombra2 } from "@/componen
 import { chamar } from "@/lib/api";
 import { gravarCache, lerCache } from "@/lib/cache";
 import type { Comunidade } from "./leitura-comunidade";
-import { PLANOS, ajustarCalendario, chaveCap, comecarPlano, definirLembrete, hojeBR, marcarCapitulo, nomeCap, pararPlano, situacao, usePlanoLeitura, type Cap, type Plano } from "@/lib/leitura";
+import { PLANOS, ajustarCalendario, chaveCap, comecarPlano, definirLembrete, hojeBR, marcarCapitulo, nomeCap, pararPlano, situacao, usePlanoLeitura, type Cap } from "@/lib/leitura";
 import { F, useTema } from "@/lib/tema";
 
 const HORAS = ["06:00", "07:00", "12:00", "19:00", "21:00"];
@@ -73,37 +73,33 @@ export default function Leitura() {
     if (largura) lista.current?.scrollToOffset({ offset: Math.max(0, i * (LARG + VAO) - (largura - LARG) / 2), animated: true });
   };
 
-  const comecar = (p: Plano) => {
-    const iniciar = async () => { setOcupado(true); await comecarPlano(p.id); setSel(null); setOcupado(false); };
-    if (s && !s.terminou && Platform.OS !== "web") Alert.alert("Trocar de plano?", `O progresso de “${s.plano.nome}” será substituído.`, [{ text: "Voltar", style: "cancel" }, { text: "Trocar", onPress: iniciar }]);
-    else void iniciar();
+  // só existe a leitura anual (os outros planos saíram; quem já estava num deles pode mudar)
+  const ANUAL = PLANOS.find((p) => p.id === "ano")!;
+  const comecarAnual = async () => { setOcupado(true); await comecarPlano(ANUAL.id); setSel(null); setOcupado(false); };
+  const mudarParaAnual = () => {
+    if (Platform.OS === "web") { void comecarAnual(); return; }
+    Alert.alert("Mudar para a leitura anual?", `O progresso de “${s?.plano.nome ?? ""}” será substituído.`, [{ text: "Voltar", style: "cancel" }, { text: "Mudar", onPress: () => void comecarAnual() }]);
   };
-
-  const planos = (titulo: string) => (
-    <>
-      <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.noite, marginTop: 8, marginLeft: 4 }}>{titulo}</Text>
-      {PLANOS.filter((p) => p.id !== s?.plano.id || s?.terminou).map((p) => (
-        <Pressable key={p.id} onPress={() => comecar(p)} disabled={ocupado} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: M.rL, backgroundColor: pressed ? M.selBg : M.branco, ...sombra1 })}>
-          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><BookOpen size={21} color={M.azul} /></View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.grafite }}>{p.nome}</Text>
-            <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: M.medio }}>{p.dias} dias · {p.descricao}</Text>
-          </View>
-          <ChevronRight size={18} color={M.medio} />
-        </Pressable>
-      ))}
-    </>
+  const botaoAnual = (titulo: string, sub: string, onPress: () => void) => (
+    <Pressable onPress={onPress} disabled={ocupado} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 16, borderRadius: M.rL, backgroundColor: pressed ? M.selBg : M.branco, ...sombra1 })}>
+      <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: M.acao, alignItems: "center", justifyContent: "center" }}><BookOpen size={21} color="#fff" /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.grafite }}>{titulo}</Text>
+        <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: M.medio }}>{sub}</Text>
+      </View>
+      <ChevronRight size={18} color={M.medio} />
+    </Pressable>
   );
 
   if (!s || s.terminou) {
     return (
-      <Tela titulo="Plano de leitura" voltar>
+      <Tela titulo="Leitura anual" voltar>
         {!s ? (
           <View style={{ borderRadius: 24, overflow: "hidden", padding: 20, gap: 8 }}>
             <Degrade cores={DEG_PROX} angulo={150} /><Ondas opacidade={0.1} />
             <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2, color: "#D9E6EF" }}>BÍBLIA</Text>
-            <Text style={{ fontFamily: F.negrito, fontSize: 22, color: "#fff" }}>Leia a Bíblia com constância</Text>
-            <Text style={{ fontFamily: F.regular, fontSize: 13.5, lineHeight: 20, color: "#D9E6EFE6" }}>Escolha um plano. Cada dia tem a sua leitura; toque no capítulo para ler e ele ganha o check ao concluir. Um lembrete chega na hora que você escolher.</Text>
+            <Text style={{ fontFamily: F.negrito, fontSize: 22, color: "#fff" }}>Leitura anual da Bíblia</Text>
+            <Text style={{ fontFamily: F.regular, fontSize: 13.5, lineHeight: 20, color: "#D9E6EFE6" }}>A Bíblia inteira em 365 dias, junto com a igreja. Cada dia tem a sua leitura; toque no capítulo para ler e ele ganha o check ao concluir. Um lembrete chega na hora que você escolher.</Text>
           </View>
         ) : (
           <View style={{ alignItems: "center", gap: 10, padding: 24, borderRadius: M.rL, backgroundColor: M.branco, ...sombra1 }}>
@@ -112,8 +108,8 @@ export default function Leitura() {
             <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: M.medio, textAlign: "center" }}>Que a Palavra continue frutificando na sua vida.</Text>
           </View>
         )}
+        {botaoAnual(s ? "Recomeçar a leitura anual" : "Começar a leitura anual", "365 dias · Antigo e Novo Testamento todos os dias", () => void comecarAnual())}
         <CartaoComunidade />
-        {planos(s ? "Começar outro plano" : "Escolha um plano")}
       </Tela>
     );
   }
@@ -131,7 +127,7 @@ export default function Leitura() {
         <View style={{ marginHorizontal: 18, borderRadius: 24, overflow: "hidden", padding: 22, minHeight: 168, justifyContent: "flex-end", gap: 6 }}>
           <Degrade cores={DEG_PROX} angulo={150} /><Ondas opacidade={0.12} />
           <View style={{ position: "absolute", top: 18, left: 22, right: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2.2, color: "#D9E6EF" }}>PLANO DE LEITURA</Text>
+            <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2.2, color: "#D9E6EF" }}>BÍBLIA EM 365 DIAS</Text>
             {s.seguidos ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.16)" }}>
                 <Flame size={14} color="#fff" /><Text style={{ fontFamily: F.negrito, fontSize: 12, color: "#fff" }}>{s.seguidos} {s.seguidos === 1 ? "dia seguido" : "dias seguidos"}</Text>
@@ -237,7 +233,7 @@ export default function Leitura() {
             </Pressable>
           ) : null}
 
-          {planos("Outros planos")}
+          {s.plano.id !== "ano" ? botaoAnual("Mudar para a leitura anual", "A leitura do app agora é só a anual, junto com a igreja", mudarParaAnual) : null}
           <Pressable onPress={() => (Platform.OS === "web" ? void pararPlano() : Alert.alert("Parar o plano?", "O progresso será apagado.", [{ text: "Voltar", style: "cancel" }, { text: "Parar", style: "destructive", onPress: () => pararPlano() }]))} style={{ alignSelf: "center", padding: 10 }}>
             <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.medio, textDecorationLine: "underline" }}>Parar o plano</Text>
           </Pressable>
