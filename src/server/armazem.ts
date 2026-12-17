@@ -14,9 +14,83 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 type Sql = ReturnType<typeof neon>;
+type Pool = import("mysql2/promise").Pool;
 
 let sqlCache: Sql | null = null;
 let tabelasProntas: Promise<void> | null = null;
+
+/**
+ * Banco em uso. Fica no Neon até a cópia para o MySQL (Hostinger) ser
+ * conferida; depois vira "mysql" (precisa da variável MYSQL_URL na Vercel).
+ */
+export const BANCO_ATIVO: "neon" | "mysql" = "neon";
+export const urlMysql = () => process.env.MYSQL_URL || null;
+
+let poolCache: Pool | null = null;
+let tabelasMysql: Promise<void> | null = null;
+/** Conexão com o MySQL (mesmo antes da troca: a cópia usa esta função). */
+export async function conexaoMysql(): Promise<Pool | null> {
+  const url = urlMysql();
+  if (!url) return null;
+  if (!poolCache) {
+    const mysql = (await import("mysql2/promise")).default;
+    poolCache = mysql.createPool({ uri: url, connectionLimit: 4, maxIdle: 2, idleTimeout: 30_000, enableKeepAlive: true, charset: "utf8mb4", timezone: "Z", supportBigNumbers: true });
+  }
+  return poolCache;
+}
+async function mysqlAtivo(): Promise<Pool | null> {
+  return BANCO_ATIVO === "mysql" ? conexaoMysql() : null;
+}
+/** Data ISO → DATETIME(3) do MySQL (UTC). */
+export const paraDatetime = (iso: string) => new Date(iso).toISOString().replace("T", " ").replace("Z", "");
+export async function prepararMysql(p: Pool) {
+  if (!tabelasMysql) {
+    tabelasMysql = (async () => {
+      await p.query(`CREATE TABLE IF NOT EXISTS site_kv (
+        chave VARCHAR(191) NOT NULL PRIMARY KEY,
+        valor LONGTEXT NOT NULL,
+        atualizado_em DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin`);
+      await p.query(`CREATE TABLE IF NOT EXISTS site_versoes (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        criado_em DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        autor VARCHAR(255) NOT NULL,
+        resumo TEXT NOT NULL,
+        conteudo LONGTEXT NOT NULL
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+      await p.query(`CREATE TABLE IF NOT EXISTS site_auditoria (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        criado_em DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        autor VARCHAR(255) NOT NULL,
+        acao TEXT NOT NULL,
+        detalhe TEXT NOT NULL,
+        INDEX (criado_em)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+      await p.query(`CREATE TABLE IF NOT EXISTS site_votacao_presenca (
+        votacao_id VARCHAR(100) NOT NULL,
+        eleitor_id VARCHAR(100) NOT NULL,
+        em DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+        PRIMARY KEY (votacao_id, eleitor_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+      await p.query(`CREATE TABLE IF NOT EXISTS site_votacao_cedulas (
+        id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        votacao_id VARCHAR(100) NOT NULL,
+        opcao TEXT NOT NULL,
+        eleitor_id VARCHAR(100) NULL,
+        em DATETIME(3) NULL,
+        comprovante VARCHAR(64) NOT NULL,
+        INDEX (votacao_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+    })().catch((e) => { tabelasMysql = null; throw e; });
+  }
+  return tabelasMysql;
+}
+type Linha = Record<string, unknown>;
+async function q<T = Linha>(p: Pool, texto: string, params: unknown[] = []): Promise<T[]> {
+  await prepararMysql(p);
+  const [linhas] = await p.query(texto, params);
+  return linhas as T[];
+}
 
 /**
  * Encontra a conexão do Postgres. A integração do Neon na Vercel pode criar a
@@ -64,10 +138,11 @@ export function tokenBlob(): string | null {
 
 /** Nomes (nunca valores) de variáveis que parecem de banco — para diagnóstico no painel. */
 export function variaveisDeBanco(): string[] {
-  return Object.keys(process.env).filter((n) => /(DATABASE|POSTGRES|NEON|PG)/i.test(n)).sort();
+  return Object.keys(process.env).filter((n) => /(DATABASE|POSTGRES|NEON|PG|MYSQL)/i.test(n)).sort();
 }
 
 function sql(): Sql | null {
+  if (BANCO_ATIVO === "mysql") return null;
   const url = urlDoBanco();
   if (!url) return null;
   if (!sqlCache) sqlCache = neon(url);
@@ -111,7 +186,7 @@ const pastaLocal = path.resolve(process.cwd(), ".dados-locais");
 const naVercel = !!process.env.VERCEL;
 
 export function modoArmazenamento(): "banco" | "arquivo" | "memoria" {
-  if (sql()) return "banco";
+  if (sql() || (BANCO_ATIVO === "mysql" && urlMysql())) return "banco";
   return naVercel ? "memoria" : "arquivo";
 }
 
@@ -141,6 +216,11 @@ async function gravarLocal(chave: string, valor: unknown) {
 // ─── API ────────────────────────────────────────────────────────────────────
 
 export async function ler<T>(chave: string): Promise<T | null> {
+  const my = await mysqlAtivo();
+  if (my) {
+    const l = await q<{ valor: string }>(my, "SELECT valor FROM site_kv WHERE chave = ?", [chave]);
+    return l[0] ? (JSON.parse(l[0].valor) as T) : null;
+  }
   const db = sql();
   if (!db) return lerLocal<T>(chave);
   await prepararTabelas(db);
@@ -149,6 +229,11 @@ export async function ler<T>(chave: string): Promise<T | null> {
 }
 
 export async function gravar(chave: string, valor: unknown) {
+  const my = await mysqlAtivo();
+  if (my) {
+    await q(my, "INSERT INTO site_kv (chave, valor, atualizado_em) VALUES (?, ?, NOW(3)) ON DUPLICATE KEY UPDATE valor = VALUES(valor), atualizado_em = NOW(3)", [chave, JSON.stringify(valor)]);
+    return;
+  }
   const db = sql();
   if (!db) return gravarLocal(chave, valor);
   await prepararTabelas(db);
@@ -158,6 +243,8 @@ export async function gravar(chave: string, valor: unknown) {
 }
 
 export async function apagar(chave: string) {
+  const my = await mysqlAtivo();
+  if (my) { await q(my, "DELETE FROM site_kv WHERE chave = ?", [chave]); return; }
   const db = sql();
   if (!db) {
     memoria.delete(chave);
@@ -174,6 +261,13 @@ type VersaoLocal = Versao & { conteudo: unknown };
 const MAX_VERSOES = 30;
 
 export async function criarVersao(autor: string, resumo: string, conteudo: unknown) {
+  const my = await mysqlAtivo();
+  if (my) {
+    await q(my, "INSERT INTO site_versoes (autor, resumo, conteudo) VALUES (?, ?, ?)", [autor, resumo, JSON.stringify(conteudo)]);
+    const corte = await q<{ id: number }>(my, "SELECT id FROM site_versoes ORDER BY id DESC LIMIT 1 OFFSET ?", [MAX_VERSOES - 1]);
+    if (corte[0]) await q(my, "DELETE FROM site_versoes WHERE id < ?", [corte[0].id]);
+    return;
+  }
   const db = sql();
   if (!db) {
     const lista = (await lerLocal<VersaoLocal[]>("versoes")) ?? [];
@@ -188,6 +282,11 @@ export async function criarVersao(autor: string, resumo: string, conteudo: unkno
 }
 
 export async function listarVersoes(): Promise<Versao[]> {
+  const my = await mysqlAtivo();
+  if (my) {
+    const l = await q<{ id: number; criado_em: Date; autor: string; resumo: string }>(my, "SELECT id, criado_em, autor, resumo FROM site_versoes ORDER BY id DESC");
+    return l.map((x) => ({ id: x.id, criadoEm: new Date(x.criado_em).toISOString(), autor: x.autor, resumo: x.resumo }));
+  }
   const db = sql();
   if (!db) {
     const lista = (await lerLocal<VersaoLocal[]>("versoes")) ?? [];
@@ -201,6 +300,11 @@ export async function listarVersoes(): Promise<Versao[]> {
 }
 
 export async function lerVersao(id: number): Promise<unknown | null> {
+  const my = await mysqlAtivo();
+  if (my) {
+    const l = await q<{ conteudo: string }>(my, "SELECT conteudo FROM site_versoes WHERE id = ?", [id]);
+    return l[0] ? JSON.parse(l[0].conteudo) : null;
+  }
   const db = sql();
   if (!db) {
     const lista = (await lerLocal<VersaoLocal[]>("versoes")) ?? [];
@@ -215,6 +319,12 @@ export type RegistroAuditoria = { id: number; criadoEm: string; autor: string; a
 
 /** `em`: só para registros recuperados com a data original (padrão: agora). */
 export async function registrar(autor: string, acao: string, detalhe = "", em?: string) {
+  const my = await mysqlAtivo();
+  if (my) {
+    if (em) await q(my, "INSERT INTO site_auditoria (criado_em, autor, acao, detalhe) VALUES (?, ?, ?, ?)", [paraDatetime(em), autor, acao, detalhe]);
+    else await q(my, "INSERT INTO site_auditoria (autor, acao, detalhe) VALUES (?, ?, ?)", [autor, acao, detalhe]);
+    return;
+  }
   const db = sql();
   if (!db) {
     const lista = (await lerLocal<RegistroAuditoria[]>("auditoria")) ?? [];
@@ -231,6 +341,14 @@ export async function registrar(autor: string, acao: string, detalhe = "", em?: 
 export async function listarAuditoria(filtro: { desde?: string; ate?: string; limite?: number; semApp?: boolean } = {}): Promise<RegistroAuditoria[]> {
   const db = sql();
   const limite = Math.min(filtro.limite ?? 200, 5000);
+  const my = await mysqlAtivo();
+  if (my) {
+    const desde = paraDatetime(filtro.desde ?? "1970-01-01T00:00:00Z");
+    const ate = paraDatetime(filtro.ate ?? "9999-12-31T00:00:00Z");
+    const l = await q<{ id: number; criado_em: Date; autor: string; acao: string; detalhe: string }>(my,
+      `SELECT id, criado_em, autor, acao, detalhe FROM site_auditoria WHERE criado_em >= ? AND criado_em < ?${filtro.semApp ? " AND acao NOT LIKE '[app] %'" : ""} ORDER BY criado_em DESC, id DESC LIMIT ?`, [desde, ate, limite]);
+    return l.map((x) => ({ id: x.id, criadoEm: new Date(x.criado_em).toISOString(), autor: x.autor, acao: x.acao, detalhe: x.detalhe }));
+  }
   if (!db) {
     const l = (await lerLocal<RegistroAuditoria[]>("auditoria")) ?? [];
     return l.filter((a) => (!filtro.desde || a.criadoEm >= filtro.desde) && (!filtro.ate || a.criadoEm < filtro.ate) && (!filtro.semApp || !a.acao.startsWith("[app] "))).slice(0, limite);

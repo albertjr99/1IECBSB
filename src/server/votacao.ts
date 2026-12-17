@@ -8,7 +8,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
-import { gravar, ler, urlDoBanco } from "./armazem";
+import { gravar, ler, urlDoBanco, BANCO_ATIVO, conexaoMysql, prepararMysql } from "./armazem";
 import type { Votacao } from "@/lib/votacao";
 
 type Sql = ReturnType<typeof neon>;
@@ -16,10 +16,19 @@ let db: Sql | null = null;
 let pronto: Promise<void> | null = null;
 
 function sql(): Sql | null {
+  if (BANCO_ATIVO === "mysql") return null;
   const url = urlDoBanco();
   if (!url) return null;
   if (!db) db = neon(url);
   return db;
+}
+
+/** MySQL (Hostinger), quando for o banco em uso. */
+async function mysql() {
+  if (BANCO_ATIVO !== "mysql") return null;
+  const p = await conexaoMysql();
+  if (p) await prepararMysql(p);
+  return p;
 }
 
 async function preparar(s: Sql) {
@@ -70,6 +79,14 @@ export async function acharPorToken(token: string) {
 export async function registrarVoto(v: Votacao, eleitorId: string, opcao: string): Promise<{ ok: true; comprovante: string } | { ok: false; erro: string }> {
   const comprovante = createHash("sha256").update(`${v.id}|${eleitorId}|${opcao}|${Date.now()}|${randomBytes(8).toString("hex")}`).digest("hex").slice(0, 16).toUpperCase();
   const identificado = v.sigilo !== "secreta";
+  const my = await mysql();
+  if (my) {
+    const [r] = await my.query("INSERT IGNORE INTO site_votacao_presenca (votacao_id, eleitor_id) VALUES (?, ?)", [v.id, eleitorId]);
+    if (!(r as { affectedRows: number }).affectedRows) return { ok: false, erro: "O voto deste link já foi registrado." };
+    if (identificado) await my.query("INSERT INTO site_votacao_cedulas (votacao_id, opcao, eleitor_id, em, comprovante) VALUES (?, ?, ?, NOW(3), ?)", [v.id, opcao, eleitorId, comprovante]);
+    else await my.query("INSERT INTO site_votacao_cedulas (votacao_id, opcao, comprovante) VALUES (?, ?, ?)", [v.id, opcao, comprovante]);
+    return { ok: true, comprovante };
+  }
   const s = sql();
   if (!s) {
     const d = await local();
@@ -93,6 +110,8 @@ export async function registrarVoto(v: Votacao, eleitorId: string, opcao: string
 }
 
 export async function jaVotou(votacaoId: string, eleitorId: string): Promise<boolean> {
+  const my = await mysql();
+  if (my) { const [r] = await my.query("SELECT 1 FROM site_votacao_presenca WHERE votacao_id = ? AND eleitor_id = ?", [votacaoId, eleitorId]); return (r as unknown[]).length > 0; }
   const s = sql();
   if (!s) return (await local()).presenca.some((p) => p.votacaoId === votacaoId && p.eleitorId === eleitorId);
   await preparar(s);
@@ -101,6 +120,15 @@ export async function jaVotou(votacaoId: string, eleitorId: string): Promise<boo
 }
 
 export async function votosDa(votacaoId: string) {
+  const my = await mysql();
+  if (my) {
+    const [p] = await my.query("SELECT eleitor_id, em FROM site_votacao_presenca WHERE votacao_id = ? ORDER BY em", [votacaoId]);
+    const [c] = await my.query("SELECT opcao, eleitor_id, em FROM site_votacao_cedulas WHERE votacao_id = ?", [votacaoId]);
+    return {
+      presenca: (p as { eleitor_id: string; em: Date }[]).map((x) => ({ eleitorId: x.eleitor_id, em: new Date(x.em).toISOString() })),
+      cedulas: (c as { opcao: string; eleitor_id: string | null; em: Date | null }[]).map((x) => ({ opcao: x.opcao, eleitorId: x.eleitor_id, em: x.em ? new Date(x.em).toISOString() : null })),
+    };
+  }
   const s = sql();
   if (!s) {
     const d = await local();
@@ -119,6 +147,12 @@ export async function votosDa(votacaoId: string) {
 }
 
 export async function apagarVotos(votacaoId: string) {
+  const my = await mysql();
+  if (my) {
+    await my.query("DELETE FROM site_votacao_presenca WHERE votacao_id = ?", [votacaoId]);
+    await my.query("DELETE FROM site_votacao_cedulas WHERE votacao_id = ?", [votacaoId]);
+    return;
+  }
   const s = sql();
   if (!s) {
     const d = await local();

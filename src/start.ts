@@ -31,6 +31,8 @@ const manutencao = createMiddleware({ type: "request" }).server(async ({ request
   const caminho = new URL(request.url).pathname;
   // o app pela tela de início carrega normalmente e mostra a tela de ajustes ele mesmo
   if (caminho === "/app" || caminho.startsWith("/app/")) return next();
+  // cópia do banco (protegida pelo código da migração)
+  if (caminho === "/api/migracao") return next();
   const cabecalhos = { "cache-control": "no-store", "retry-after": "3600" };
   if (caminho.startsWith("/api/") || caminho.startsWith("/_serverFn")) {
     // o app nativo e o da tela de início chamam /api/m com estes cabeçalhos

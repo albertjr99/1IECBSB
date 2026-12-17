@@ -25,6 +25,7 @@ import { Route as SiteVisitanteRouteImport } from './routes/_site/visitante'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminEntrarRouteImport } from './routes/admin/entrar'
 import { Route as ApiMRouteImport } from './routes/api/m'
+import { Route as ApiMigracaoRouteImport } from './routes/api/migracao'
 import { Route as ApiRecepcaoRouteImport } from './routes/api/recepcao'
 import { Route as AppSplatRouteImport } from './routes/app.$'
 import { Route as FichaTokenRouteImport } from './routes/ficha.$token'
@@ -126,6 +127,11 @@ const AdminEntrarRoute = AdminEntrarRouteImport.update({
 const ApiMRoute = ApiMRouteImport.update({
   id: '/api/m',
   path: '/api/m',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMigracaoRoute = ApiMigracaoRouteImport.update({
+  id: '/api/migracao',
+  path: '/api/migracao',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRecepcaoRoute = ApiRecepcaoRouteImport.update({
@@ -259,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/visitante': typeof SiteVisitanteRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
+  '/api/migracao': typeof ApiMigracaoRoute
   '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
@@ -298,6 +305,7 @@ export interface FileRoutesByTo {
   '/visitante': typeof SiteVisitanteRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
+  '/api/migracao': typeof ApiMigracaoRoute
   '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
@@ -340,6 +348,7 @@ export interface FileRoutesById {
   '/_site/visitante': typeof SiteVisitanteRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
+  '/api/migracao': typeof ApiMigracaoRoute
   '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
@@ -383,6 +392,7 @@ export interface FileRouteTypes {
     | '/visitante'
     | '/admin/entrar'
     | '/api/m'
+    | '/api/migracao'
     | '/api/recepcao'
     | '/app/$'
     | '/ficha/$token'
@@ -422,6 +432,7 @@ export interface FileRouteTypes {
     | '/visitante'
     | '/admin/entrar'
     | '/api/m'
+    | '/api/migracao'
     | '/api/recepcao'
     | '/app/$'
     | '/ficha/$token'
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/_site/visitante'
     | '/admin/entrar'
     | '/api/m'
+    | '/api/migracao'
     | '/api/recepcao'
     | '/app/$'
     | '/ficha/$token'
@@ -494,6 +506,7 @@ export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
   AdminEntrarRoute: typeof AdminEntrarRoute
   ApiMRoute: typeof ApiMRoute
+  ApiMigracaoRoute: typeof ApiMigracaoRoute
   ApiRecepcaoRoute: typeof ApiRecepcaoRoute
   AppSplatRoute: typeof AppSplatRoute
   FichaTokenRoute: typeof FichaTokenRoute
@@ -625,6 +638,13 @@ declare module '@tanstack/react-router' {
       path: '/api/m'
       fullPath: '/api/m'
       preLoaderRoute: typeof ApiMRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/migracao': {
+      id: '/api/migracao'
+      path: '/api/migracao'
+      fullPath: '/api/migracao'
+      preLoaderRoute: typeof ApiMigracaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/recepcao': {
@@ -841,6 +861,7 @@ const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   AdminEntrarRoute: AdminEntrarRoute,
   ApiMRoute: ApiMRoute,
+  ApiMigracaoRoute: ApiMigracaoRoute,
   ApiRecepcaoRoute: ApiRecepcaoRoute,
   AppSplatRoute: AppSplatRoute,
   FichaTokenRoute: FichaTokenRoute,
