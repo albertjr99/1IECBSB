@@ -6,6 +6,7 @@ import { Pressable, View } from "react-native";
 import { CartaoBiometria, CartaoNotificacoes } from "@/componentes/AppWeb";
 import { CentralControle } from "@/componentes/CentralControle";
 import { IngressoLinha } from "@/componentes/Ingresso";
+import { ProduzidoPorGratia } from "@/componentes/Gratia";
 import { Avatar, Cartao, Marcado, Sobre, T, Tela, Titulo } from "@/componentes/ui";
 import { chamar } from "@/lib/api";
 import { gravarCache, lerCache } from "@/lib/cache";
@@ -190,6 +191,8 @@ export default function TelaInicio() {
           ))}
         </View>
       ) : null}
+
+      <ProduzidoPorGratia />
     </Tela>
   );
 }

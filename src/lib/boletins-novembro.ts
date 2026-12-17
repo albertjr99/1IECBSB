@@ -47,7 +47,7 @@ function semana(data: string, mudar: (b: Boletim, blocos: { p1: BlocoArtigo; p2:
 export const REVISOES: Record<string, number> = { "2026-11-29": 2 };
 export const marcaDaCarga = (data: string) => ((REVISOES[data] ?? 1) > 1 ? `${data}#${REVISOES[data]}` : data);
 
-/** Aniversariantes de dezembro (iguais nos boletins de 06 e 13/12). */
+/** Aniversariantes de dezembro (iguais nos boletins de 06, 13 e 20/12). */
 const ANIV_DEZEMBRO = [
   ["2", "Dc. Ricardo Bernardino de Lima"], ["6", "Cidália Varela"], ["7", "César Gabriel Scherpel\nDavi Tomiello Gomes da Silva"],
   ["10", "Cas. Leonardo e Dandara (10 anos)\nHelena Gomes Quinco"],
@@ -68,6 +68,81 @@ function anivDezembro(b: Boletim) {
 }
 
 export function boletinsNovembro(): Boletim[] {
+  const b20 = semana("2026-12-20", (b, x) => {
+    b.versiculo = "...é que hoje vos nasceu, na cidade de Davi, o Salvador, que é Cristo, o Senhor.";
+    b.versiculoRef = "Lucas 2.11";
+    Object.assign(x.p1, {
+      rotulo: "Pastoral", titulo: "Festas de Natal", autor: "",
+      texto: `Gosto muito dessa época do ano, das festas de Natal e de Ano-Novo. Não tenho nada contra as compras, os passeios, as férias, enfim, desde que tudo esteja dentro das possibilidades de cada um. E quem pode mais que também compartilhe, para que todos possamos desfrutar um pouquinho desses momentos tão especiais na igreja e em família. Minha infância foi repleta de ocasiões assim, quando a casa ficava cheia e a mesa, embora simples, era farta de simbolismos. Parecia que todo mundo queria ficar feliz, vestir a roupa nova e abrir presentes. Muito bom mesmo.
+
+Por isso, desde o mês passado, tenho escutado cantatas de Natal, as antigas, as que cantei, para lembrar. Aquece muito o meu coração ouvir as músicas que falam dos feitos de Deus na pessoa do Seu Filho, o Senhor Jesus. Natal é isto. É lembrar o quanto somos agraciados por termos um Salvador, o Cristo, que é o Senhor. Sim, estou lembrando aqui do anúncio que um anjo fez a alguns pastores: “...vos trago boa-nova de grande alegria, que o será para todo o povo: é que hoje vos nasceu, na cidade de Davi, o Salvador, que é o Cristo, o Senhor” (Lc 2.10-11).
+
+Em todas as cantatas e hinos de Natal, reparo ser esse momento majestoso da melodia que orna o acontecimento. Primeiro, um anjo falou. Depois, uma milícia celestial glorificou. Fico imaginando como aquele lugar ficou cheio da glória de Deus com a multidão de anjos louvando, dizendo: “Glória a Deus nas maiores alturas, e paz na terra entre os homens, a quem ele quer bem” (Lc 2.14).
+
+Ao deixarem aquele cenário glorioso, os pastores disseram uns aos outros: “Vamos até Belém e vejamos os acontecimentos que o Senhor nos deu a conhecer” (Lc 2.15). E constataram o que o anjo lhes havia anunciado. Resultado... “Voltaram, então, os pastores glorificando e louvando a Deus por tudo o que tinham ouvido e visto, como lhes fora anunciado” (Lc 2.20).
+
+E nós, o que temos feito com o que temos visto e ouvido a respeito do nosso Salvador? A fé que temos nasce quando ouvimos a boa-nova de Cristo; e é por meio dela que nos apropriamos dos benefícios da graça de Deus (Rm 10.17; Ef 2.8). E nada se compara a ouvir a boa-nova da salvação. Por isso, devemos proclamar de todas as formas tão grande acontecimento. Em nossas celebrações e nos encontros familiares, lembremos que temos um Salvador, que morreu por nós, o Cristo, que é o nosso Senhor.`,
+    });
+    Object.assign(x.p2, {
+      rotulo: "Segunda pastoral", titulo: "Família sob ataque", autor: "Pr. Hilário José",
+      texto: `O enfraquecimento da instituição familiar enfraquece a sociedade e, posso até dizer, a humanidade. O ataque a essa célula-mãe de qualquer civilização tem o propósito de desestruturar aquela que é a grande porção de contentamento que temos nesta vida (Ec 9.9).
+
+Nem tudo é família, e nem tudo é casamento. É necessário resgatarmos conceitos fundamentais sobre essa sagrada formação a partir do relato da criação (Gn 1.27-28; 2.18-24) e da doutrina dos apóstolos. Vejo que muitos problemas enfrentados dentro dos nossos lares poderiam ser resolvidos se aplicássemos os princípios bíblicos para o convívio familiar, assim como ensinou o apóstolo Paulo aos crentes de Éfeso e de Colossos (Ef 5.21-6.4; Cl 3.18-21), e o apóstolo Pedro em sua epístola (1Pe 3.1-7).
+
+Quando aconselho casais em crise, ou mesmo quando ensino a respeito em Escola Dominical, costumo dizer que precisamos nos lembrar de que, além de marido e mulher, pais e filhos, somos crentes, servos de Cristo. Por isso, no casamento, precisamos também nos relacionar como irmãos em Cristo. No entanto, parece-me que nem sempre essa verdade é observada. Antes de sermos família aqui, somos família de Deus (Ef 2.19), família do céu, que vai adentrar a eternidade. Lembremo-nos, portanto, de aplicar a Palavra de Deus também dentro de nossas casas.
+
+Eu e você conhecemos muitas famílias que se desfizeram e outras cuja convivência já não apresenta bom testemunho. Há relacionamentos familiares que se romperam há muito tempo, embora as aparências resistam. Vemos maridos distantes de suas esposas e filhos privados do convívio afetivo dos pais. Em algumas casas, a conveniência é a motivação, não o amor.
+
+Como tudo chega a esse ponto? Creio que há um forte movimento que tem por finalidade enfraquecer as famílias. Os ataques vêm de todo lugar: de ideologias, de governos, de setores da sociedade ditos progressistas e até de dentro de determinadas “igrejas” que se afastaram do verdadeiro evangelho.
+
+As ameaças à família estão bem perto. Sendo assim, fiquemos alertas. Conversemos em casa sobre as eventuais brechas que possam favorecer a entrada de inimigos em nossos lares. Façamos assim também na igreja. Tenho certeza de que esse é o desejo de Deus para o nosso bem.
+
+Os ataques podem vir de fora, mas também de dentro, dos nossos próprios corações. Jesus apontou para a dureza do coração como razão para a dissolução da família (Mt 19.3-9). Portanto, que cada um cuide de si e cumpra o seu papel; e, assim, as famílias sejam fortalecidas.`,
+    });
+    x.avisos.itens = avisos([
+      ["Feliz Natal!", "O Pr. Hilário José e sua família desejam a todos os irmãos um excelente dia de Natal, na presença de Jesus, o Cristo."],
+      ["Juniores", "Elegeram a diretoria para 2027: **Presidente**: Isabella Lima; **Vice-Pres.**: Luísa Quinco; **1º Secret.**: Augustus Lourenço; **2ª Secret.**: Laura Silva; **Tes.**: Maria Fernanda."],
+      ["Mulheres", "Como o mandato é para 2026 e 2027, relembramos a diretoria da UAF para o próximo ano: **Presidente**: Talita Lourenço; **Vice-Pres.**: Dca. Daniella Lima; **1ª Secret.**: Angelita Fortes; **2ª Secret.**: Raquel Pessoa; **1ª Tes.**: Andréia Alves; **2ª Tes.**: Dca. Selma Silva."],
+      ["Culto de Natal", "Logo mais, com músicas natalinas e a participação de crianças que desejaram formar um quarteto; com encenação também."],
+      ["O último culto do ano", "Será no dia 31 de dezembro, 19h. Logo após, teremos nosso jantar, como sempre, por adesão. Já circula uma lista do que será necessário trazer por família. O evento é organizado pelas diaconisas da igreja."],
+      ["Bem-vindos!", "Estão conosco o Pb. Lucas Graça, a Bruna, o Tito e o Daniel, que ontem completou um aninho. Deixaram o vovô Hilário e a vovó Lili muito felizes."],
+      ["Casos médicos recentes", "Oremos pelos pastores Samuel Cesarino (IEC Agronomia-RJ), Leônidas Duarte (Proj. Bom Samaritano), Oswaldo Lopes (IEC Camilópolis-SP) e Vanderli Carreiro (IEC Campinas-SP); também, pela mãe do nosso irmão Paulo Lima, Sra. Jaldaci Lima, internada após um AVC, inspirando muitos cuidados."],
+      ["Dra. Carla Alves", "No dia 8 de novembro, nossa irmã Carla Alves defendeu sua tese na Universidade de Brasília e obteve o grau de doutora. Uma bela conquista! Parabéns! Que Deus a abençoe em outros desafios."],
+      ["Curso de especialização", "Nossos dois fuzileiros navais, Jonathas Silva e Guilherme Moraes, foram aprovados para realizar curso de carreira no RJ. Que Deus os abençoe nessa nova etapa da vida naval."],
+      ["Retiro de Carnaval", "Já fez sua inscrição ou confirmou sua participação? Não deixe para em cima da hora. Fale com o Pr. Aluízio ou Talita Lourenço e saiba mais a respeito."],
+      ["Motivos de oração", "Dc. José Alves, internado em clínica de atenção permanente. Pelos demais idosos enfermos: Tereza Graça, Lourdes Rodrigues e Aryette Machado.", "caixa"],
+    ]);
+    x.escala.linhas = linhasEscala([
+      ["Pregador(a) da manhã", "Pr. Aluízio Lourenço", "Pb. Lucas Graça"],
+      ["Preg./Dir. Culto Infantil 9h", "Dca. Vera/Dca. Rafaela", "Pr. Hilário José"],
+      ["Pregador(a) da noite", "Pr. Hilário José", "Pr. César Donizete"],
+      ["Dirigente da noite", "Pr. Hilário José", "Pr. Hilário José"],
+      ["Oficial de Plantão", "Pb. Jorge Bonacorso", "Pb. Ricardo Santos"],
+      ["Operador de Som", "Ernesto Pinzan", "Mirelly Belo"],
+      ["Portaria/Recepção", "Bianca Pessoa", "Giovanna Fernandes"],
+    ]);
+    x.escala.porteiros = porteiros(["Pb. Ricardo R.", "Mauro Dino", "Pb. Vagner Fortes", "Maicon Lima", "Pedro Ivo", "Dc. Aurélio M."]);
+    x.semana.linhas = semanaLinhas([
+      ["Preletor/Pregador", "Pr. Hilário José", "Recesso"], ["Dirigente da Oração", "Dca. Silva Silva", "Recesso"],
+      ["Dirigente do Louvor", "Min. Louvor", "Recesso"], ["Operador de Som/Mult.", "Por escala", "Recesso"],
+    ]);
+    x.agenda.grupos = [
+      { id: id("g"), titulo: "DEZEMBRO", itens: itensAgenda([
+        ["25 (sex)", "-", "Natal em Família"], ["31 (qui)", "19h", "Culto de Encerramento do Ano"],
+      ]) },
+      { id: id("g"), titulo: "JANEIRO 2027", itens: itensAgenda([
+        ["1º (sex)", "-", "Feriado de Ano Novo"], ["3 (dom)", "19h", "Culto e Ceia do Senhor (vespertino)"],
+        ["17 (dom)", "9h", "Culto e Ceia do Senhor (matutino)"], ["17 (dom)", "-", "Domingo Machado - Missionário"],
+        ["24 (dom)", "-", "Domingo da Assistência Social"],
+      ]) },
+      { id: id("g"), titulo: "FEVEREIRO", itens: itensAgenda([
+        ["6 (sab)", "-", "Retiro Espiritual (trabalho externo)"], ["7 (dom)", "19h", "Culto e Ceia do Senhor (vespertino)"],
+        ["21 (dom)", "9h", "Culto e Ceia do Senhor (matutino)"], ["21 (dom)", "-", "Domingo Machado - Missionário"],
+      ]) },
+    ];
+    anivDezembro(b);
+  });
+
   const b13 = semana("2026-12-13", (b, x) => {
     b.versiculo = "Se o Senhor não edificar a casa, em vão trabalham os que a edificam; se o Senhor não guardar a cidade, em vão vigia a sentinela.";
     b.versiculoRef = "Salmo 127.1";
@@ -434,5 +509,5 @@ Num tempo em que tanto se pergunta como somos vistos pelos outros, o exemplo de 
     ];
   });
 
-  return [b13, b06, b29, b22, b15, b08];
+  return [b20, b13, b06, b29, b22, b15, b08];
 }

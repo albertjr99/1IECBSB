@@ -161,7 +161,7 @@ export default function EditarEscala() {
                 <T s={12.5} cor="#D9E6EF">Escolhe quem serviu menos e não marcou ausência. Depois é só ajustar.</T>
               </View>
             </Pressable>
-            <T s={13} cor={c.suave} centro>{preenchidas} de {f.vagas.length} lugares escolhidos · toque na pessoa para trocar, no × para tirar</T>
+            <T s={13} cor={c.suave} centro>{preenchidas} de {f.vagas.length} lugares escolhidos · “Trocar” põe outra pessoa no lugar; o × tira e deixa o lugar livre</T>
             {m.funcoes.map((fn) => {
               const vagas = f.vagas.filter((v) => v.funcaoId === fn.id);
               if (!vagas.length) return null;
@@ -182,10 +182,19 @@ export default function EditarEscala() {
                         {p ? <FotoPessoa id={p.membroId} nome={p.nome} foto={p.foto} tam={44} /> : <View style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: AZUL, alignItems: "center", justifyContent: "center" }}><UserPlus size={20} color={AZUL} /></View>}
                         <View style={{ flex: 1 }}>
                           <T f={p ? F.negrito : F.semi} s={15.5} cor={p ? c.texto : c.azul}>{p ? nomeCurto(p.nome) : "Escolher pessoa"}</T>
-                          {p && semCertidao.has(p.membroId) ? <T s={12} f={F.semi} cor={VERMELHO}>Sem certidão válida: não pode servir</T> : p && ausentes.has(p.membroId) ? <T s={12} f={F.semi} cor={VERMELHO}>Marcou ausência neste dia</T> : p ? <T s={12} cor={c.suave}>{p.vezes90 ? `Serviu ${p.vezes90}× nos últimos 90 dias` : "Não serviu nos últimos 90 dias"}</T> : null}
+                          {p && semCertidao.has(p.membroId) ? <T s={12} f={F.semi} cor={VERMELHO}>Sem certidão válida: não pode servir</T> : p && ausentes.has(p.membroId) ? <T s={12} f={F.semi} cor={VERMELHO}>Marcou ausência neste dia</T> : p ? <T s={12} cor={c.suave}>{p.vezes90 ? `Serviu ${p.vezes90}× em 90 dias` : "Não serviu em 90 dias"}</T> : null}
                         </View>
-                        <Pressable hitSlop={6} onPress={() => { toque(); mudar((x) => { x.vagas = x.vagas.filter((y) => y.chave !== v.chave); }); }}
-                          accessibilityRole="button" accessibilityLabel={p ? `Tirar ${nomeCurto(p.nome)} da escala` : `Tirar este lugar de ${fn.nome}`}
+                        {p ? (
+                          <View style={{ paddingHorizontal: 10, height: 30, borderRadius: 15, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center" }}>
+                            <T s={12} f={F.negrito} cor={c.azul}>Trocar</T>
+                          </View>
+                        ) : null}
+                        <Pressable hitSlop={6} onPress={() => {
+                          toque();
+                          // com pessoa: ela sai e o lugar fica vazio no mesmo ponto, pronto para outra; vazio: o lugar some
+                          mudar((x) => { if (p) { const y = x.vagas.find((z) => z.chave === v.chave); if (y) y.membroId = undefined; } else x.vagas = x.vagas.filter((y) => y.chave !== v.chave); });
+                        }}
+                          accessibilityRole="button" accessibilityLabel={p ? `Tirar ${nomeCurto(p.nome)} e deixar o lugar vazio` : `Tirar este lugar de ${fn.nome}`}
                           style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.realce : c.fundo })}>
                           <X size={17} color={c.suave} />
                         </Pressable>

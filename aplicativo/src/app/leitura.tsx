@@ -3,15 +3,13 @@
  * e uma leitura fixa. Tocar num capítulo abre a Bíblia; ao concluir, o capítulo
  * ganha o check e, no fim do dia, o dia inteiro.
  */
-import { router, useFocusEffect } from "expo-router";
-import { BellOff, BookOpen, Check, ChevronRight, Flame, PartyPopper, RotateCcw, Users } from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { router } from "expo-router";
+import { BellOff, BellRing, BookOpen, Check, ChevronRight, Flame, PartyPopper, RotateCcw, Users } from "lucide-react-native";
+import { useEffect, useRef, useState } from "react";
 import { Alert, FlatList, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Tela } from "@/componentes/ui";
 import { Degrade, DEG_PROX, M, Ondas, Pilha, sombra1, sombra2 } from "@/componentes/escalas/Pecas";
-import { chamar } from "@/lib/api";
-import { gravarCache, lerCache } from "@/lib/cache";
-import type { Comunidade } from "./leitura-comunidade";
+import { GrupoLeitura, PreviaGrupo, useGrupoLeitura } from "@/componentes/LeituraGrupo";
 import { PLANOS, ajustarCalendario, chaveCap, comecarPlano, definirLembrete, hojeBR, marcarCapitulo, nomeCap, pararPlano, situacao, usePlanoLeitura, type Cap } from "@/lib/leitura";
 import { F, useTema } from "@/lib/tema";
 
@@ -24,30 +22,6 @@ const longa = (d: string) => `${SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()]},
 const LARG = 84;
 const VAO = 10;
 
-/** Atalho para a comunidade da leitura: quem já leu hoje, com as fotos. */
-function CartaoComunidade({ estilo }: { estilo?: object }) {
-  const [c, setC] = useState<Comunidade | null>(null);
-  useFocusEffect(useCallback(() => {
-    lerCache<Comunidade>("leitura-comunidade").then((g) => g && setC((x) => x ?? g)).catch(() => {});
-    chamar<Comunidade>("leituraComunidade").then((r) => { setC(r); gravarCache("leitura-comunidade", r); }).catch(() => {});
-  }, []));
-  const total = c?.pessoas.length ?? 0;
-  return (
-    <Pressable onPress={() => router.push("/leitura-comunidade")} accessibilityRole="button"
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: M.rL, backgroundColor: pressed ? M.selBg : M.branco, ...sombra1, ...estilo })}>
-      {c && total ? <Pilha pessoas={(c.participo ? c.pessoas.filter((p) => p.leu) : c.pessoas).slice(0, 4).map((p) => ({ id: p.id, nome: p.nome, foto: p.foto }))} />
-        : <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><Users size={21} color={M.azul} /></View>}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.4, textTransform: "uppercase", color: M.medio }}>Leitura em grupo</Text>
-        <Text numberOfLines={2} style={{ fontFamily: F.negrito, fontSize: 14.5, color: M.grafite }}>
-          {!c ? "Comunidade da leitura anual" : c.participo ? `${c.leram} de ${total} já leram hoje` : total ? `Junte-se a ${total} ${total === 1 ? "pessoa" : "pessoas"} lendo juntas` : "Leia junto com a igreja"}
-        </Text>
-      </View>
-      <ChevronRight size={18} color={M.medio} />
-    </Pressable>
-  );
-}
-
 const abrirCap = (c: Cap, dia: number) => router.push(`/biblia?ref=${c.livro}.${c.cap}&dia=${dia}`);
 
 export default function Leitura() {
@@ -56,6 +30,7 @@ export default function Leitura() {
   const hoje = hojeBR();
   const s = situacao(pr, hoje);
   const [ocupado, setOcupado] = useState(false);
+  const grupo = useGrupoLeitura();
   const [sel, setSel] = useState<number | null>(null);
   const lista = useRef<FlatList<number>>(null);
   const idxSel = s ? Math.min(s.dias.length - 1, sel ?? s.idx) : 0;
@@ -75,7 +50,12 @@ export default function Leitura() {
 
   // só existe a leitura anual (os outros planos saíram; quem já estava num deles pode mudar)
   const ANUAL = PLANOS.find((p) => p.id === "ano")!;
-  const comecarAnual = async () => { setOcupado(true); await comecarPlano(ANUAL.id); setSel(null); setOcupado(false); };
+  const comecarAnual = async () => {
+    setOcupado(true);
+    await comecarPlano(ANUAL.id);
+    if (grupo.d && !grupo.d.participo) await grupo.entrar(true);
+    setSel(null); setOcupado(false);
+  };
   const mudarParaAnual = () => {
     if (Platform.OS === "web") { void comecarAnual(); return; }
     Alert.alert("Mudar para a leitura anual?", `O progresso de “${s?.plano.nome ?? ""}” será substituído.`, [{ text: "Voltar", style: "cancel" }, { text: "Mudar", onPress: () => void comecarAnual() }]);
@@ -95,21 +75,41 @@ export default function Leitura() {
     return (
       <Tela titulo="Leitura anual" voltar>
         {!s ? (
-          <View style={{ borderRadius: 24, overflow: "hidden", padding: 20, gap: 8 }}>
-            <Degrade cores={DEG_PROX} angulo={150} /><Ondas opacidade={0.1} />
-            <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2, color: "#D9E6EF" }}>BÍBLIA</Text>
-            <Text style={{ fontFamily: F.negrito, fontSize: 22, color: "#fff" }}>Leitura anual da Bíblia</Text>
-            <Text style={{ fontFamily: F.regular, fontSize: 13.5, lineHeight: 20, color: "#D9E6EFE6" }}>A Bíblia inteira em 365 dias, junto com a igreja. Cada dia tem a sua leitura; toque no capítulo para ler e ele ganha o check ao concluir. Um lembrete chega na hora que você escolher.</Text>
+          <View style={{ borderRadius: 28, overflow: "hidden", padding: 24, paddingTop: 28, gap: 14 }}>
+            <Degrade cores={DEG_PROX} angulo={155} /><Ondas opacidade={0.13} />
+            <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2.2, color: "#D9E6EF" }}>BÍBLIA EM 365 DIAS · COM A IGREJA</Text>
+            <Text style={{ fontFamily: F.negrito, fontSize: 30, lineHeight: 34, letterSpacing: -0.6, color: "#fff" }}>Leia a Bíblia inteira junto com a igreja</Text>
+            <PreviaGrupo d={grupo.d} />
+            <View style={{ gap: 12, marginTop: 6 }}>
+              {([[BookOpen, "Um trecho por dia", "Antigo e Novo Testamento, com data marcada"], [Users, "A igreja lendo junto", "Veja quem já leu hoje e incentive quem não leu"], [BellRing, "Lembrete diário", "Na hora que você escolher, só se ainda não leu"]] as const).map(([I, t, d]) => (
+                <View key={t} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                  <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" }}><I size={18} color="#fff" /></View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: F.negrito, fontSize: 14.5, color: "#fff" }}>{t}</Text>
+                    <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: "#D9E6EF" }}>{d}</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+            <Pressable onPress={() => void comecarAnual()} disabled={ocupado} accessibilityRole="button"
+              style={({ pressed }) => ({ marginTop: 10, height: 56, borderRadius: 18, backgroundColor: "#fff", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, opacity: ocupado ? 0.7 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+              <BookOpen size={19} color={M.noite} />
+              <Text style={{ fontFamily: F.negrito, fontSize: 16, color: M.noite }}>{ocupado ? "Preparando…" : "Começar a leitura com a igreja"}</Text>
+            </Pressable>
+            <Text style={{ fontFamily: F.regular, fontSize: 11.5, lineHeight: 16, color: "#D9E6EFCC", textAlign: "center" }}>Seu nome, foto e se já leu no dia aparecem para quem está lendo junto. Dá para sair do grupo quando quiser.</Text>
           </View>
         ) : (
-          <View style={{ alignItems: "center", gap: 10, padding: 24, borderRadius: M.rL, backgroundColor: M.branco, ...sombra1 }}>
-            <PartyPopper size={40} color={M.azul} />
-            <Text style={{ fontFamily: F.negrito, fontSize: 20, color: M.azul, textAlign: "center" }}>Você concluiu “{s.plano.nome}”!</Text>
-            <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: M.medio, textAlign: "center" }}>Que a Palavra continue frutificando na sua vida.</Text>
-          </View>
+          <>
+            <View style={{ alignItems: "center", gap: 10, padding: 24, borderRadius: M.rL, backgroundColor: M.branco, ...sombra1 }}>
+              <PartyPopper size={40} color={M.azul} />
+              <Text style={{ fontFamily: F.negrito, fontSize: 20, color: M.azul, textAlign: "center" }}>Você leu a Bíblia inteira!</Text>
+              <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: M.medio, textAlign: "center" }}>Que a Palavra continue frutificando na sua vida.</Text>
+            </View>
+            <Pressable onPress={() => void comecarAnual()} disabled={ocupado} style={({ pressed }) => ({ height: 52, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? M.azul2 : M.acao })}>
+              <Text style={{ fontFamily: F.negrito, fontSize: 15, color: "#fff" }}>Recomeçar a leitura anual</Text>
+            </Pressable>
+          </>
         )}
-        {botaoAnual(s ? "Recomeçar a leitura anual" : "Começar a leitura anual", "365 dias · Antigo e Novo Testamento todos os dias", () => void comecarAnual())}
-        <CartaoComunidade />
       </Tela>
     );
   }
@@ -122,11 +122,11 @@ export default function Leitura() {
   const futuro = dataSel > hoje;
 
   return (
-    <Tela titulo="Visão geral" voltar semRolagem>
+    <Tela titulo="Leitura anual" voltar semRolagem>
       <ScrollView contentContainerStyle={{ paddingBottom: 120, gap: 18 }} showsVerticalScrollIndicator={false}>
-        <View style={{ marginHorizontal: 18, borderRadius: 24, overflow: "hidden", padding: 22, minHeight: 168, justifyContent: "flex-end", gap: 6 }}>
+        <View style={{ marginHorizontal: 18, borderRadius: 24, overflow: "hidden", padding: 22, paddingTop: 18, gap: 6 }}>
           <Degrade cores={DEG_PROX} angulo={150} /><Ondas opacidade={0.12} />
-          <View style={{ position: "absolute", top: 18, left: 22, right: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 28, marginBottom: 18 }}>
             <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2.2, color: "#D9E6EF" }}>BÍBLIA EM 365 DIAS</Text>
             {s.seguidos ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.16)" }}>
@@ -137,9 +137,13 @@ export default function Leitura() {
           <Text style={{ fontFamily: F.negrito, fontSize: 27, lineHeight: 31, letterSpacing: -0.4, color: "#fff" }}>{s.plano.nome}</Text>
           <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: "#D9E6EF" }}>{s.feitosDias} de {s.plano.dias} dias lidos · {s.pct}%</Text>
           <View style={{ height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.2)", overflow: "hidden", marginTop: 4 }}><View style={{ width: `${Math.max(2, s.pct)}%`, height: 5, backgroundColor: "#fff" }} /></View>
+          {grupo.d?.participo && grupo.d.pessoas.length > 1 ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.14)" }}>
+              <Pilha pessoas={grupo.d.pessoas.filter((p) => p.leu).slice(0, 5).map((p) => ({ id: p.id, nome: p.nome, foto: p.foto }))} />
+              <Text style={{ flex: 1, fontFamily: F.semi, fontSize: 12.5, color: "#D9E6EF" }}>{grupo.d.leram} de {grupo.d.pessoas.length} da igreja já leram hoje</Text>
+            </View>
+          ) : null}
         </View>
-
-        <CartaoComunidade estilo={{ marginHorizontal: 18 }} />
 
         <View onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
           <FlatList
@@ -206,6 +210,8 @@ export default function Leitura() {
           })}
         </View>
 
+        <View style={{ marginHorizontal: 18, marginTop: 6 }}><GrupoLeitura g={grupo} /></View>
+
         <View style={{ marginHorizontal: 18, gap: 10 }}>
           <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.noite, marginTop: 6, marginLeft: 4 }}>Lembrete diário</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -234,9 +240,16 @@ export default function Leitura() {
           ) : null}
 
           {s.plano.id !== "ano" ? botaoAnual("Mudar para a leitura anual", "A leitura do app agora é só a anual, junto com a igreja", mudarParaAnual) : null}
-          <Pressable onPress={() => (Platform.OS === "web" ? void pararPlano() : Alert.alert("Parar o plano?", "O progresso será apagado.", [{ text: "Voltar", style: "cancel" }, { text: "Parar", style: "destructive", onPress: () => pararPlano() }]))} style={{ alignSelf: "center", padding: 10 }}>
-            <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.medio, textDecorationLine: "underline" }}>Parar o plano</Text>
-          </Pressable>
+          <View style={{ flexDirection: "row", justifyContent: "center", gap: 18 }}>
+            {grupo.d?.participo ? (
+              <Pressable onPress={() => (Platform.OS === "web" ? void grupo.entrar(false) : Alert.alert("Sair do grupo da igreja?", "Você deixa de aparecer para os outros e não recebe mais lembretes deles. A sua leitura continua.", [{ text: "Voltar", style: "cancel" }, { text: "Sair", style: "destructive", onPress: () => void grupo.entrar(false) }]))} style={{ padding: 10 }}>
+                <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.medio, textDecorationLine: "underline" }}>Sair do grupo</Text>
+              </Pressable>
+            ) : null}
+            <Pressable onPress={() => (Platform.OS === "web" ? void pararPlano() : Alert.alert("Parar a leitura?", "O progresso será apagado.", [{ text: "Voltar", style: "cancel" }, { text: "Parar", style: "destructive", onPress: () => pararPlano() }]))} style={{ padding: 10 }}>
+              <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.medio, textDecorationLine: "underline" }}>Parar a leitura</Text>
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
 

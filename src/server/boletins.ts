@@ -51,6 +51,14 @@ async function semear(l: ResumoBoletim[]): Promise<ResumoBoletim[]> {
     }
     await gravar(INDICE, lista);
     await gravar(SEMENTES, [...feitos]);
+    // boletim da semana que acabou de entrar: avisa todo mundo no app (uma vez só)
+    const { diaBrasilia, dataBR } = await import("@/lib/datas");
+    const corte = new Date(Date.parse(`${diaBrasilia()}T12:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10);
+    const daSemana = lista.filter((x) => x.publicado && x.data >= corte && novos.some((n) => n.data === x.data)).sort((a, b) => b.data.localeCompare(a.data))[0];
+    if (daSemana) {
+      const { avisarUmaVez } = await import("./push");
+      await avisarUmaVez(`boletim:${daSemana.id}`, "todos", { titulo: "Novo boletim", texto: `O boletim de ${dataBR(daSemana.data)} já está no aplicativo. Toque para ler.`, dados: { tela: "boletim", data: daSemana.data } }).catch(() => null);
+    }
     return lista;
   })();
   try {
