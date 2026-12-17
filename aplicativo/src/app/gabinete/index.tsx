@@ -13,6 +13,7 @@ import { FotoPastor } from "@/componentes/Gabinete";
 import { gravarCache, lerCache } from "@/lib/cache";
 import { ASSUNTOS, cancelarGabinete, carregarGabinete, quandoGab, responderSugestao, type DadosGabinete, type PedidoGabinete } from "@/lib/gabinete";
 import { F } from "@/lib/tema";
+import { useMembro } from "@/lib/sessao";
 
 const ESTADO: Record<PedidoGabinete["situacao"], [Estado, string]> = {
   aguardando: ["pend", "Aguardando o pastor"], sugerido: ["sug", "O pastor sugeriu outro horário"], confirmado: ["ok", "Confirmado"],
@@ -20,6 +21,7 @@ const ESTADO: Record<PedidoGabinete["situacao"], [Estado, string]> = {
 };
 
 export default function Gabinete() {
+  const { membro } = useMembro();
   const [d, setD] = useState<DadosGabinete | null>(null);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState("");
@@ -57,6 +59,7 @@ export default function Gabinete() {
             <Text style={{ fontFamily: F.negrito, fontSize: 15.5, color: M.grafite }}>{pastor?.nome ?? "Pastor"}</Text>
             <Text style={{ fontFamily: F.regular, fontSize: 13, color: M.medio, marginTop: 2 }}>{quandoGab(p.inicio)}{pastor?.local ? ` · ${pastor.local}` : ""}</Text>
             <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: M.medio }}>{ASSUNTOS[p.assunto]}</Text>
+            {p.acompanhantes?.length ? <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: M.medio }}>Com {p.acompanhantes.map((a) => a.nome.split(" ")[0]).join(", ")}</Text> : null}
           </View>
         </View>
         {p.mensagem && (p.situacao === "recusado" || p.situacao === "sugerido" || p.canceladoPor === "pastor") ? (
@@ -120,6 +123,23 @@ export default function Gabinete() {
             <Btn tipo="claro" icone={<CalendarPlus size={17} color={M.noite} />} onPress={() => router.push("/gabinete/marcar")} style={{ alignSelf: "flex-start", marginTop: 4 }}>Marcar gabinete</Btn>
           </View>
 
+          {d.comigo?.length ? <Text style={{ fontFamily: F.negrito, fontSize: 14, color: M.grafite, marginTop: 4 }}>Você vai junto</Text> : null}
+          {d.comigo?.map((p) => {
+            const pastor = pastorDe(p.pastorId);
+            return (
+              <View key={p.id} style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, gap: 10, ...sombra1 }}>
+                <St e={p.situacao === "confirmado" ? "ok" : "pend"} texto={p.situacao === "confirmado" ? "Confirmado" : "Aguardando o pastor"} />
+                <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+                  {pastor ? <FotoPastor p={pastor} tam={46} /> : null}
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: F.negrito, fontSize: 15.5, color: M.grafite }}>{pastor?.nome ?? "Pastor"}</Text>
+                    <Text style={{ fontFamily: F.regular, fontSize: 13, color: M.medio, marginTop: 2 }}>{quandoGab(p.situacao === "sugerido" && p.sugestao ? p.sugestao.inicio : p.inicio)}{pastor?.local ? ` · ${pastor.local}` : ""}</Text>
+                    <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: M.medio }}>A pedido de {p.membroNome.split(" ")[0]}{(p.acompanhantes?.length ?? 0) > 1 ? `, com ${p.acompanhantes!.filter((a) => a.id !== membro.id).map((a) => a.nome.split(" ")[0]).join(", ")}` : ""}</Text>
+                  </View>
+                </View>
+              </View>
+            );
+          })}
           {ativos.length ? <Text style={{ fontFamily: F.negrito, fontSize: 14, color: M.grafite, marginTop: 4 }}>Seus pedidos</Text> : null}
           {ativos.map(cartao)}
           {antigos.length ? <Text style={{ fontFamily: F.negrito, fontSize: 14, color: M.grafite, marginTop: 4 }}>Anteriores</Text> : null}

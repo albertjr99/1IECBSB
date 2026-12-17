@@ -149,6 +149,7 @@ function CartaoPedido({ p, ag, aoMudar }: { p: PedidoGabinete; ag: Agenda; aoMud
         <Iniciais nome={p.membroNome} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-bold text-p-texto">{p.membroNome}</p>
+          {p.acompanhantes?.length ? <p className="truncate text-[12.5px] font-semibold text-p-acento">com {p.acompanhantes.map((a) => a.nome).join(", ")}</p> : null}
           <p className="text-[12.5px] text-p-suave">pediu {haQuanto(p.criadoEm)}</p>
         </div>
         <span className="sec-selo bg-p-realce text-p-acento">{ASSUNTO_CURTO[p.assunto]}</span>
@@ -177,8 +178,8 @@ function Proximo({ p, aoMudar }: { p: PedidoGabinete; aoMudar: () => void }) {
     <div className="sec-cartao flex items-center gap-3 p-3.5">
       <Iniciais nome={p.membroNome} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[14.5px] font-bold text-p-texto">{p.membroNome}</p>
-        <p className="text-[12.5px] text-p-suave">{diaCurto(p.inicio)} · {horaDe(p.inicio)} · {ASSUNTO_CURTO[p.assunto]}</p>
+        <p className="truncate text-[14.5px] font-bold text-p-texto">{p.membroNome}{p.acompanhantes?.length ? <span className="font-semibold text-p-acento"> + {p.acompanhantes.length}</span> : null}</p>
+        <p className="text-[12.5px] text-p-suave">{diaCurto(p.inicio)} · {horaDe(p.inicio)} · {ASSUNTO_CURTO[p.assunto]}{p.acompanhantes?.length ? ` · com ${p.acompanhantes.map((a) => a.nome.split(" ")[0]).join(", ")}` : ""}</p>
       </div>
       <button onClick={() => setJanela(true)} className="ef-btn ef-btn-fantasma !h-9 !rounded-full !px-3 !text-[11px]">Desmarcar</button>
       {janela && <JanelaRecado titulo="Desmarcar a conversa" texto={`${p.membroNome} recebe um aviso de que a conversa de ${diaCurto(p.inicio)} às ${horaDe(p.inicio)} foi desmarcada.`} botao="Desmarcar" ocupado={ocupado} aoFechar={() => setJanela(false)} aoEnviar={desmarcar} />}

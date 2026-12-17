@@ -65,6 +65,7 @@ const ACOES: Record<string, Acao> = {
   // gabinete pastoral
   async gabinete() { const { appGabinete } = await import("@/server/gabinete-acoes"); return appGabinete(); },
   async gabineteAgenda(d) { const { appGabineteAgenda } = await import("@/server/gabinete-acoes"); return appGabineteAgenda({ data: d }); },
+  async membrosBusca(d) { const { appMembrosBusca } = await import("@/server/gabinete-acoes"); return appMembrosBusca({ data: d }); },
   async gabinetePedir(d) { const { appGabinetePedir } = await import("@/server/gabinete-acoes"); return appGabinetePedir({ data: d }); },
   async gabineteCancelar(d) { const { appGabineteCancelar } = await import("@/server/gabinete-acoes"); return appGabineteCancelar({ data: d }); },
   async gabineteSugestao(d) { const { appGabineteSugestao } = await import("@/server/gabinete-acoes"); return appGabineteSugestao({ data: d }); },

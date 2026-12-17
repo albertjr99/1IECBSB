@@ -1,13 +1,13 @@
-/** Marcar gabinete: pastor, assunto (duas opções) e um horário livre da agenda dele. */
+/** Marcar gabinete: pastor, assunto (duas opções), dia e horário e, se quiser, quem vai junto. */
 import { router } from "expo-router";
 import { Church, Send, UserRound } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { Aviso, Carregando, Tela } from "@/componentes/ui";
 import { Btn, M } from "@/componentes/escalas/Pecas";
-import { EscolhaHorario, EscolhaPastor } from "@/componentes/Gabinete";
+import { EscolhaHorario, EscolhaPastor, QuemVaiJunto } from "@/componentes/Gabinete";
 import { lerCache } from "@/lib/cache";
-import { ASSUNTOS, carregarAgendaPastor, carregarGabinete, mesDe, pedirGabinete, quandoGab, type Assunto, type DadosGabinete, type DiaAtendimento } from "@/lib/gabinete";
+import { ASSUNTOS, carregarAgendaPastor, carregarGabinete, mesDe, pedirGabinete, quandoGab, type Assunto, type DadosGabinete, type DiaAtendimento, type MembroBusca } from "@/lib/gabinete";
 import { F } from "@/lib/tema";
 
 const Rot = ({ t, sub }: { t: string; sub?: string }) => (
@@ -23,6 +23,7 @@ export default function Marcar() {
   const [dia, setDia] = useState("");
   const [hora, setHora] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [junto, setJunto] = useState<MembroBusca[]>([]);
 
   useEffect(() => {
     lerCache<DadosGabinete>("gabinete").then((g) => g && setD((x) => x ?? g));
@@ -39,7 +40,7 @@ export default function Marcar() {
     if (!pastor || !assunto || !hora) return;
     setEnviando(true);
     try {
-      await pedirGabinete(pastor, assunto, hora);
+      await pedirGabinete(pastor, assunto, hora, junto.map((m) => m.id));
       Alert.alert("Pedido enviado", `${p?.nome ?? "O pastor"} vai responder. Você recebe um aviso quando ele confirmar ou sugerir outro horário.`);
       router.back();
     } catch (e) {
@@ -81,6 +82,8 @@ export default function Marcar() {
               )}
             </>
           ) : null}
+          <Rot t="Quem vai junto?" sub="opcional" />
+          <QuemVaiJunto escolhidos={junto} mudar={setJunto} />
           {hora && p ? <Text style={{ fontFamily: F.regular, fontSize: 13, color: M.medio, textAlign: "center", marginTop: 4 }}>{quandoGab(hora)} · {p.local} · {p.duracao} min</Text> : null}
           <Btn tipo="pri" icone={<Send size={16} color="#fff" />} desativado={!pastor || !assunto || !hora} carregando={enviando} onPress={pedir} style={{ marginTop: 6 }}>Pedir este horário</Btn>
           {!assunto && pastor && hora ? <Text style={{ fontFamily: F.regular, fontSize: 12, color: M.medio, textAlign: "center" }}>Escolha o assunto para pedir.</Text> : null}

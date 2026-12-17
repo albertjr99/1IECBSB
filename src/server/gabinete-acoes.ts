@@ -15,9 +15,18 @@ async function quandoTexto(iso: string) {
 }
 
 /** Pastor como o app vê: sem os vínculos internos. */
-function pastorPublico(p: PastorGabinete) {
-  return { id: p.id, nome: p.nome, cargo: p.cargo, foto: p.foto, local: p.local, duracao: p.duracao, atende: true };
+/** Foto guardada no conteúdo como data URL vira um endereço leve (/api/lideranca-foto/…). */
+function fotoLeve(id: string, foto: string) {
+  if (!foto.startsWith("data:")) return foto;
+  let h = 0;
+  for (let i = 0; i < foto.length; i += 97) h = (h * 31 + foto.charCodeAt(i)) | 0;
+  return `/api/lideranca-foto/${encodeURIComponent(id)}?v=${(h >>> 0).toString(36)}`;
 }
+function pastorPublico(p: PastorGabinete) {
+  return { id: p.id, nome: p.nome, cargo: p.cargo, foto: fotoLeve(p.id, p.foto), local: p.local, duracao: p.duracao, atende: true };
+}
+/** Quem recebe os avisos do membro: quem pediu e quem vai junto. */
+const doMembro = (p: PedidoGabinete) => [p.membroId, ...(p.acompanhantes ?? []).map((a) => a.id)];
 
 async function avisar(membroIds: (string | undefined)[], titulo: string, texto: string, dados: Record<string, string> = { tela: "gabinete" }) {
   const ids = membroIds.filter(Boolean) as string[];
@@ -40,9 +49,13 @@ export const appGabinete = async () => {
     return ativo(a) - ativo(b) || a.inicio.localeCompare(b.inicio);
   }).map(({ lembretes: _l, ...p }) => p);
   const souPastor = pastores.find((p) => p.membroId === eu.id);
+  // conversas em que alguém incluiu esta pessoa
+  const comigo = pedidos.filter((p) => p.acompanhantes?.some((a) => a.id === eu.id) && ["aguardando", "confirmado", "sugerido"].includes(p.situacao) && Date.parse(p.fim) > Date.now())
+    .sort((a, b) => a.inicio.localeCompare(b.inicio)).map(({ lembretes: _l, ...p }) => p);
   return {
     pastores: pastores.map(pastorPublico),
     meus,
+    comigo,
     pastor: souPastor ? { id: souPastor.id, pendentes: pedidos.filter((p) => p.pastorId === souPastor.id && p.situacao === "aguardando" && Date.parse(p.inicio) > Date.now()).length } : null,
   };
 };
@@ -58,8 +71,23 @@ export const appGabineteAgenda = comValidacao((d: { pastorId: string }) => d, as
   return { dias: agendaDoPastor(p, await lerPedidosGabinete(), diaBrasilia()) };
 });
 
-export const appGabinetePedir = comValidacao((d: { pastorId: string; assunto: Assunto; inicio: string }) => {
+/** Busca no rol de membros do app (para incluir quem vai junto): nome e foto, de 2 letras em diante. */
+export const appMembrosBusca = comValidacao((d: { q: string }) => {
+  if ((d?.q ?? "").trim().length < 2) throw new Error("Digite ao menos 2 letras.");
+  return d;
+}, async ({ data }) => {
+  const { exigirMembro, lerMembros } = await import("./membros");
+  const { versaoDaFoto } = await import("./fotos-membros");
+  const eu = await exigirMembro();
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const q = norm(data.q.trim());
+  const l = (await lerMembros()).filter((m) => m.situacao === "ativo" && m.id !== eu.id && !m.exemplo && norm(m.nome).split(/\s+/).some((p, i, arr) => p.startsWith(q) || arr.slice(i).join(" ").startsWith(q)));
+  return { membros: l.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).slice(0, 20).map((m) => ({ id: m.id, nome: m.nome, foto: m.foto ? versaoDaFoto(m.foto) : undefined })) };
+});
+
+export const appGabinetePedir = comValidacao((d: { pastorId: string; assunto: Assunto; inicio: string; acompanhantes?: string[] }) => {
   if (d?.assunto !== "pessoal" && d?.assunto !== "administrativo") throw new Error("Escolha o assunto.");
+  if (d.acompanhantes && (!Array.isArray(d.acompanhantes) || d.acompanhantes.length > 4)) throw new Error("Escolha até 4 pessoas para ir junto.");
   if (!d.pastorId || !d.inicio) throw new Error("Escolha o pastor, o dia e o horário.");
   return d;
 }, async ({ data }) => {
@@ -77,11 +105,18 @@ export const appGabinetePedir = comValidacao((d: { pastorId: string; assunto: As
   const h = agendaDoPastor(p, pedidos, diaBrasilia()).flatMap((x) => x.horas).find((x) => x.inicio === new Date(data.inicio).toISOString());
   if (!h) throw new Error("Escolha um horário a partir de 3 horas de agora, das 8h às 21h.");
   if (!h.livre) throw new Error("O pastor já tem uma conversa neste horário. Escolha outro.");
-  const pedido: PedidoGabinete = { id: novoId("g"), membroId: eu.id, membroNome: eu.nome, pastorId: p.id, assunto: data.assunto, inicio: h.inicio, fim: h.fim, situacao: "aguardando", criadoEm: new Date().toISOString() };
+  let acompanhantes: { id: string; nome: string }[] = [];
+  if (data.acompanhantes?.length) {
+    const { lerMembros } = await import("./membros");
+    const ativos = new Map((await lerMembros()).filter((m) => m.situacao === "ativo").map((m) => [m.id, m.nome]));
+    acompanhantes = [...new Set(data.acompanhantes)].filter((id) => id !== eu.id && ativos.has(id)).map((id) => ({ id, nome: ativos.get(id)! }));
+  }
+  const pedido: PedidoGabinete = { id: novoId("g"), membroId: eu.id, membroNome: eu.nome, pastorId: p.id, assunto: data.assunto, inicio: h.inicio, fim: h.fim, situacao: "aguardando", criadoEm: new Date().toISOString(), ...(acompanhantes.length ? { acompanhantes } : {}) };
   pedidos.push(pedido);
   await gravarPedidosGabinete(pedidos);
   await registrar(eu.nome, "Pediu gabinete pastoral", `${p.nome} · ${ASSUNTO_CURTO[data.assunto]}`);
-  await avisar([p.membroId], "Novo pedido de gabinete", `${eu.nome} · ${ASSUNTO_CURTO[data.assunto]} · ${await quandoTexto(h.inicio)}`, { tela: "gabinete-pastor" });
+  await avisar([p.membroId], "Novo pedido de gabinete", `${eu.nome}${acompanhantes.length ? ` e mais ${acompanhantes.length}` : ""} · ${ASSUNTO_CURTO[data.assunto]} · ${await quandoTexto(h.inicio)}`, { tela: "gabinete-pastor" });
+  if (acompanhantes.length) await avisar(acompanhantes.map((a) => a.id), "Gabinete pastoral", `${eu.nome} incluiu você na conversa com ${p.nome} (${await quandoTexto(h.inicio)}). Aguardando o pastor confirmar.`);
   return { ok: true, id: pedido.id };
 });
 
@@ -98,6 +133,7 @@ export const appGabineteCancelar = comValidacao((d: { id: string }) => d, async 
   p.situacao = "cancelado"; p.canceladoPor = "membro"; p.respondidoEm = new Date().toISOString();
   await gravarPedidosGabinete(l);
   await registrar(eu.nome, "Cancelou pedido de gabinete", "");
+  if (p.acompanhantes?.length) await avisar(p.acompanhantes.map((a) => a.id), "Gabinete cancelado", `${eu.nome} cancelou a conversa de ${await quandoTexto(p.inicio)}.`);
   if (estava === "confirmado") {
     const pastor = (await lerPastoresGabinete()).find((x) => x.id === p.pastorId);
     await avisar([pastor?.membroId], "Gabinete cancelado", `${eu.nome} cancelou a conversa de ${await quandoTexto(p.inicio)}.`, { tela: "gabinete-pastor" });
@@ -117,6 +153,7 @@ export const appGabineteSugestao = comValidacao((d: { id: string; aceitar: boole
   if (data.aceitar) {
     p.inicio = p.sugestao.inicio; p.fim = p.sugestao.fim; p.situacao = "confirmado";
     await avisar([pastor?.membroId], "Horário aceito", `${eu.nome} aceitou ${await quandoTexto(p.inicio)}.`, { tela: "gabinete-pastor" });
+    if (p.acompanhantes?.length) await avisar(p.acompanhantes.map((a) => a.id), "Gabinete confirmado", `Conversa com ${pastor?.nome ?? "o pastor"} ${await quandoTexto(p.inicio)}${pastor?.local ? ` · ${pastor.local}` : ""}.`);
   } else {
     p.situacao = "cancelado"; p.canceladoPor = "membro";
     await avisar([pastor?.membroId], "Horário sugerido não serviu", `${eu.nome} não pode ${await quandoTexto(p.sugestao.inicio)}.`, { tela: "gabinete-pastor" });
@@ -151,7 +188,7 @@ export async function responder(d: Resposta, pastorPermitido: (pastorId: string)
   if (d.acao === "confirmar") {
     if (p.situacao !== "aguardando") throw new Error("Este pedido já foi respondido.");
     p.situacao = "confirmado";
-    await avisar([p.membroId], "Gabinete confirmado", `${nome} confirmou ${await quandoTexto(p.inicio)} · ${pastor.local}.`);
+    await avisar(doMembro(p), "Gabinete confirmado", `${nome} confirmou ${await quandoTexto(p.inicio)} · ${pastor.local}.`);
   } else if (d.acao === "sugerir") {
     if (p.situacao !== "aguardando" && p.situacao !== "sugerido") throw new Error("Este pedido já foi respondido.");
     const h = agendaDoPastor(pastor, l, diaBrasilia(), Date.now(), 90, 1, p.id).flatMap((x) => x.horas).find((x) => x.inicio === new Date(d.inicio!).toISOString());
@@ -161,11 +198,11 @@ export async function responder(d: Resposta, pastorPermitido: (pastorId: string)
   } else if (d.acao === "recusar") {
     if (p.situacao !== "aguardando" && p.situacao !== "sugerido") throw new Error("Este pedido já foi respondido.");
     p.situacao = "recusado"; delete p.sugestao;
-    await avisar([p.membroId], "Pedido de gabinete", `${nome} não poderá atender neste horário.${msg ? ` “${msg}”` : " Você pode pedir outro."}`);
+    await avisar(doMembro(p), "Pedido de gabinete", `${nome} não poderá atender neste horário.${msg ? ` “${msg}”` : " Você pode pedir outro."}`);
   } else {
     if (p.situacao !== "confirmado") throw new Error("Só dá para desmarcar um gabinete confirmado.");
     p.situacao = "cancelado"; p.canceladoPor = "pastor";
-    await avisar([p.membroId], "Gabinete desmarcado", `${nome} precisou desmarcar ${await quandoTexto(p.inicio)}.${msg ? ` “${msg}”` : ""}`);
+    await avisar(doMembro(p), "Gabinete desmarcado", `${nome} precisou desmarcar ${await quandoTexto(p.inicio)}.${msg ? ` “${msg}”` : ""}`);
   }
   if (msg) p.mensagem = msg; else delete p.mensagem;
   p.respondidoEm = new Date().toISOString();
@@ -224,12 +261,12 @@ export async function lembretesGabinete() {
     const ja = new Set(p.lembretes ?? []);
     const hora = await quandoTexto(p.inicio);
     if (!ja.has("v") && tardinha && diaBrasilia(t) === amanha) {
-      await avisar([p.membroId], "Amanhã: gabinete pastoral", `${pastor?.nome ?? "O pastor"} espera você ${hora} · ${pastor?.local ?? ""}.`);
+      await avisar(doMembro(p), "Amanhã: gabinete pastoral", `${pastor?.nome ?? "O pastor"} espera você ${hora} · ${pastor?.local ?? ""}.`);
       await avisar([pastor?.membroId], "Amanhã: gabinete", `${p.membroNome} · ${hora}.`, { tela: "gabinete-pastor" });
       ja.add("v"); n++;
     }
     if (!ja.has("2h") && t - agora <= 2 * 3600e3) {
-      await avisar([p.membroId], "Daqui a pouco: gabinete pastoral", `Sua conversa com ${pastor?.nome ?? "o pastor"} é ${hora}.`);
+      await avisar(doMembro(p), "Daqui a pouco: gabinete pastoral", `Sua conversa com ${pastor?.nome ?? "o pastor"} é ${hora}.`);
       await avisar([pastor?.membroId], "Daqui a pouco: gabinete", `${p.membroNome} · ${hora}.`, { tela: "gabinete-pastor" });
       ja.add("2h"); n++;
     }

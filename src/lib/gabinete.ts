@@ -56,6 +56,8 @@ export type PedidoGabinete = {
   canceladoPor?: "membro" | "pastor";
   /** lembretes já enviados ("v" véspera, "2h") */
   lembretes?: string[];
+  /** outras pessoas do app que vão junto na conversa (até 4) */
+  acompanhantes?: { id: string; nome: string }[];
 };
 
 export type HorarioLivre = { inicio: string; fim: string; hora: string; livre: boolean; /** dentro dos horários de atendimento que o pastor costuma ter */ preferido?: boolean };

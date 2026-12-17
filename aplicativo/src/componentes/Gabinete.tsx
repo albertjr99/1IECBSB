@@ -1,9 +1,10 @@
 /** Peças das telas do gabinete pastoral (membro e pastor). */
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
-import { Check } from "lucide-react-native";
-import { Av, M, sombra1 } from "@/componentes/escalas/Pecas";
+import { Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Check, Search, UserPlus, X } from "lucide-react-native";
+import { Av, Btn, FolhaM, M, sombra1 } from "@/componentes/escalas/Pecas";
 import { F } from "@/lib/tema";
-import { diaDoMes, fotoPastor, mesDe, semanaCurta, type DiaAtendimento, type PastorApp } from "@/lib/gabinete";
+import { buscarMembros, diaDoMes, fotoPastor, mesDe, semanaCurta, type DiaAtendimento, type MembroBusca, type PastorApp } from "@/lib/gabinete";
 
 export function FotoPastor({ p, tam = 56, borda }: { p: Pick<PastorApp, "nome" | "foto">; tam?: number; borda?: string }) {
   const url = fotoPastor(p.foto);
@@ -73,6 +74,69 @@ export function EscolhaHorario({ dias, dia, hora, aoDia, aoHora, vazio, desabili
           <View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: M.ceu }} />
           <Text style={{ fontFamily: F.regular, fontSize: 12, color: M.medio }}>Horários em que o pastor costuma atender</Text>
         </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Quem vai junto na conversa: busca no rol de membros do app (até 4 pessoas). */
+export function QuemVaiJunto({ escolhidos, mudar }: { escolhidos: MembroBusca[]; mudar: (l: MembroBusca[]) => void }) {
+  const [aberta, setAberta] = useState(false);
+  const [q, setQ] = useState("");
+  const [achados, setAchados] = useState<MembroBusca[] | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  useEffect(() => {
+    if (q.trim().length < 2) return;
+    const t = setTimeout(() => {
+      setBuscando(true);
+      buscarMembros(q.trim()).then((r) => setAchados(r.membros)).catch(() => setAchados([])).finally(() => setBuscando(false));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q]);
+  const alternar = (m: MembroBusca) => mudar(escolhidos.some((x) => x.id === m.id) ? escolhidos.filter((x) => x.id !== m.id) : escolhidos.length >= 4 ? escolhidos : [...escolhidos, m]);
+  return (
+    <View style={{ gap: 10 }}>
+      {escolhidos.length ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {escolhidos.map((m) => (
+            <Pressable key={m.id} onPress={() => alternar(m)} accessibilityLabel={`Tirar ${m.nome}`}
+              style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 4, paddingRight: 10, height: 38, borderRadius: 999, backgroundColor: M.ceu }}>
+              <Av id={m.id} nome={m.nome} foto={m.foto} tam={30} />
+              <Text style={{ fontFamily: F.semi, fontSize: 13.5, color: M.grafite }}>{m.nome.split(" ").slice(0, 2).join(" ")}</Text>
+              <X size={14} color={M.medio} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {escolhidos.length < 4 ? (
+        <Pressable onPress={() => { setQ(""); setAchados(null); setAberta(true); }} accessibilityRole="button"
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 14, borderRadius: 16, backgroundColor: pressed ? M.selBg : M.branco, borderWidth: 1.5, borderColor: M.linha, borderStyle: "dashed" })}>
+          <UserPlus size={18} color={M.azul} />
+          <Text style={{ flex: 1, fontFamily: F.semi, fontSize: 14, color: M.azul }}>{escolhidos.length ? "Incluir mais alguém" : "Incluir alguém (cônjuge, familiar…)"}</Text>
+        </Pressable>
+      ) : null}
+      {aberta ? (
+        <FolhaM titulo="Quem vai junto?" sub="Busque pelo nome entre os membros do aplicativo. A pessoa recebe os avisos da conversa." aoFechar={() => setAberta(false)}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, height: 48, borderRadius: 14, backgroundColor: M.nevoa }}>
+            <Search size={17} color={M.medio} />
+            <TextInput value={q} onChangeText={(t) => { setQ(t); if (t.trim().length < 2) setAchados(null); }} placeholder="Nome" placeholderTextColor={M.medio} autoFocus style={{ flex: 1, fontFamily: F.regular, fontSize: 15.5, color: M.grafite }} />
+          </View>
+          {q.trim().length < 2 ? <Text style={{ fontFamily: F.regular, fontSize: 13, color: M.medio }}>Digite ao menos 2 letras.</Text>
+            : buscando && !achados ? <Text style={{ fontFamily: F.regular, fontSize: 13, color: M.medio }}>Buscando…</Text>
+            : achados && !achados.length ? <Text style={{ fontFamily: F.regular, fontSize: 13, color: M.medio }}>Ninguém com esse nome no aplicativo.</Text> : null}
+          {(achados ?? []).map((m) => {
+            const on = escolhidos.some((x) => x.id === m.id);
+            return (
+              <Pressable key={m.id} onPress={() => alternar(m)} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8, paddingHorizontal: 4, borderRadius: 12, backgroundColor: pressed ? M.nevoa : "transparent" })}>
+                <Av id={m.id} nome={m.nome} foto={m.foto} tam={40} />
+                <Text numberOfLines={1} style={{ flex: 1, fontFamily: F.semi, fontSize: 15, color: M.grafite }}>{m.nome}</Text>
+                <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? M.acao : "transparent", borderWidth: on ? 0 : 2, borderColor: M.passado }}>{on ? <Check size={14} color="#fff" strokeWidth={3} /> : null}</View>
+              </Pressable>
+            );
+          })}
+          <Btn tipo="pri" onPress={() => setAberta(false)}>{escolhidos.length ? `Pronto · ${escolhidos.length} ${escolhidos.length === 1 ? "pessoa" : "pessoas"}` : "Fechar"}</Btn>
+        </FolhaM>
       ) : null}
     </View>
   );

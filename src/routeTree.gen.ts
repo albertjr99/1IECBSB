@@ -41,6 +41,7 @@ import { Route as ApiEscalasLembretesRouteImport } from './routes/api/escalas.le
 import { Route as ApiFotoIdRouteImport } from './routes/api/foto.$id'
 import { Route as ApiHubRetornoRouteImport } from './routes/api/hub.retorno'
 import { Route as ApiHubSincronizarRouteImport } from './routes/api/hub.sincronizar'
+import { Route as ApiLiderancaFotoIdRouteImport } from './routes/api/lideranca-foto.$id'
 import { Route as ApiSecretariaRelatorioRouteImport } from './routes/api/secretaria.relatorio'
 import { Route as ImpressaoBoletimOgDataRouteImport } from './routes/impressao.boletim-og.$data'
 import { Route as ImpressaoBoletimIdRouteImport } from './routes/impressao.boletim.$id'
@@ -207,6 +208,11 @@ const ApiHubSincronizarRoute = ApiHubSincronizarRouteImport.update({
   path: '/api/hub/sincronizar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLiderancaFotoIdRoute = ApiLiderancaFotoIdRouteImport.update({
+  id: '/api/lideranca-foto/$id',
+  path: '/api/lideranca-foto/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSecretariaRelatorioRoute = ApiSecretariaRelatorioRouteImport.update({
   id: '/api/secretaria/relatorio',
   path: '/api/secretaria/relatorio',
@@ -267,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
+  '/api/lideranca-foto/$id': typeof ApiLiderancaFotoIdRoute
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
@@ -306,6 +313,7 @@ export interface FileRoutesByTo {
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
+  '/api/lideranca-foto/$id': typeof ApiLiderancaFotoIdRoute
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
@@ -347,6 +355,7 @@ export interface FileRoutesById {
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
+  '/api/lideranca-foto/$id': typeof ApiLiderancaFotoIdRoute
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
@@ -388,6 +397,7 @@ export interface FileRouteTypes {
     | '/api/foto/$id'
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
+    | '/api/lideranca-foto/$id'
     | '/api/secretaria/relatorio'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
@@ -427,6 +437,7 @@ export interface FileRouteTypes {
     | '/api/foto/$id'
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
+    | '/api/lideranca-foto/$id'
     | '/api/secretaria/relatorio'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
@@ -467,6 +478,7 @@ export interface FileRouteTypes {
     | '/api/foto/$id'
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
+    | '/api/lideranca-foto/$id'
     | '/api/secretaria/relatorio'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
@@ -492,6 +504,7 @@ export interface RootRouteChildren {
   ApiFotoIdRoute: typeof ApiFotoIdRoute
   ApiHubRetornoRoute: typeof ApiHubRetornoRoute
   ApiHubSincronizarRoute: typeof ApiHubSincronizarRoute
+  ApiLiderancaFotoIdRoute: typeof ApiLiderancaFotoIdRoute
   ApiSecretariaRelatorioRoute: typeof ApiSecretariaRelatorioRoute
   ImpressaoBoletimOgDataRoute: typeof ImpressaoBoletimOgDataRoute
   ImpressaoBoletimIdRoute: typeof ImpressaoBoletimIdRoute
@@ -726,6 +739,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHubSincronizarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/lideranca-foto/$id': {
+      id: '/api/lideranca-foto/$id'
+      path: '/api/lideranca-foto/$id'
+      fullPath: '/api/lideranca-foto/$id'
+      preLoaderRoute: typeof ApiLiderancaFotoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/secretaria/relatorio': {
       id: '/api/secretaria/relatorio'
       path: '/api/secretaria/relatorio'
@@ -831,6 +851,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFotoIdRoute: ApiFotoIdRoute,
   ApiHubRetornoRoute: ApiHubRetornoRoute,
   ApiHubSincronizarRoute: ApiHubSincronizarRoute,
+  ApiLiderancaFotoIdRoute: ApiLiderancaFotoIdRoute,
   ApiSecretariaRelatorioRoute: ApiSecretariaRelatorioRoute,
   ImpressaoBoletimOgDataRoute: ImpressaoBoletimOgDataRoute,
   ImpressaoBoletimIdRoute: ImpressaoBoletimIdRoute,

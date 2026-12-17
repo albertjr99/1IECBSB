@@ -47,6 +47,7 @@ export default function GabinetePastor() {
         <Av id={p.membroId} nome={p.membroNome} tam={44} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontFamily: F.negrito, fontSize: 15.5, color: M.grafite }}>{p.membroNome}</Text>
+          {p.acompanhantes?.length ? <Text style={{ fontFamily: F.semi, fontSize: 12.5, color: M.azul }}>com {p.acompanhantes.map((a) => a.nome).join(", ")}</Text> : null}
           <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: M.medio, marginTop: 2 }}>{quandoGab(p.situacao === "sugerido" && p.sugestao ? p.sugestao.inicio : p.inicio)}</Text>
         </View>
       </View>
