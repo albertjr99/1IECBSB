@@ -127,6 +127,7 @@ export const appInicio = sem(async () => {
     aoVivo: await aoVivoAgora(),
     cadastros: await cadastrosParaMim(eu.id),
     inscricoes: await inscricoesParaMim(eu.id),
+    ingressos: await (await import("../server/inscricoes")).inscricoesDe(eu.id, { soProximas: true }).then((l) => l.slice(0, 3)).catch(() => []),
     boletim: ultimo ? { data: ultimo.data, versiculo: ultimo.versiculo ?? "", referencia: ultimo.versiculoRef ?? "", pastoral: pt?.pastoral?.titulo ?? "", autor: pt?.pastoral?.autor ?? "" } : null,
     avisos,
     votacoes,
@@ -143,11 +144,11 @@ async function inscricoesParaMim(euId: string) {
     const { diaBrasilia } = await import("./datas");
     const { inscricoesAbertas } = await import("./inscricoes");
     const hoje = diaBrasilia();
-    const todas = (await ler<Record<string, { membroId: string }[]>>("eventos:inscricoes")) ?? {};
+    const todas = (await ler<Record<string, { membroId: string; pessoas: { membroId?: string }[] }[]>>("eventos:inscricoes")) ?? {};
     return (await eventosPublicados())
       .filter((e) => inscricoesAbertas(e, hoje))
       .sort((a, b) => a.data.localeCompare(b.data)).slice(0, 3)
-      .map((e) => ({ id: e.id, titulo: e.titulo, data: e.data, inscrito: (todas[e.id] ?? []).some((i) => i.membroId === euId) }));
+      .map((e) => ({ id: e.id, titulo: e.titulo, data: e.data, inscrito: (todas[e.id] ?? []).some((i) => i.membroId === euId || i.pessoas.some((p) => p.membroId === euId)) }));
   } catch { return []; }
 }
 

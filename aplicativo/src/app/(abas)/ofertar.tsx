@@ -50,7 +50,7 @@ export default function Ofertar() {
   };
 
   return (
-    <Tela atualizar={() => { setAtualizando(true); carregar(); }} atualizando={atualizando}>
+    <Tela voltar titulo="" atualizar={() => { setAtualizando(true); carregar(); }} atualizando={atualizando}>
       <View style={{ gap: 6 }}>
         <Sobre>Dízimos e ofertas</Sobre>
         <Titulo s={26}>Contribuir</Titulo>

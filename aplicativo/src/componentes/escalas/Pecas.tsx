@@ -4,7 +4,7 @@
  * ministério e estados em verde/âmbar/vermelho/índigo. Tema claro único.
  */
 import { CalendarDays, ExternalLink, Guitar, Play, Shirt } from "lucide-react-native";
-import { Children, type ReactNode } from "react";
+import { Children, useId, type ReactNode } from "react";
 import { ActivityIndicator, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
@@ -72,7 +72,8 @@ function gcClaro(nome: string): { g: string; bg: string } {
 export function Degrade({ cores, angulo = 160, raio = 0 }: { cores: [string, number][]; angulo?: number; raio?: number }) {
   const a = ((angulo - 90) * Math.PI) / 180;
   const x = Math.cos(a) / 2, y = Math.sin(a) / 2;
-  const id = `g${cores.map((c) => c[0]).join("").replace(/#/g, "")}${angulo}`;
+  // id único por desenho: no navegador, telas anteriores ficam escondidas na página e um id repetido apontaria para o degradê escondido
+  const id = `g${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: raio, overflow: "hidden" }]}>
       <Svg width="100%" height="100%">

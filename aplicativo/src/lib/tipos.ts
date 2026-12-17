@@ -36,6 +36,8 @@ export type Inicio = {
   votacoes: { id: string; titulo: string; situacao: "agendada" | "em_andamento" | "encerrada"; fim: string; inicio: string; token: string; votou: boolean }[];
   reunioes: Reuniao[];
   inscricoes?: { id: string; titulo: string; data: string; inscrito: boolean }[];
+  /** próximos eventos em que estou inscrito(a) */
+  ingressos?: import("./eventos").Ingresso[];
   sermao?: { data: string; titulo: string; pregador: string } | null;
   aoVivo?: { id: string; titulo: string } | null;
   /** só para quem aprova cadastros pelo app: quantos esperam */

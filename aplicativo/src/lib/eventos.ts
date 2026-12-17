@@ -33,3 +33,21 @@ export const pagantes = (i: InscricoesEvento, p: PessoaInscrita[]) => p.filter((
 export type PessoaDoApp = { id: string; nome: string; foto?: string; idade?: number; respostas: Respostas; ja?: string };
 /** Nome, idade e ficha já preenchida de alguém do app (ou de mim). */
 export const pessoaDoApp = (eventoId: string, membroId: string) => chamar<PessoaDoApp>("inscricaoPessoa", { eventoId, membroId });
+
+/** Um ingresso: inscrição minha ou em que alguém me incluiu. */
+export type Ingresso = {
+  eventoId: string; inscricaoId: string; titulo: string; data: string; dataFim: string; horario: string; local: string; imagem: string;
+  pessoas: string[]; por?: string; totalCentavos: number; passou: boolean; chegou?: string;
+};
+export const carregarMinhasInscricoes = () => chamar<{ inscricoes: Ingresso[] }>("minhasInscricoes");
+
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+export const mesCurto = (iso: string) => MESES[Number(iso.slice(5, 7)) - 1] ?? "";
+/** "Hoje", "Amanhã", "Faltam 12 dias" (ou vazio se já passou). */
+export function contagem(iso: string, hoje: string, fim?: string) {
+  const d = Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${hoje}T12:00:00Z`)) / 864e5);
+  if (d > 1) return `Faltam ${d} dias`;
+  if (d === 1) return "Amanhã";
+  if (d === 0 || (fim && fim >= hoje && d < 0)) return "É hoje";
+  return "";
+}

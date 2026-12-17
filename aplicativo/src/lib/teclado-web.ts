@@ -9,7 +9,8 @@ const editavel = (el: Element | null): el is HTMLElement =>
 function rolavel(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p; p = p.parentElement) {
     const s = getComputedStyle(p);
-    if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 4) return p;
+    // mesmo sem sobrar conteúdo: a folga que damos abaixo cria a rolagem
+    if (/(auto|scroll)/.test(s.overflowY) && p.clientHeight > 0) return p;
   }
   return null;
 }
@@ -30,10 +31,12 @@ export function ajustarTecladoWeb(): () => void {
     const conteudo = caixa.firstElementChild as HTMLElement | null;
     if (conteudo && teclado > 0) {
       if (!folga || folga.el !== conteudo) { soltar(); folga = { el: conteudo, antes: conteudo.style.paddingBottom, base: parseFloat(getComputedStyle(conteudo).paddingBottom) || 0 }; }
-      conteudo.style.paddingBottom = `${folga.base + teclado}px`;
+      conteudo.style.paddingBottom = `${folga.base + teclado + (document.querySelector("[data-acima-teclado]")?.getBoundingClientRect().height ?? 0)}px`;
     } else if (teclado === 0) soltar();
     const r = alvo.getBoundingClientRect();
-    const baixo = vv.offsetTop + vv.height - 28;
+    // barra fixa acima do teclado (ex.: botão Continuar da inscrição)
+    const barra = document.querySelector("[data-acima-teclado]")?.getBoundingClientRect().height ?? 0;
+    const baixo = vv.offsetTop + vv.height - 24 - barra;
     const cima = vv.offsetTop + 90;
     if (r.bottom > baixo) caixa.scrollTop += Math.min(r.bottom - baixo, r.top - cima);
     else if (r.top < cima) caixa.scrollTop -= cima - r.top;

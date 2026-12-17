@@ -212,3 +212,40 @@ export const appInscricaoPessoa = comValidacao((d: { eventoId: string; membroId:
     ja: ja ? (ja.membroId === m.id ? `${m.nome.split(" ")[0]} já está inscrito(a) neste evento.` : `${m.nome.split(" ")[0]} já foi inscrito(a) por ${ja.nome.split(" ")[0]}.`) : undefined,
   };
 });
+
+/**
+ * Inscrições de uma pessoa (as dela e as em que alguém a incluiu): próximas e
+ * dos últimos 60 dias, com o que o ingresso mostra.
+ */
+export async function inscricoesDe(euId: string, opcoes: { soProximas?: boolean } = {}) {
+  const { diaBrasilia } = await import("@/lib/datas");
+  const hoje = diaBrasilia();
+  const corte = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+  const todas = await lerTodas();
+  const evs = await eventosPublicados();
+  const fora: {
+    eventoId: string; inscricaoId: string; titulo: string; data: string; dataFim: string; horario: string; local: string; imagem: string;
+    pessoas: string[]; por?: string; totalCentavos: number; passou: boolean; chegou?: string;
+  }[] = [];
+  for (const e of evs) {
+    if (!e.inscricoes) continue;
+    const fim = e.dataFim || e.data;
+    if (fim < (opcoes.soProximas ? hoje : corte)) continue;
+    for (const i of todas[e.id] ?? []) {
+      const minha = i.membroId === euId;
+      if (!minha && !i.pessoas.some((p) => p.membroId === euId)) continue;
+      fora.push({
+        eventoId: e.id, inscricaoId: i.id, titulo: e.titulo, data: e.data, dataFim: e.dataFim ?? "", horario: e.horario ?? "", local: e.local ?? "", imagem: e.imagem ?? "",
+        pessoas: i.pessoas.map((p) => (p.eu ? i.nome : p.nome)), ...(minha ? {} : { por: i.nome }),
+        totalCentavos: minha ? pagantes(e, i.pessoas) * (e.inscricoes.valorCentavos || 0) : 0, passou: fim < hoje, ...(i.chegou ? { chegou: i.chegou } : {}),
+      });
+    }
+  }
+  return fora.sort((a, b) => (a.passou === b.passou ? (a.passou ? b.data.localeCompare(a.data) : a.data.localeCompare(b.data)) : a.passou ? 1 : -1));
+}
+
+export const appMinhasInscricoes = async () => {
+  const { exigirMembro } = await import("./membros");
+  const eu = await exigirMembro();
+  return { inscricoes: await inscricoesDe(eu.id) };
+};

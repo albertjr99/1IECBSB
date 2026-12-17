@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { CartaoBiometria, CartaoNotificacoes } from "@/componentes/AppWeb";
 import { CentralControle } from "@/componentes/CentralControle";
+import { IngressoLinha } from "@/componentes/Ingresso";
 import { Avatar, Cartao, Marcado, Sobre, T, Tela, Titulo } from "@/componentes/ui";
 import { chamar } from "@/lib/api";
 import { gravarCache, lerCache } from "@/lib/cache";
@@ -106,6 +107,16 @@ export default function TelaInicio() {
 
 
       <CartaoGabinete g={d?.gabinete} />
+
+      {d?.ingressos?.length ? (
+        <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.6, textTransform: "uppercase" }}>{d.ingressos.length > 1 ? "Seus próximos eventos" : "Seu próximo evento"}</T>
+            <Pressable onPress={() => router.push("/inscricoes")} hitSlop={8}><T s={12.5} f={F.negrito} cor={c.azul}>Ver ingressos</T></Pressable>
+          </View>
+          {d.ingressos.slice(0, 2).map((i) => <IngressoLinha key={i.inscricaoId} i={i} />)}
+        </View>
+      ) : null}
 
       {d?.inscricoes?.filter((x) => !x.inscrito).slice(0, 1).map((x) => (
         <Cartao key={x.id} filete onPress={() => router.push(`/evento/${x.id}`)} style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
