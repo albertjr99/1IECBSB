@@ -4,7 +4,7 @@
  * `ativa` para false e publique.
  */
 export const MANUTENCAO = {
-  ativa: true,
+  ativa: false,
   titulo: "Estamos em ajustes",
   texto: "Desculpe o transtorno. Voltamos em breve.",
 };

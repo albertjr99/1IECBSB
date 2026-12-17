@@ -23,7 +23,7 @@ let tabelasProntas: Promise<void> | null = null;
  * Banco em uso. Fica no Neon até a cópia para o MySQL (Hostinger) ser
  * conferida; depois vira "mysql" (precisa da variável MYSQL_URL na Vercel).
  */
-export const BANCO_ATIVO: "neon" | "mysql" = "neon";
+export const BANCO_ATIVO: "neon" | "mysql" = "mysql";
 /**
  * MySQL: ou um endereço único (MYSQL_URL) ou quatro campos separados, como a
  * Hostinger mostra (MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE e,
