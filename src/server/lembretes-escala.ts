@@ -5,7 +5,7 @@
  *   - 2 horas antes do início do culto.
  * Vale para quem está escalado numa escala publicada e não recusou.
  *
- * Roda a cada 10 minutos (agendamento do GitHub, .github/workflows/lembretes.yml)
+ * Roda a cada 30 minutos, das 6h às 23h59 (agendamento do GitHub, .github/workflows/lembretes.yml)
  * e uma vez por dia pela Vercel, como reserva. Cada lembrete sai uma vez só por
  * pessoa e escala ("lemb:<marco>:<escala>:<pessoa>"). Se o agendamento atrasar,
  * o lembrete ainda sai dentro da janela; fora dela, não sai (para não chegar

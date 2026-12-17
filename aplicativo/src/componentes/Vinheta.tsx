@@ -11,7 +11,8 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, useWindowDimensions } from "react-native";
-import Svg, { Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop, SvgXml } from "react-native-svg";
+import { LOGO_GRATIA } from "@/componentes/Gratia";
 import * as Haptics from "expo-haptics";
 import { CRUZ, GRAFISMO, HORIZONTE, LOGO_VB, MONTE, NOME, SIMBOLO_ESCALA as K } from "@/lib/marca-vetores";
 
@@ -43,6 +44,7 @@ export function Vinheta({ pronto, aoSair, aoFim }: { pronto: boolean; aoSair: ()
   const nome = useState(() => NOME.map(() => new Animated.Value(0)))[0];
   const fim = useState(() => new Animated.Value(0))[0]; // saída
   const zoom = useState(() => new Animated.Value(0))[0]; // aproximação lenta o tempo todo
+  const selo = useState(() => new Animated.Value(0))[0]; // crédito GRATIA no pé
   const [montada, setMontada] = useState(false);
   const [pronta, setPronta] = useState(false); // a animação já mostrou a logo inteira
   const saindo = useRef(false);
@@ -60,7 +62,7 @@ export function Vinheta({ pronto, aoSair, aoFim }: { pronto: boolean; aoSair: ()
       if (!vivo) return;
       setMontada(true);
       if (reduzir) {
-        for (const v of [fundo, horiz, monte, cruz, ...nome]) v.setValue(1);
+        for (const v of [fundo, horiz, monte, cruz, selo, ...nome]) v.setValue(1);
         setTimeout(() => { if (vivo) setPronta(true); }, 500);
         return;
       }
@@ -80,6 +82,7 @@ export function Vinheta({ pronto, aoSair, aoFim }: { pronto: boolean; aoSair: ()
       ]).start();
       setTimeout(() => { if (vivo) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); }, 1560);
       Animated.sequence([Animated.delay(1750), Animated.stagger(110, nome.map((v) => Animated.timing(v, { toValue: 1, duration: 650, easing: saida, useNativeDriver: nativo })))]).start();
+      Animated.sequence([Animated.delay(2350), Animated.timing(selo, { toValue: 1, duration: 900, easing: suave, useNativeDriver: nativo })]).start();
       setTimeout(() => { if (vivo) setPronta(true); }, 3050);
     });
     return () => { vivo = false; };
@@ -157,6 +160,13 @@ export function Vinheta({ pronto, aoSair, aoFim }: { pronto: boolean; aoSair: ()
             ))}
           </Animated.View>
         ) : null}
+        {/* crédito discreto de quem produziu o app */}
+        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: Math.max(28, H * 0.05), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7,
+          opacity: Animated.multiply(selo.interpolate({ inputRange: [0, 1], outputRange: [0, 0.55] }), fim.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: "clamp" })),
+          transform: [{ translateY: selo.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
+          <Animated.Text style={{ fontFamily: "Montserrat_500Medium", fontSize: 9.5, letterSpacing: 1.6, color: "#fff" }}>PRODUZIDO POR</Animated.Text>
+          <SvgXml xml={LOGO_GRATIA.replaceAll("__COR__", "#FFFFFF")} width={70} height={15} />
+        </Animated.View>
       </Pressable>
     </Animated.View>
   );

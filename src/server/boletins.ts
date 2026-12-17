@@ -57,7 +57,7 @@ async function semear(l: ResumoBoletim[]): Promise<ResumoBoletim[]> {
     const daSemana = lista.filter((x) => x.publicado && x.data >= corte && novos.some((n) => n.data === x.data)).sort((a, b) => b.data.localeCompare(a.data))[0];
     if (daSemana) {
       const { avisarUmaVez } = await import("./push");
-      await avisarUmaVez(`boletim:${daSemana.id}`, "todos", { titulo: "Novo boletim", texto: `O boletim de ${dataBR(daSemana.data)} já está no aplicativo. Toque para ler.`, dados: { tela: "boletim", data: daSemana.data } }).catch(() => null);
+      await avisarUmaVez(`boletim-semana:${daSemana.data}`, "todos", { titulo: "Novo boletim", texto: `O boletim de ${dataBR(daSemana.data)} já está no aplicativo. Toque para ler.`, dados: { tela: "boletim", data: daSemana.data } }).catch(() => null);
     }
     return lista;
   })();
@@ -160,4 +160,17 @@ export function tokenValido(id: string, token: string | undefined) {
   const [exp, sig] = token.split(".");
   if (!exp || !sig || Number(exp) < Date.now()) return false;
   return createHmac("sha256", segredo()).update(`${id}.${exp}`).digest("base64url").slice(0, 32) === sig;
+}
+
+/** Rotina: se o boletim da semana ainda não foi avisado (ex.: o envio falhou), avisa uma vez. */
+export async function avisarBoletimDaSemana() {
+  const { diaBrasilia, dataBR } = await import("@/lib/datas");
+  const hoje = diaBrasilia();
+  const de = new Date(Date.parse(`${hoje}T12:00:00Z`) - 6 * 864e5).toISOString().slice(0, 10);
+  const ate = new Date(Date.parse(`${hoje}T12:00:00Z`) + 4 * 864e5).toISOString().slice(0, 10);
+  const b = (await indice()).filter((x) => x.publicado && x.data >= de && x.data <= ate).sort((a, c) => c.data.localeCompare(a.data))[0];
+  if (!b) return 0;
+  const { avisarUmaVez } = await import("./push");
+  await avisarUmaVez(`boletim-semana:${b.data}`, "todos", { titulo: "Novo boletim", texto: `O boletim de ${dataBR(b.data)} já está no aplicativo. Toque para ler.`, dados: { tela: "boletim", data: b.data } });
+  return 1;
 }

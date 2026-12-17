@@ -23,6 +23,12 @@ async function rodar(request: Request) {
   // plano de leitura: lembrete diário na hora escolhida
   const { lembretesLeitura } = await import("@/lib/api-app");
   enviados += await lembretesLeitura().catch(() => 0);
+  // boletim da semana: garante que o aviso saiu (uma vez só)
+  const { avisarBoletimDaSemana } = await import("@/server/boletins");
+  await avisarBoletimDaSemana().catch(() => 0);
+  // reuniões online: antes do início, só para quem participa
+  const { lembretesReunioes } = await import("@/server/reunioes");
+  enviados += await lembretesReunioes().catch(() => 0);
   // cifras do repertório do louvor guardadas aos poucos
   const { preaquecerCifras } = await import("@/server/repertorio");
   const cifras = await preaquecerCifras().catch(() => 0);

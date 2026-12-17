@@ -14,6 +14,8 @@ import * as Notifications from "expo-notifications";
 import { router, Stack } from "expo-router";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ajustarTecladoWeb } from "@/lib/teclado-web";
+import { useManutencao } from "@/lib/manutencao";
+import { TelaManutencao } from "@/componentes/Manutencao";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
@@ -57,6 +59,8 @@ export default function Raiz() {
   const [instalar, setInstalar] = useState(precisaInstalar);
   // versão nova obrigatória (Android) e recarga automática (iPhone)
   const novaVersao = useAtualizacaoObrigatoria();
+  // servidor em ajustes: tela própria até voltar
+  const manutencao = useManutencao();
   useRecarregarQuandoMudar();
   // tour: abre no primeiro acesso, uma vez como novidade e quando a pessoa pede
   const [tour, setTour] = useState<ModoTour | null>(null);
@@ -151,13 +155,14 @@ export default function Raiz() {
     },
   }, [membro]);
 
-  const pronto = !!fontes && estado !== "carregando";
+  const pronto = !!fontes && (estado !== "carregando" || !!manutencao);
   const abertura = vinheta !== "fim" ? <Vinheta pronto={pronto} aoSair={() => setVinheta("saindo")} aoFim={() => setVinheta("fim")} /> : null;
   // a vinheta fica sempre na mesma posição da árvore, para não recomeçar quando o app monta por baixo
   if (!pronto || vinheta === "tocando") return <View style={{ flex: 1, backgroundColor: "#002A47" }}><StatusBar style="light" />{abertura}</View>;
 
   let conteudo: React.ReactNode;
   if (novaVersao) conteudo = <TelaAtualizar v={novaVersao} />;
+  else if (manutencao) conteudo = <TelaManutencao m={manutencao} aoVoltar={() => { setEstado("carregando"); carregar(); }} />;
   else if (instalar) conteudo = <InstalarIphone aoContinuar={() => setInstalar(false)} />;
   else if (estado === "bloqueado") conteudo = <Bloqueio aoAbrir={() => { desbloqueado.current = true; setEstado("carregando"); carregar(); }} aoSenha={async () => { await definirToken(null); setEstado("fora"); }} />;
   else if (estado === "sem-rede") conteudo = <View style={{ flex: 1, justifyContent: "center", backgroundColor: c.fundo }}><Aviso texto="Sem conexão com a internet. Conecte-se para entrar no aplicativo." acao={() => { setEstado("carregando"); carregar(); }} /></View>;

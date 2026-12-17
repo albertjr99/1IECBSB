@@ -305,3 +305,30 @@ export const aprovadoresSalvar = createServerFn({ method: "POST" })
     await registrar(s.nome, "Definiu quem aprova cadastros pelo app", ids.map((id) => l.find((m) => m.id === id)?.nome).join(", ") || "ninguém");
     return { ids };
   });
+
+/** Quem pode marcar reuniões online pelo app, além de pastores, administradores e líderes. */
+export const organizadoresReuniaoPainel = createServerFn({ method: "GET" }).handler(async () => {
+  const { exigirAcesso } = await import("../server/auth");
+  const { lerOrganizadores } = await import("../server/reunioes");
+  const { dailyConfigurado } = await import("../server/daily");
+  await exigirAcesso("membros");
+  return { ids: await lerOrganizadores(), configurado: dailyConfigurado() };
+});
+
+export const organizadoresReuniaoSalvar = createServerFn({ method: "POST" })
+  .validator((d: { ids: string[] }) => {
+    if (!Array.isArray(d?.ids) || d.ids.length > 80) throw new Error("Escolha até 80 pessoas.");
+    return d;
+  })
+  .handler(async ({ data }) => {
+    const { exigirAcesso } = await import("../server/auth");
+    const { gravarOrganizadores } = await import("../server/reunioes");
+    const { lerMembros } = await import("../server/membros");
+    const { registrar } = await import("../server/armazem");
+    const s = await exigirAcesso("membros");
+    const l = await lerMembros();
+    const ids = data.ids.filter((id) => l.some((m) => m.id === id && m.situacao === "ativo"));
+    await gravarOrganizadores(ids);
+    await registrar(s.nome, "Definiu quem marca reuniões online pelo app", `${ids.length} pessoa(s)`);
+    return { ids };
+  });

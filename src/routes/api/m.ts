@@ -66,6 +66,11 @@ const ACOES: Record<string, Acao> = {
   async gabinete() { const { appGabinete } = await import("@/server/gabinete-acoes"); return appGabinete(); },
   async gabineteAgenda(d) { const { appGabineteAgenda } = await import("@/server/gabinete-acoes"); return appGabineteAgenda({ data: d }); },
   async minhasInscricoes() { const { appMinhasInscricoes } = await import("@/server/inscricoes"); return appMinhasInscricoes(); },
+  // reuniões online (vídeo em grupo)
+  async reunioes() { const { appReunioes } = await import("@/server/reunioes"); return appReunioes(); },
+  async reuniaoCriar(d) { const { appReuniaoCriar } = await import("@/server/reunioes"); return appReuniaoCriar(d); },
+  async reuniaoCancelar(d) { const { appReuniaoCancelar } = await import("@/server/reunioes"); return appReuniaoCancelar(d); },
+  async reuniaoEntrar(d) { const { appReuniaoEntrar } = await import("@/server/reunioes"); return appReuniaoEntrar(d); },
   async inscricaoPessoa(d) { const { appInscricaoPessoa } = await import("@/server/inscricoes"); return appInscricaoPessoa({ data: d }); },
   async membrosBusca(d) { const { appMembrosBusca } = await import("@/server/gabinete-acoes"); return appMembrosBusca({ data: d }); },
   async gabinetePedir(d) { const { appGabinetePedir } = await import("@/server/gabinete-acoes"); return appGabinetePedir({ data: d }); },

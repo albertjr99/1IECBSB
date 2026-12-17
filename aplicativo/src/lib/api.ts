@@ -8,6 +8,8 @@ import { Platform } from "react-native";
 
 export const API = (process.env.EXPO_PUBLIC_API_URL ?? (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ?? "https://1iecbsb.vercel.app").replace(/\/$/, "");
 
+import { definirManutencao } from "./manutencao";
+
 const CHAVE = "iecb.sessao";
 let token: string | null = null;
 let aoExpirar: (() => void) | null = null;
@@ -47,7 +49,9 @@ export async function chamar<T>(acao: string, dados?: unknown): Promise<T> {
   } catch {
     throw new ErroApi("Sem conexão com a internet. Tente de novo.", false, true);
   }
-  const j = (await r.json().catch(() => null)) as { ok?: boolean; dados?: T; erro?: string; sessao?: boolean } | null;
+  const j = (await r.json().catch(() => null)) as { ok?: boolean; dados?: T; erro?: string; sessao?: boolean; manutencao?: boolean; titulo?: string; texto?: string } | null;
+  // servidor em manutenção: o app mostra a tela de ajustes; ao voltar, some sozinha
+  definirManutencao(j?.manutencao ? { titulo: j.titulo ?? "Estamos em ajustes", texto: j.texto ?? j.erro ?? "" } : null);
   if (!r.ok || !j?.ok) {
     if (j?.sessao) { await definirToken(null); aoExpirar?.(); }
     throw new ErroApi(j?.erro ?? "Não foi possível falar com a igreja agora.", !!j?.sessao);

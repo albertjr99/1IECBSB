@@ -1,13 +1,14 @@
 # Lembretes de escala (6 dias, 2 dias e 2 horas antes) para o app da tela de início.
-# A cada 10 minutos chama o site, que envia só o que está na hora e ainda não saiu
-# (src/server/lembretes-escala.ts). O agendamento da Vercel no plano gratuito roda
-# uma vez por dia, por isso este. O GitHub pode atrasar alguns minutos; o lembrete
-# continua valendo dentro da janela dele.
+# A cada 30 minutos, das 6h às 23h59 (Brasília), chama o site, que envia só o que
+# está na hora e ainda não saiu (src/server/lembretes-escala.ts). À noite não roda:
+# cada chamada acorda o banco (Neon), e o plano gratuito tem horas de uso contadas.
+# O agendamento da Vercel no plano gratuito roda uma vez por dia, por isso este.
+# O GitHub pode atrasar alguns minutos; o lembrete continua valendo na janela dele.
 name: Lembretes de escala
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/30 0-2,9-23 * * *"
   workflow_dispatch:
 
 concurrency:

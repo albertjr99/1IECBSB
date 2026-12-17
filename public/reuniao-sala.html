@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
+<meta name="theme-color" content="#002A47" />
+<title>Reunião online · IECB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* Sala de reunião da igreja: o vídeo (Daily) dentro da identidade visual da IECB. */
+  :root { --noite: #002A47; --azul: #00436F; --ceu: #D9E6EF; --medio: #5B7F99; --cruz: #CC2127; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--noite); color: #fff; font-family: Montserrat, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 10px) 14px 10px; background: var(--noite); border-bottom: 1px solid rgba(217,230,239,.12); }
+  header img { width: 34px; height: 34px; flex: none; }
+  .tit { flex: 1; min-width: 0; }
+  .tit small { display: block; font-size: 10px; font-weight: 700; letter-spacing: .18em; color: var(--ceu); opacity: .8; }
+  .tit b { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sair { flex: none; height: 38px; padding: 0 16px; border-radius: 999px; border: 1.5px solid rgba(217,230,239,.35); background: transparent; color: #fff; font: 700 13px Montserrat, sans-serif; cursor: pointer; }
+  .sair:active { background: rgba(217,230,239,.12); }
+  main { position: relative; flex: 1; min-height: 0; background: #001D31; }
+  main iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .estado { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center; }
+  .estado h1 { margin: 0; font-size: 21px; font-weight: 700; }
+  .estado p { margin: 0; max-width: 340px; font-size: 14.5px; line-height: 1.55; color: var(--ceu); font-weight: 500; }
+  .estado button { margin-top: 6px; height: 48px; padding: 0 26px; border: 0; border-radius: 999px; background: #fff; color: var(--noite); font: 700 15px Montserrat, sans-serif; cursor: pointer; }
+  .roda { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(217,230,239,.25); border-top-color: #fff; animation: g 0.9s linear infinite; }
+  @keyframes g { to { transform: rotate(360deg); } }
+  .some { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <img src="/marca/logo-simbolo-branca.svg" alt="" />
+  <div class="tit"><small>REUNIÃO ONLINE</small><b id="titulo">Igreja</b></div>
+  <button class="sair some" id="sair" type="button">Sair</button>
+</header>
+<main id="palco">
+  <div class="estado" id="carregando"><div class="roda"></div><p>Preparando a sala…</p></div>
+  <div class="estado some" id="fim">
+    <h1>Você saiu da reunião</h1>
+    <p>Se quiser voltar, toque em “Entrar” de novo enquanto a reunião estiver acontecendo.</p>
+    <button type="button" id="voltar">Voltar ao app</button>
+  </div>
+  <div class="estado some" id="erro"><h1>Não foi possível abrir a sala</h1><p id="erroTxt">Confira a internet e tente de novo.</p><button type="button" id="fechar">Voltar ao app</button></div>
+</main>
+<script src="https://unpkg.com/@daily-co/daily-js@0.85.0/dist/daily-iframe.js" crossorigin="anonymous"></script>
+<script>
+(function () {
+  var p = new URLSearchParams(location.hash.slice(1));
+  var url = p.get("u") || "", token = p.get("t") || "", titulo = p.get("n") || "Reunião";
+  // o link vem do nosso servidor; o fragmento (#) não é enviado a ninguém
+  history.replaceState(null, "", location.pathname);
+  document.getElementById("titulo").textContent = titulo;
+  var $ = function (id) { return document.getElementById(id); };
+  function avisar(evento) {
+    var m = { tipo: "iecb-reuniao", evento: evento };
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m));
+    else if (window.parent !== window) window.parent.postMessage(m, location.origin);
+  }
+  function mostrar(id) { ["carregando", "fim", "erro"].forEach(function (k) { $(k).classList.toggle("some", k !== id); }); }
+  function erro(t) { $("erroTxt").textContent = t; mostrar("erro"); $("sair").classList.add("some"); }
+  $("voltar").onclick = $("fechar").onclick = function () { avisar("fechar"); };
+  if (!/^https:\/\/[a-z0-9-]+\.daily\.co\/[A-Za-z0-9_-]+$/.test(url) || !token) return erro("Este link de reunião não é válido. Abra pelo aplicativo da igreja.");
+  if (!window.DailyIframe) return erro("O serviço de vídeo não carregou. Confira a internet e tente de novo.");
+  // cores da marca: noite ao fundo, céu nos detalhes, branco no texto
+  var frame = window.DailyIframe.createFrame($("palco"), {
+    showLeaveButton: false, showFullscreenButton: true, lang: "pt-BR",
+    iframeStyle: { position: "absolute", inset: "0", width: "100%", height: "100%", border: "0" },
+    theme: { colors: {
+      accent: "#D9E6EF", accentText: "#002A47",
+      background: "#002A47", backgroundAccent: "#0A3B5E",
+      baseText: "#FFFFFF", border: "#1E4D70",
+      mainAreaBg: "#001D31", mainAreaBgAccent: "#0A3B5E", mainAreaText: "#FFFFFF",
+      supportiveText: "#A9C2D4",
+    } },
+  });
+  frame.on("joined-meeting", function () { mostrar(null); $("sair").classList.remove("some"); avisar("entrou"); });
+  frame.on("left-meeting", function () { $("sair").classList.add("some"); mostrar("fim"); frame.destroy(); avisar("saiu"); });
+  frame.on("error", function (e) { erro((e && e.errorMsg && /expired|exp|nbf/i.test(e.errorMsg)) ? "A reunião ainda não começou ou já terminou." : "A conexão com a sala falhou. Confira a internet e tente de novo."); });
+  frame.on("loaded", function () { mostrar(null); });
+  $("sair").onclick = function () { frame.leave(); };
+  frame.join({ url: url, token: token }).catch(function () { erro("A conexão com a sala falhou. Confira a internet e tente de novo."); });
+})();
+</script>
+</body>
+</html>

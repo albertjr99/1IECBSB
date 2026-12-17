@@ -38,9 +38,9 @@ export type Destino = "todos" | string[];
 type Mensagem = { titulo: string; texto: string; dados?: Record<string, string> };
 
 /** `soWeb`: só o app pela tela de início (o APK agenda os próprios lembretes de escala). */
-export async function enviarPush(destino: Destino, msg: Mensagem, opcoes: { soWeb?: boolean } = {}): Promise<{ aparelhos: number; membros: number }> {
+export async function enviarPush(destino: Destino, msg: Mensagem, opcoes: { soWeb?: boolean; exceto?: string[] } = {}): Promise<{ aparelhos: number; membros: number; falhou?: boolean }> {
   try {
-    const membros = (await lerMembros()).filter((m) => m.situacao === "ativo" && (destino === "todos" || destino.includes(m.id)));
+    const membros = (await lerMembros()).filter((m) => m.situacao === "ativo" && (destino === "todos" || destino.includes(m.id)) && !opcoes.exceto?.includes(m.id));
     const todos = membros.flatMap((m) => (m.aparelhos ?? []).map((a) => a.token)).filter((t) => !opcoes.soWeb || t.startsWith(WEB));
     if (!todos.length) return { aparelhos: 0, membros: 0 };
     const invalidos = new Set<string>();
@@ -65,7 +65,7 @@ export async function enviarPush(destino: Destino, msg: Mensagem, opcoes: { soWe
     return { aparelhos: todos.length - invalidos.size, membros: membros.length };
   } catch (e) {
     console.error("push", e);
-    return { aparelhos: 0, membros: 0 };
+    return { aparelhos: 0, membros: 0, falhou: true };
   }
 }
 
@@ -75,5 +75,10 @@ export async function avisarUmaVez(chave: string, destino: Destino, msg: Mensage
   const feitos = (await ler<string[]>("push-enviados")) ?? [];
   if (feitos.includes(chave)) return;
   await gravar("push-enviados", [chave, ...feitos].slice(0, 3000));
-  await enviarPush(destino, msg);
+  const r = await enviarPush(destino, msg);
+  // falhou (ex.: banco fora do ar): desmarca para tentar de novo na próxima rodada
+  if (r.falhou) {
+    const agora = (await ler<string[]>("push-enviados").catch(() => null)) ?? [];
+    await gravar("push-enviados", agora.filter((k) => k !== chave)).catch(() => null);
+  }
 }

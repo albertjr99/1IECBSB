@@ -3,12 +3,12 @@
  * Reuniões online. Tudo o que é decidido aqui aparece no app na hora.
  */
 import { FotosAchatadas } from "./FotosAchatadas";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bell, BookOpen, Check, Copy, Download, KeyRound, Loader2, Music, Pencil, Plus, Search, Send, Smartphone, Trash2, UserCheck, UserX, Users, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   listarMembrosPainel, listarReunioesPainel,
-  aprovadoresPainel, aprovadoresSalvar, cancelarReuniaoPainel, enviarNotificacaoPainel, removerMembroPainel, resumoAparelhosPainel, salvarMembroPainel, salvarReuniaoPainel, senhaProvisoriaMembro, situacaoMembroPainel,
+  aprovadoresPainel, aprovadoresSalvar, organizadoresReuniaoPainel, organizadoresReuniaoSalvar, cancelarReuniaoPainel, enviarNotificacaoPainel, removerMembroPainel, resumoAparelhosPainel, salvarMembroPainel, salvarReuniaoPainel, senhaProvisoriaMembro, situacaoMembroPainel,
 } from "@/lib/api-membros";
 import { importarLivroBibliaPainel, situacaoBibliaPainel } from "@/lib/api-biblia";
 import { SITUACAO_MEMBRO_ROTULO, TIPO_CONTRIBUICAO, linkDaSala, reais, salaAberta, soDigitos, type MembroPublico, type SituacaoMembro } from "@/lib/membros";
@@ -67,6 +67,7 @@ export function ModuloMembros() {
 
       <FotosAchatadas />
       <AprovacaoPeloApp lista={lista} />
+      <OrganizadoresReuniao lista={lista} />
       <EnviarAviso />
       <BibliaDoApp />
 
@@ -268,32 +269,32 @@ export function ModuloReunioes() {
 
 /** Notificação no celular dos membros que usam o app das lojas. */
 /** Quem aprova cadastros pelo celular: recebe aviso a cada novo cadastro e aprova no app. */
-function AprovacaoPeloApp({ lista }: { lista: MembroPublico[] | null }) {
+type EscolhaCfg = { titulo: string; Icone: typeof Users; com: (nomes: string) => ReactNode; sem: string; aviso?: ReactNode; carregar: () => Promise<{ ids: string[] }>; salvar: (ids: string[]) => Promise<{ ids: string[] }>; ok: string; max: number };
+function EscolherPessoasApp({ lista, cfg }: { lista: MembroPublico[] | null; cfg: EscolhaCfg }) {
   const [ids, setIds] = useState<string[] | null>(null);
   const [aberto, setAberto] = useState(false);
   const [marcados, setMarcados] = useState<string[]>([]);
   const [busca, setBusca] = useState("");
   const [indo, setIndo] = useState(false);
-  useEffect(() => { aprovadoresPainel().then((r) => setIds(r.ids)).catch(() => setIds([])); }, []);
+  useEffect(() => { cfg.carregar().then((r) => setIds(r.ids)).catch(() => setIds([])); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const ativos = (lista ?? []).filter((m) => m.situacao === "ativo");
   const nomes = (ids ?? []).map((id) => ativos.find((m) => m.id === id)?.nome).filter(Boolean) as string[];
   const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const visiveis = ativos.filter((m) => marcados.includes(m.id) || (busca.trim().length >= 2 && norm(`${m.nome} ${m.celular}`).includes(norm(busca))));
   const salvar = async () => {
     setIndo(true);
-    try { const r = await aprovadoresSalvar({ data: { ids: marcados } }); setIds(r.ids); setAberto(false); toast.success("Aprovação pelo app atualizada."); }
+    try { const r = await cfg.salvar(marcados); setIds(r.ids); setAberto(false); toast.success(cfg.ok); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setIndo(false); }
   };
   return (
     <section className="ef-peca grid gap-4 px-6 py-5">
       <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
         <div>
-          <p className="ef-h2 flex items-center gap-2"><UserCheck size={17} /> Aprovação pelo app</p>
+          <p className="ef-h2 flex items-center gap-2"><cfg.Icone size={17} /> {cfg.titulo}</p>
           <p className="mt-1.5 text-[14px] text-p-suave">
-            {ids === null ? "Carregando…" : nomes.length
-              ? <>Recebem aviso a cada novo cadastro e aprovam pelo celular: <strong className="text-p-texto">{nomes.join(", ")}</strong>.</>
-              : "Escolha quem recebe aviso a cada novo cadastro e aprova pelo próprio celular (Mais › Cadastros no app)."}
+            {ids === null ? "Carregando…" : nomes.length ? cfg.com(nomes.join(", ")) : cfg.sem}
           </p>
+          {cfg.aviso}
         </div>
         {!aberto && <button onClick={() => { setMarcados(ids ?? []); setBusca(""); setAberto(true); }} className="ef-btn ef-btn-sec"><Users size={15} /> {nomes.length ? "Alterar" : "Escolher pessoas"}</button>}
       </div>
@@ -327,6 +328,26 @@ function AprovacaoPeloApp({ lista }: { lista: MembroPublico[] | null }) {
       )}
     </section>
   );
+}
+
+function AprovacaoPeloApp({ lista }: { lista: MembroPublico[] | null }) {
+  return <EscolherPessoasApp lista={lista} cfg={{
+    titulo: "Aprovação pelo app", Icone: UserCheck, max: 12, ok: "Aprovação pelo app atualizada.",
+    com: (n) => <>Recebem aviso a cada novo cadastro e aprovam pelo celular: <strong className="text-p-texto">{n}</strong>.</>,
+    sem: "Escolha quem recebe aviso a cada novo cadastro e aprova pelo próprio celular (Mais › Cadastros no app).",
+    carregar: () => aprovadoresPainel(), salvar: (ids) => aprovadoresSalvar({ data: { ids } }),
+  }} />;
+}
+
+function OrganizadoresReuniao({ lista }: { lista: MembroPublico[] | null }) {
+  const [ligado, setLigado] = useState<boolean | null>(null);
+  return <EscolherPessoasApp lista={lista} cfg={{
+    titulo: "Reuniões online", Icone: Video, max: 80, ok: "Quem marca reuniões foi atualizado.",
+    com: (n) => <>Pastores, administradores do app e líderes de ministério já podem marcar reuniões por vídeo. Também podem: <strong className="text-p-texto">{n}</strong>.</>,
+    sem: "Pastores, administradores do app e líderes de ministério já podem marcar reuniões por vídeo no app. Escolha outras pessoas (diaconisas, presbíteros…) que também podem.",
+    aviso: ligado === false ? <p className="mt-2 text-[13px] font-semibold text-amber-700">O serviço de vídeo ainda não está ligado: falta a chave do Daily (DAILY_API_KEY) nas variáveis da Vercel.</p> : null,
+    carregar: () => organizadoresReuniaoPainel().then((r) => { setLigado(r.configurado); return r; }), salvar: (ids) => organizadoresReuniaoSalvar({ data: { ids } }),
+  }} />;
 }
 
 function EnviarAviso() {

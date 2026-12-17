@@ -109,7 +109,7 @@ export const publicarBoletim = createServerFn({ method: "POST" })
     if (data.publicar) {
       const { avisarUmaVez } = await import("../server/push");
       const { dataBR } = await import("./datas");
-      await avisarUmaVez(`boletim:${b.id}`, "todos", { titulo: "Boletim da semana", texto: `O boletim de ${dataBR(b.data)} já está no aplicativo.`, dados: { tela: "boletim", data: b.data } });
+      await avisarUmaVez(`boletim-semana:${b.data}`, "todos", { titulo: "Novo boletim", texto: `O boletim de ${dataBR(b.data)} já está no aplicativo. Toque para ler.`, dados: { tela: "boletim", data: b.data } });
     }
     return { ok: true, publicadoEm: b.publicadoEm, atualizadoEm: b.atualizadoEm };
   });
