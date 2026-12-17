@@ -212,6 +212,10 @@ export type EventoAgenda = {
   dataOficial?: string;
   /** ministério responsável */
   responsavel?: string;
+  /** inscrições pelo app (retiros, congressos…), com a mesma ficha dos eventos do site */
+  inscricoes?: import("./conteudo").InscricoesEvento;
+  /** texto que aparece no app na página de inscrição */
+  descricao?: string;
   /** equipe de apoio */
   apoio?: string;
   /** ação prevista */

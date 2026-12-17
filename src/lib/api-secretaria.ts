@@ -262,7 +262,7 @@ export const secCertidaoExcluir = createServerFn({ method: "POST" })
 
 // ─── Calendário do próximo ano (painel) ─────────────────────────────────────
 
-type EventoEntrada = { id?: string; data: string; dataFim?: string; hora?: string; titulo: string; tipo: TipoEvento; local?: string; bloqueia?: boolean; responsavel?: string; apoio?: string; acao?: string; situacao?: string; obs?: string };
+type EventoEntrada = { id?: string; data: string; dataFim?: string; hora?: string; titulo: string; tipo: TipoEvento; local?: string; bloqueia?: boolean; responsavel?: string; apoio?: string; acao?: string; situacao?: string; obs?: string; inscricoes?: import("./conteudo").InscricoesEvento; descricao?: string };
 
 export const secEventoSalvar = createServerFn({ method: "POST" })
   .validator((d: EventoEntrada) => {
@@ -279,7 +279,13 @@ export const secEventoSalvar = createServerFn({ method: "POST" })
     const s = await exigirAcesso("secretaria");
     const a = await lerAgenda();
     if (!data.data.startsWith(String(a.ano))) throw new Error(`O calendário é de ${a.ano}.`);
-    const base = { data: data.data, dataFim: data.dataFim && data.dataFim > data.data ? data.dataFim : undefined, hora: limpa(data.hora, 5), titulo: data.titulo.trim().slice(0, 90), tipo: data.tipo, local: limpa(data.local, 80), bloqueia: Boolean(data.bloqueia), responsavel: limpa(data.responsavel, 80), apoio: limpa(data.apoio, 80), acao: limpa(data.acao, 200), situacao: limpa(data.situacao, 30), obs: limpa(data.obs, 600) };
+    const ins = data.inscricoes;
+    const inscricoes = ins ? {
+      ativo: Boolean(ins.ativo), vagas: Math.max(0, Math.round(Number(ins.vagas) || 0)), ate: dataOk(ins.ate) ? ins.ate : "",
+      valorCentavos: Math.max(0, Math.round(Number(ins.valorCentavos) || 0)), familiares: Boolean(ins.familiares), gratisAte: Math.max(0, Math.round(Number(ins.gratisAte) || 0)),
+      ...(Array.isArray(ins.perguntas) ? { perguntas: ins.perguntas.slice(0, 30) } : {}),
+    } : undefined;
+    const base = { data: data.data, dataFim: data.dataFim && data.dataFim > data.data ? data.dataFim : undefined, hora: limpa(data.hora, 5), titulo: data.titulo.trim().slice(0, 90), tipo: data.tipo, local: limpa(data.local, 80), bloqueia: Boolean(data.bloqueia), responsavel: limpa(data.responsavel, 80), apoio: limpa(data.apoio, 80), acao: limpa(data.acao, 200), situacao: limpa(data.situacao, 30), obs: limpa(data.obs, 600), inscricoes, descricao: limpa(data.descricao, 1200) };
     const e = data.id ? a.eventos.find((x) => x.id === data.id) : undefined;
     if (e) Object.assign(e, base); else a.eventos.push({ id: novoId("ev"), ...base });
     await gravarAgenda(a);
@@ -338,6 +344,19 @@ export const secPedidoDecidir = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Painel: compromissos dos boletins e do site que ainda não estão no calendário da secretaria. */
+export const secAgendaSugestoes = createServerFn({ method: "GET" }).handler(async () => {
+  const { exigirAcesso } = await import("../server/auth");
+  const { lerAgenda } = await import("../server/secretaria");
+  const { eventosDaIgreja } = await import("../server/agenda-unificada");
+  await exigirAcesso("secretaria");
+  const a = await lerAgenda();
+  const hoje = await diaHoje();
+  const desde = hoje > `${a.ano}-01-01` ? hoje : `${a.ano}-01-01`;
+  const base = a.eventos.map(({ exemplo: _e, pedidoId: _p, obs: _o, inscricoes: _i, descricao: _d, ...e }) => e);
+  return { sugestoes: (await eventosDaIgreja(desde, `${a.ano}-12-31`, base)).sort((x, y) => x.data.localeCompare(y.data)) };
+});
+
 export const secAgendaConfig = createServerFn({ method: "POST" })
   .validator((d: { pedidosAte?: string }) => d)
   .handler(async ({ data }) => {
@@ -370,7 +389,7 @@ export const agVer = createServerFn({ method: "GET" }).handler(async () => {
   const ate = `${Math.max(a.ano, anoAtual)}-12-31`;
   const antes = anoAtual < a.ano ? (await lerAgenda(anoAtual)).eventos : [];
   const { eventosDaIgreja } = await import("../server/agenda-unificada");
-  const base: import("../server/agenda-unificada").EventoUnificado[] = [...antes.filter((e) => (e.dataFim ?? e.data) >= desde), ...a.eventos].map(({ exemplo: _e, pedidoId: _p, obs: _o, ...e }) => e);
+  const base: import("../server/agenda-unificada").EventoUnificado[] = [...antes.filter((e) => (e.dataFim ?? e.data) >= desde), ...a.eventos].map(({ exemplo: _e, pedidoId: _p, obs: _o, inscricoes: ins, descricao: _d, ...e }) => ({ ...e, ...(ins?.ativo ? { eventoId: `ag-${e.id}`, inscricoes: true } : {}) }));
   const extras = await eventosDaIgreja(desde, ate, base);
   return {
     ano: a.ano,

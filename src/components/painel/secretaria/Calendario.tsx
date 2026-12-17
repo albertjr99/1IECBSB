@@ -4,10 +4,12 @@
  * e a secretaria aprovam ou não (com o motivo, se quiserem) e tudo vira a
  * agenda oficial.
  */
-import { useMemo, useState } from "react";
-import { CalendarPlus, Check, ChevronDown, Clock, Lock, MapPin, Pencil, Trash2, Unlock, Users, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarPlus, Check, ChevronDown, Clock, Lock, MapPin, Newspaper, Pencil, Ticket, Trash2, Unlock, Users, X } from "lucide-react";
 import { toast } from "sonner";
-import { secAgendaConfig, secEventoExcluir, secEventoSalvar, secPedidoDecidir } from "@/lib/api-secretaria";
+import { secAgendaConfig, secAgendaSugestoes, secEventoExcluir, secEventoSalvar, secPedidoDecidir } from "@/lib/api-secretaria";
+import type { Evento } from "@/lib/conteudo";
+import { ConfigInscricoes } from "../Inscricoes";
 import { MESES, SITUACAO_PEDIDO_ROTULO, SITUACOES_EVENTO, TIPO_EVENTO_ROTULO, diaDaSemana, diasDoEvento, somarDias, type EventoAgenda, type PedidoAgenda, type TipoEvento } from "@/lib/secretaria";
 import { cn } from "@/lib/utils";
 import { Camada } from "../Camada";
@@ -134,6 +136,8 @@ export function Calendario({ dados, aoMudar }: { dados: Dados; aoMudar: () => vo
         )}
       </section>
 
+      <ForaDoCalendario ano={ano} versao={ag.eventos.length} aoPor={(x) => setEditando(x)} />
+
       {/* o ano inteiro */}
       <section>
         <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-p-texto-2">
@@ -163,7 +167,7 @@ export function Calendario({ dados, aoMudar }: { dados: Dados; aoMudar: () => vo
                       <li key={e.id} className={cn("group flex items-start gap-2 text-[13px]", e.titulo === "Santa Ceia" && "text-p-suave")}>
                         <span className="ef-num w-[84px] shrink-0 text-p-suave">{periodo(e)}</span>
                         <span className={cn("mt-1.5 size-2 shrink-0", e.pedidoId ? "bg-[var(--sec-s3)]" : e.bloqueia ? "bg-[var(--sec-s1)]" : e.titulo === "Santa Ceia" ? "bg-transparent" : "bg-[var(--sec-s2)]")} />
-                        <span className={cn("min-w-0 flex-1", e.titulo !== "Santa Ceia" && "text-p-texto")}>{e.titulo}{e.departamento && <span className="text-p-suave"> · {e.departamento}</span>}{e.bloqueia && <Lock size={11} className="ml-1 inline text-p-suave" aria-label="Reservado" />}</span>
+                        <span className={cn("min-w-0 flex-1", e.titulo !== "Santa Ceia" && "text-p-texto")}>{e.titulo}{e.departamento && <span className="text-p-suave"> · {e.departamento}</span>}{e.bloqueia && <Lock size={11} className="ml-1 inline text-p-suave" aria-label="Reservado" />}{e.inscricoes?.ativo && <Ticket size={12} className="ml-1 inline text-p-acento" aria-label="Inscrições pelo app" />}</span>
                         <button onClick={() => setEditando(e)} className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100" aria-label="Editar"><Pencil size={13} className="text-p-suave" /></button>
                       </li>
                     ))}
@@ -269,10 +273,15 @@ function DiaAberto({ dia, info, aoFechar, aoNovo, aoEditar, aoDecidir }: {
 function EditarEvento({ ev, ano, aoFechar, aoSalvar }: { ev: Edicao; ano: number; aoFechar: () => void; aoSalvar: () => void }) {
   const [f, setF] = useState({ titulo: ev.titulo ?? "", data: ev.data, dataFim: ev.dataFim ?? "", hora: ev.hora ?? "", tipo: (ev.tipo ?? "igreja") as TipoEvento, local: ev.local ?? "", bloqueia: Boolean(ev.bloqueia), responsavel: ev.responsavel ?? "", apoio: ev.apoio ?? "", acao: ev.acao ?? "", situacao: ev.situacao ?? "", obs: ev.obs ?? "" });
   const [salvando, setSalvando] = useState(false);
+  const [insc, setInsc] = useState(ev.inscricoes);
+  const [descricao, setDescricao] = useState(ev.descricao ?? "");
   const campo = "ef-campo !h-10 !text-[14.5px]";
+  // a ficha de inscrição é a mesma dos eventos do site
+  const comoEvento: Evento = { id: `ag-${ev.id ?? "novo"}`, titulo: f.titulo, data: f.data, dataFim: f.dataFim, horario: f.hora, local: f.local, descricao, imagem: "", rotuloLink: "", link: "", destaque: false, publicado: true, inscricoes: insc };
+  const mudarInsc = (fn: (d: Evento) => void) => { const d = structuredClone(comoEvento); fn(d); setInsc(d.inscricoes); };
   const salvar = async () => {
     setSalvando(true);
-    try { await secEventoSalvar({ data: { id: ev.id, ...f, dataFim: f.dataFim || undefined } }); toast.success("Compromisso salvo no calendário."); aoSalvar(); }
+    try { await secEventoSalvar({ data: { id: ev.id, ...f, dataFim: f.dataFim || undefined, inscricoes: insc, descricao } }); toast.success(insc?.ativo ? "Salvo. As inscrições já aparecem no app." : "Compromisso salvo no calendário."); aoSalvar(); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setSalvando(false); }
   };
   const excluir = async () => {
@@ -309,6 +318,11 @@ function EditarEvento({ ev, ano, aoFechar, aoSalvar }: { ev: Edicao; ano: number
               <input type="checkbox" checked={f.bloqueia} onChange={(e) => setF({ ...f, bloqueia: e.target.checked })} className="mt-1 size-4 accent-[var(--p-acento)]" />
               <span><span className="block text-[13.5px] font-bold text-p-texto">Reservar o dia para a igreja toda</span><span className="block text-[12.5px] text-p-suave">Os líderes não conseguem pedir este dia para os departamentos.</span></span>
             </label>
+            <div className="grid gap-2">
+              <ConfigInscricoes ev={comoEvento} mudar={mudarInsc} />
+              {insc?.ativo && <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Texto para a página de inscrição no app</span><textarea value={descricao} onChange={(e) => setDescricao(e.target.value.slice(0, 1200))} rows={3} placeholder="Ex.: Quatro dias de comunhão, palavra e descanso. Saída de ônibus às 7h da igreja." className="ef-campo !text-[14px]" /></label>}
+              {insc?.ativo && !ev.id && <p className="text-[12.5px] text-p-suave">Salve o compromisso para ver a lista de inscritos.</p>}
+            </div>
             {f.data && <p className="text-[12.5px] text-p-suave">{dataLonga(f.data)}{f.dataFim && f.dataFim > f.data ? ` até ${dataLonga(f.dataFim)} (${diasDoEvento({ data: f.data, dataFim: f.dataFim }).length} dias)` : ""}</p>}
           </div>
           <footer className="flex items-center justify-between gap-2 border-t border-p-borda px-6 py-3">
@@ -337,5 +351,34 @@ function Recusar({ p, aoFechar, aoConfirmar }: { p: PedidoAgenda; aoFechar: () =
         </div>
       </div>
     </Camada>
+  );
+}
+
+/** O que está nos boletins publicados e no site e ainda não entrou no calendário: um clique para pôr. */
+function ForaDoCalendario({ ano, versao, aoPor }: { ano: number; versao: number; aoPor: (e: Edicao) => void }) {
+  const [l, setL] = useState<Awaited<ReturnType<typeof secAgendaSugestoes>>["sugestoes"] | null>(null);
+  const [aberto, setAberto] = useState(false);
+  useEffect(() => { secAgendaSugestoes().then((r) => setL(r.sugestoes)).catch(() => setL([])); }, [versao]);
+  if (!l?.length) return null;
+  const vistas = aberto ? l : l.slice(0, 5);
+  return (
+    <section className="ef-peca">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-p-borda px-5 py-3.5">
+        <div>
+          <h3 className="flex items-center gap-2 text-[15px] font-bold text-p-texto"><Newspaper size={16} className="text-p-acento" /> Nos boletins e no site, fora do calendário <span className="ef-num text-p-suave">· {l.length}</span></h3>
+          <p className="mt-0.5 text-[12.5px] text-p-suave">Já aparecem na Agenda da igreja do app. Ponha no calendário para editar, reservar o dia ou abrir inscrições pelo app.</p>
+        </div>
+      </header>
+      <ul className="divide-y divide-p-borda">
+        {vistas.map((e) => (
+          <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-2.5 text-[13.5px]">
+            <span className="ef-num w-[150px] shrink-0 whitespace-nowrap text-p-suave">{dataCurta(e.data)}{e.hora ? ` · ${e.hora}` : ""}</span>
+            <span className="min-w-0 flex-1 text-p-texto">{e.titulo} <span className="text-[12px] text-p-suave">· {e.origem === "site" ? "site" : "boletim"}</span></span>
+            {e.data.startsWith(String(ano)) && <button onClick={() => aoPor({ data: e.data, dataFim: e.dataFim, hora: e.hora, titulo: e.titulo, tipo: e.tipo, local: e.local })} className="ef-btn ef-btn-sec !h-8 !text-[11px]"><CalendarPlus size={13} /> Pôr no calendário</button>}
+          </li>
+        ))}
+      </ul>
+      {l.length > 5 && <button onClick={() => setAberto(!aberto)} className="w-full border-t border-p-borda px-5 py-2.5 text-[12.5px] font-semibold text-p-acento">{aberto ? "Mostrar menos" : `Ver todos (${l.length})`}</button>}
+    </section>
   );
 }

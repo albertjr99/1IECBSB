@@ -6,7 +6,7 @@
  */
 import type { EventoAgenda, TipoEvento } from "@/lib/secretaria";
 
-export type EventoUnificado = Omit<EventoAgenda, "exemplo" | "pedidoId" | "obs"> & {
+export type EventoUnificado = Omit<EventoAgenda, "exemplo" | "pedidoId" | "obs" | "inscricoes" | "descricao"> & {
   /** de onde veio quando não é da secretaria */
   origem?: "boletim" | "site";
   /** evento do site com inscrições pelo app */

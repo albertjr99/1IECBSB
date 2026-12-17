@@ -138,14 +138,14 @@ export const appInicio = sem(async () => {
 /** Eventos com inscrição aberta pelo app (o Início mostra o primeiro). */
 async function inscricoesParaMim(euId: string) {
   try {
-    const { obterConteudoPublico } = await import("./api");
+    const { eventosPublicados } = await import("../server/inscricoes");
     const { ler } = await import("../server/armazem");
     const { diaBrasilia } = await import("./datas");
     const { inscricoesAbertas } = await import("./inscricoes");
     const hoje = diaBrasilia();
     const todas = (await ler<Record<string, { membroId: string }[]>>("eventos:inscricoes")) ?? {};
-    return (await obterConteudoPublico()).eventos.itens
-      .filter((e) => e.publicado !== false && inscricoesAbertas(e, hoje))
+    return (await eventosPublicados())
+      .filter((e) => inscricoesAbertas(e, hoje))
       .sort((a, b) => a.data.localeCompare(b.data)).slice(0, 3)
       .map((e) => ({ id: e.id, titulo: e.titulo, data: e.data, inscrito: (todas[e.id] ?? []).some((i) => i.membroId === euId) }));
   } catch { return []; }

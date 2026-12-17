@@ -7,9 +7,27 @@ const comValidacao = <T, R>(validar: (d: T) => T, h: (a: { data: T }) => Promise
 
 export async function lerTodas() { const { ler } = await import("./armazem"); return (await ler<Record<string, Inscricao[]>>(CHAVE)) ?? {}; }
 export async function gravarTodas(t: Record<string, Inscricao[]>) { const { gravar } = await import("./armazem"); await gravar(CHAVE, t); }
-async function eventosPublicados() {
+/**
+ * Eventos com inscrição: os publicados no site e os compromissos da agenda da
+ * secretaria com "Inscrições pelo app" ligado (id "ag-<id>").
+ */
+export async function eventosPublicados(): Promise<Evento[]> {
   const { obterConteudoPublico } = await import("@/lib/api");
-  return (await obterConteudoPublico()).eventos.itens.filter((e) => e.publicado !== false);
+  const site = (await obterConteudoPublico()).eventos.itens.filter((e) => e.publicado !== false);
+  return [...site, ...(await eventosDaAgenda())];
+}
+export async function eventosDaAgenda(): Promise<Evento[]> {
+  try {
+    const { lerAgenda, ANO_AGENDA } = await import("./secretaria");
+    const { diaBrasilia } = await import("@/lib/datas");
+    const anoAtual = Number(diaBrasilia().slice(0, 4));
+    const anos = [...new Set([anoAtual, ANO_AGENDA])];
+    const evs = (await Promise.all(anos.map((a) => lerAgenda(a)))).flatMap((a) => a.eventos);
+    return evs.filter((e) => e.inscricoes?.ativo).map((e) => ({
+      id: `ag-${e.id}`, titulo: e.titulo, data: e.data, dataFim: e.dataFim ?? "", horario: e.hora ? e.hora.replace(/^0/, "").replace(":00", "h").replace(":", "h") : "",
+      local: e.local ?? "", descricao: e.descricao ?? "", imagem: "", rotuloLink: "", link: "", destaque: false, publicado: true, inscricoes: e.inscricoes,
+    }) as Evento);
+  } catch { return []; }
 }
 /** Perguntas da ficha que valem (com texto e, se for de opções, com opções). */
 const perguntasValidas = (e: Evento) => (e.inscricoes?.perguntas ?? []).filter((p) => p.texto.trim() && (!(p.tipo === "escolha" || p.tipo === "varias") || (p.opcoes ?? []).some((o) => o.trim())))
