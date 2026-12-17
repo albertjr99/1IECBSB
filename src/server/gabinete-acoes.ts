@@ -16,7 +16,7 @@ async function quandoTexto(iso: string) {
 
 /** Pastor como o app vê: sem os vínculos internos. */
 function pastorPublico(p: PastorGabinete) {
-  return { id: p.id, nome: p.nome, cargo: p.cargo, foto: p.foto, local: p.local, duracao: p.duracao, atende: p.faixas.length > 0 };
+  return { id: p.id, nome: p.nome, cargo: p.cargo, foto: p.foto, local: p.local, duracao: p.duracao, atende: true };
 }
 
 async function avisar(membroIds: (string | undefined)[], titulo: string, texto: string, dados: Record<string, string> = { tela: "gabinete" }) {
@@ -75,8 +75,8 @@ export const appGabinetePedir = comValidacao((d: { pastorId: string; assunto: As
   if (pedidos.some((x) => x.membroId === eu.id && x.situacao === "aguardando" && Date.parse(x.inicio) > Date.now()))
     throw new Error("Você já tem um pedido aguardando resposta. Espere o pastor responder ou cancele o pedido.");
   const h = agendaDoPastor(p, pedidos, diaBrasilia()).flatMap((x) => x.horas).find((x) => x.inicio === new Date(data.inicio).toISOString());
-  if (!h) throw new Error("Este horário não está mais na agenda do pastor. Escolha outro.");
-  if (!h.livre) throw new Error("Alguém acabou de pedir este horário. Escolha outro.");
+  if (!h) throw new Error("Escolha um horário a partir de 3 horas de agora, das 8h às 21h.");
+  if (!h.livre) throw new Error("O pastor já tem uma conversa neste horário. Escolha outro.");
   const pedido: PedidoGabinete = { id: novoId("g"), membroId: eu.id, membroNome: eu.nome, pastorId: p.id, assunto: data.assunto, inicio: h.inicio, fim: h.fim, situacao: "aguardando", criadoEm: new Date().toISOString() };
   pedidos.push(pedido);
   await gravarPedidosGabinete(pedidos);
@@ -154,7 +154,7 @@ export async function responder(d: Resposta, pastorPermitido: (pastorId: string)
     await avisar([p.membroId], "Gabinete confirmado", `${nome} confirmou ${await quandoTexto(p.inicio)} · ${pastor.local}.`);
   } else if (d.acao === "sugerir") {
     if (p.situacao !== "aguardando" && p.situacao !== "sugerido") throw new Error("Este pedido já foi respondido.");
-    const h = agendaDoPastor(pastor, l, diaBrasilia(), Date.now(), 60, 2, p.id).flatMap((x) => x.horas).find((x) => x.inicio === new Date(d.inicio!).toISOString());
+    const h = agendaDoPastor(pastor, l, diaBrasilia(), Date.now(), 90, 1, p.id).flatMap((x) => x.horas).find((x) => x.inicio === new Date(d.inicio!).toISOString());
     if (!h || !h.livre) throw new Error("Este horário não está livre. Escolha outro.");
     p.situacao = "sugerido"; p.sugestao = { inicio: h.inicio, fim: h.fim };
     await avisar([p.membroId], "O pastor sugeriu outro horário", `${nome} sugeriu ${await quandoTexto(h.inicio)}. Abra o app para aceitar.`);
@@ -185,7 +185,7 @@ export async function dadosDoPastor(pastor: PastorGabinete, pedidos: PedidoGabin
     pendentes: deste.filter((p) => p.situacao === "aguardando" && Date.parse(p.inicio) > agora).sort((a, b) => a.criadoEm.localeCompare(b.criadoEm)),
     sugeridos: deste.filter((p) => p.situacao === "sugerido" && Date.parse(p.sugestao?.inicio ?? p.inicio) > agora),
     proximos: deste.filter((p) => p.situacao === "confirmado" && Date.parse(p.fim) > agora).sort((a, b) => a.inicio.localeCompare(b.inicio)),
-    agenda: agendaDoPastor(pastor, pedidos, diaBrasilia(), agora, 42, 0),
+    agenda: agendaDoPastor(pastor, pedidos, diaBrasilia(), agora, 60, 1),
   };
 }
 

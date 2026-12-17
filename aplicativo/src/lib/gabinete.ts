@@ -11,7 +11,7 @@ export type PedidoGabinete = {
   id: string; membroId: string; membroNome: string; pastorId: string; assunto: Assunto; inicio: string; fim: string; situacao: SituacaoPedido;
   sugestao?: { inicio: string; fim: string }; mensagem?: string; criadoEm: string; respondidoEm?: string; canceladoPor?: "membro" | "pastor";
 };
-export type HorarioLivre = { inicio: string; fim: string; hora: string; livre: boolean };
+export type HorarioLivre = { inicio: string; fim: string; hora: string; livre: boolean; preferido?: boolean };
 export type DiaAtendimento = { dia: string; horas: HorarioLivre[] };
 export type DadosGabinete = { pastores: PastorApp[]; meus: PedidoGabinete[]; pastor: { id: string; pendentes: number } | null };
 export type DadosPastor = {

@@ -640,7 +640,7 @@ const PASSOS: Passo[] = [
   { chip: "Votações", Icone: Vote, titulo: () => "Vote nas assembleias pelo celular", texto: () => "Quando a igreja abre uma votação, você recebe um aviso e vota com segurança, de onde estiver.", Cena: CenaVotacao },
   { chip: "Ofertar", Icone: HandHeart, titulo: () => "Dízimos e ofertas com Pix", texto: () => "Escolha dízimo, oferta ou missões, digite o valor e pague com Pix copia e cola ou QR Code, no app do seu banco.", Cena: CenaOfertar },
   { chip: "Gabinete", Icone: Briefcase, titulo: () => "Converse com o pastor", texto: () => "Escolha o pastor, o assunto e um horário livre no gabinete. Ele confirma ou sugere outro horário, e você é avisado no celular.", Cena: CenaGabinete },
-  { chip: "Palavra", Icone: BookOpen, titulo: () => "Plano de leitura e sermão de domingo", texto: () => "Siga um plano diário de leitura com lembrete e acompanhe o esboço do sermão, com os versículos e as suas anotações.", Cena: CenaPalavra },
+  { chip: "Palavra", Icone: BookOpen, titulo: () => "Plano de leitura e sermão de domingo", texto: () => "Siga um plano diário, leia em grupo com a igreja (quem já leu aparece com o check) e acompanhe o esboço do sermão.", Cena: CenaPalavra },
   { chip: "Do seu jeito", Icone: Bell, titulo: () => "Avisos na hora e o app do seu jeito", texto: () => "Receba os avisos da igreja, use o modo escuro, aumente a letra e entre com a sua biometria.", Cena: CenaAvisos },
   { chip: "Pronto", Icone: Check, titulo: () => "Tudo pronto!", texto: () => "Que este aplicativo ajude você a caminhar junto com a igreja todos os dias.", Cena: CenaFim },
 ];

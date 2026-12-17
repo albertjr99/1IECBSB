@@ -3,12 +3,15 @@
  * e uma leitura fixa. Tocar num capítulo abre a Bíblia; ao concluir, o capítulo
  * ganha o check e, no fim do dia, o dia inteiro.
  */
-import { router } from "expo-router";
-import { BellOff, BookOpen, Check, ChevronRight, Flame, PartyPopper, RotateCcw } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { BellOff, BookOpen, Check, ChevronRight, Flame, PartyPopper, RotateCcw, Users } from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, FlatList, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Tela } from "@/componentes/ui";
-import { Degrade, DEG_PROX, M, Ondas, sombra1, sombra2 } from "@/componentes/escalas/Pecas";
+import { Degrade, DEG_PROX, M, Ondas, Pilha, sombra1, sombra2 } from "@/componentes/escalas/Pecas";
+import { chamar } from "@/lib/api";
+import { gravarCache, lerCache } from "@/lib/cache";
+import type { Comunidade } from "./leitura-comunidade";
 import { PLANOS, ajustarCalendario, chaveCap, comecarPlano, definirLembrete, hojeBR, marcarCapitulo, nomeCap, pararPlano, situacao, usePlanoLeitura, type Cap, type Plano } from "@/lib/leitura";
 import { F, useTema } from "@/lib/tema";
 
@@ -20,6 +23,30 @@ const curta = (d: string) => `${Number(d.slice(8, 10))} de ${MESES[Number(d.slic
 const longa = (d: string) => `${SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()]}, ${Number(d.slice(8, 10))} de ${MESES_LONGOS[Number(d.slice(5, 7)) - 1]}`;
 const LARG = 84;
 const VAO = 10;
+
+/** Atalho para a comunidade da leitura: quem já leu hoje, com as fotos. */
+function CartaoComunidade({ estilo }: { estilo?: object }) {
+  const [c, setC] = useState<Comunidade | null>(null);
+  useFocusEffect(useCallback(() => {
+    lerCache<Comunidade>("leitura-comunidade").then((g) => g && setC((x) => x ?? g)).catch(() => {});
+    chamar<Comunidade>("leituraComunidade").then((r) => { setC(r); gravarCache("leitura-comunidade", r); }).catch(() => {});
+  }, []));
+  const total = c?.pessoas.length ?? 0;
+  return (
+    <Pressable onPress={() => router.push("/leitura-comunidade")} accessibilityRole="button"
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: M.rL, backgroundColor: pressed ? M.selBg : M.branco, ...sombra1, ...estilo })}>
+      {c && total ? <Pilha pessoas={(c.participo ? c.pessoas.filter((p) => p.leu) : c.pessoas).slice(0, 4).map((p) => ({ id: p.id, nome: p.nome, foto: p.foto }))} />
+        : <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: M.ceu, alignItems: "center", justifyContent: "center" }}><Users size={21} color={M.azul} /></View>}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.4, textTransform: "uppercase", color: M.medio }}>Leitura em grupo</Text>
+        <Text numberOfLines={2} style={{ fontFamily: F.negrito, fontSize: 14.5, color: M.grafite }}>
+          {!c ? "Comunidade da leitura anual" : c.participo ? `${c.leram} de ${total} já leram hoje` : total ? `Junte-se a ${total} ${total === 1 ? "pessoa" : "pessoas"} lendo juntas` : "Leia junto com a igreja"}
+        </Text>
+      </View>
+      <ChevronRight size={18} color={M.medio} />
+    </Pressable>
+  );
+}
 
 const abrirCap = (c: Cap, dia: number) => router.push(`/biblia?ref=${c.livro}.${c.cap}&dia=${dia}`);
 
@@ -85,6 +112,7 @@ export default function Leitura() {
             <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: M.medio, textAlign: "center" }}>Que a Palavra continue frutificando na sua vida.</Text>
           </View>
         )}
+        <CartaoComunidade />
         {planos(s ? "Começar outro plano" : "Escolha um plano")}
       </Tela>
     );
@@ -114,6 +142,8 @@ export default function Leitura() {
           <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: "#D9E6EF" }}>{s.feitosDias} de {s.plano.dias} dias lidos · {s.pct}%</Text>
           <View style={{ height: 5, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.2)", overflow: "hidden", marginTop: 4 }}><View style={{ width: `${Math.max(2, s.pct)}%`, height: 5, backgroundColor: "#fff" }} /></View>
         </View>
+
+        <CartaoComunidade estilo={{ marginHorizontal: 18 }} />
 
         <View onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
           <FlatList

@@ -86,14 +86,14 @@ export function ModuloGabinete() {
         )}
       </header>
 
-      {!ag.pastor.faixas.length && (
+      {!ag.pastor.membroId && (
         <div className="sec-ingresso sec-ingresso-falta flex flex-wrap items-center gap-4 p-5">
           <span className="sec-icone-3d sec-icone-3d-aviso grid size-12 shrink-0 place-items-center"><Clock size={22} /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-[16px] font-bold text-p-texto">Defina os horários de atendimento de {ag.pastor.nome}</p>
-            <p className="mt-0.5 text-[13.5px] text-p-suave">Os membros só conseguem pedir gabinete nos dias e horas que estiverem aqui.</p>
+            <p className="text-[16px] font-bold text-p-texto">Vincule o app de {ag.pastor.nome}</p>
+            <p className="mt-0.5 text-[13.5px] text-p-suave">Os membros pedem qualquer dia e horário. Com o login do app vinculado, o pastor recebe cada pedido no celular e aprova por lá.</p>
           </div>
-          <button onClick={() => setHorarios(true)} className="ef-btn ef-btn-pri !h-11 !rounded-full">Definir horários</button>
+          <button onClick={() => setHorarios(true)} className="ef-btn ef-btn-pri !h-11 !rounded-full">Vincular o app</button>
         </div>
       )}
 
@@ -285,12 +285,13 @@ function Semana({ ag }: { ag: Agenda }) {
         {dias.map((dia) => {
           const b = emBrasilia(`${dia}T15:00:00Z`);
           const bl = bloqueio(dia);
-          const horas = porDia.get(dia)?.horas ?? [];
+          // agenda aberta: aparecem só os horários pedidos ou marcados
+          const horas = (porDia.get(dia)?.horas ?? []).filter((h) => porInicio.has(h.inicio));
           return (
             <div key={dia} className={cn("grid min-w-[92px] content-start gap-1.5 rounded-2xl p-1.5", dia === hoje && "bg-p-realce")}>
               <div className="py-1 text-center"><p className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-p-suave">{NOMES_DIAS[b.semana]!.slice(0, 3)}</p><p className="ef-num text-[18px] font-bold text-p-acento">{p2(b.dia)}</p></div>
               {bl ? <p className="rounded-xl bg-[repeating-linear-gradient(135deg,var(--p-realce)_0_6px,transparent_6px_12px)] p-2 text-center text-[11px] text-p-suave"><CalendarOff size={13} className="mx-auto mb-1" />{bl.motivo || "Bloqueado"}</p>
-                : !horas.length ? <p className="px-1 pt-1 text-center text-[11px] leading-tight text-p-suave/70">{dia < hoje ? "passou" : "sem atendimento"}</p>
+                : !horas.length ? <p className="px-1 pt-1 text-center text-[11px] leading-tight text-p-suave/70">{dia < hoje ? "passou" : "livre"}</p>
                 : horas.map((h) => {
                   const o = porInicio.get(h.inicio);
                   return (
@@ -307,7 +308,6 @@ function Semana({ ag }: { ag: Agenda }) {
       <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-p-suave">
         <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-p-acento" />Confirmado</span>
         <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-[rgba(245,180,40,0.3)] ring-1 ring-[rgba(245,180,40,0.6)]" />Aguardando resposta</span>
-        <span className="flex items-center gap-1.5"><span className="size-3 rounded border border-dashed border-p-borda" />Livre</span>
         <span className="flex items-center gap-1.5"><Lock size={12} />O assunto é só “pessoais” ou “administrativos”; nada da conversa fica guardado.</span>
       </div>
     </section>
@@ -335,13 +335,14 @@ function JanelaHorarios({ ag, membros, aoFechar, aoSalvar }: { ag: Agenda; membr
     <Janela titulo={`Horários de atendimento · ${ag.pastor.nome}`} aoFechar={aoFechar} largura="max-w-[760px]">
       <div className="grid gap-6">
         <section className="grid gap-2.5">
-          <h3 className="text-[14px] font-bold text-p-texto">Dias e horas</h3>
+          <h3 className="text-[14px] font-bold text-p-texto">Horários de preferência <span className="font-normal text-p-suave">(opcional)</span></h3>
+          <p className="-mt-1 text-[13px] text-p-suave">Os membros podem pedir qualquer dia, das 8h às 21h, e o pastor aprova ou não. Os horários daqui só aparecem destacados para quem marca.</p>
           {[1, 2, 3, 4, 5, 6, 0].map((dia) => {
             const doDia = faixas.map((f, i) => ({ f, i })).filter((x) => x.f.dia === dia);
             return (
               <div key={dia} className="flex flex-wrap items-center gap-2 rounded-2xl bg-p-realce/60 px-3 py-2">
                 <span className="w-[78px] text-[13.5px] font-semibold text-p-texto">{NOMES_DIAS[dia]}</span>
-                {!doDia.length && <span className="text-[13px] text-p-suave">não atende</span>}
+                {!doDia.length && <span className="text-[13px] text-p-suave">sem preferência</span>}
                 {doDia.map(({ f, i }) => (
                   <span key={i} className="flex items-center gap-1.5 rounded-full bg-p-superficie px-2 py-1 ring-1 ring-p-borda">
                     <input type="time" value={f.inicio} onChange={(e) => mudar(i, { inicio: e.target.value })} className="w-[92px] bg-transparent text-[13.5px] outline-none" aria-label={`Início de ${NOMES_DIAS[dia]}`} />

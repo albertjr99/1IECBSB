@@ -58,7 +58,7 @@ export type PedidoGabinete = {
   lembretes?: string[];
 };
 
-export type HorarioLivre = { inicio: string; fim: string; hora: string; livre: boolean };
+export type HorarioLivre = { inicio: string; fim: string; hora: string; livre: boolean; /** dentro dos horários de atendimento que o pastor costuma ter */ preferido?: boolean };
 export type DiaAtendimento = { dia: string; horas: HorarioLivre[] };
 
 const p2 = (n: number) => String(n).padStart(2, "0");
@@ -85,29 +85,34 @@ export function ocupacoes(pedidos: PedidoGabinete[], pastorId: string, ignorar?:
 
 export const bloqueado = (p: PastorGabinete, dia: string) => p.bloqueios.some((b) => dia >= b.de && dia <= b.ate);
 
+/** Horários que o membro pode pedir: qualquer dia, das 8h às 21h, de meia em meia hora. */
+export const PRIMEIRA_HORA = 8 * 60;
+export const ULTIMA_HORA = 21 * 60;
+export const PASSO_MIN = 30;
+
 /**
- * Dias e horários de atendimento de um pastor nas próximas semanas.
- * Some o que já passou ou falta menos de `antecedencia` horas; o que está
- * ocupado aparece como não livre.
+ * Agenda aberta do pastor (dez/2026): o membro escolhe qualquer dia e horário,
+ * e o pastor aprova ou não. Só fica indisponível o que já está pedido ou
+ * marcado com ele, e o que já passou ou falta menos de `antecedencia` horas.
+ * Os horários de atendimento cadastrados no painel viram só uma indicação
+ * (`preferido`).
  */
-export function agendaDoPastor(p: PastorGabinete, pedidos: PedidoGabinete[], hoje: string, agora = Date.now(), dias = 35, antecedencia = 6, ignorar?: string): DiaAtendimento[] {
+export function agendaDoPastor(p: PastorGabinete, pedidos: PedidoGabinete[], hoje: string, agora = Date.now(), dias = 60, antecedencia = 3, ignorar?: string): DiaAtendimento[] {
   const ocup = ocupacoes(pedidos, p.id, ignorar);
   const dur = Math.max(15, p.duracao || 45);
   const r: DiaAtendimento[] = [];
   for (let i = 0; i < dias; i++) {
     const dia = diaMais(hoje, i);
-    if (bloqueado(p, dia)) continue;
-    const faixas = p.faixas.filter((f) => f.dia === semanaDe(dia)).sort((a, b) => a.inicio.localeCompare(b.inicio));
+    const faixas = p.faixas.filter((f) => f.dia === semanaDe(dia));
     const horas: HorarioLivre[] = [];
-    for (const f of faixas) {
-      for (let m = minutos(f.inicio); m + dur <= minutos(f.fim); m += dur) {
-        const inicio = instante(dia, hhmm(m));
-        const t = Date.parse(inicio);
-        if (t < agora + antecedencia * 3600e3) continue;
-        const fim = new Date(t + dur * 60e3).toISOString();
-        const livre = !ocup.some((o) => t < o.fim && o.inicio < t + dur * 60e3);
-        horas.push({ inicio, fim, hora: hhmm(m), livre });
-      }
+    for (let m = PRIMEIRA_HORA; m <= ULTIMA_HORA; m += PASSO_MIN) {
+      const inicio = instante(dia, hhmm(m));
+      const t = Date.parse(inicio);
+      if (t < agora + antecedencia * 3600e3) continue;
+      const fim = new Date(t + dur * 60e3).toISOString();
+      const livre = !ocup.some((o) => t < o.fim && o.inicio < t + dur * 60e3);
+      const preferido = faixas.some((f) => m >= minutos(f.inicio) && m + dur <= minutos(f.fim));
+      horas.push({ inicio, fim, hora: hhmm(m), livre, ...(preferido ? { preferido } : {}) });
     }
     if (horas.length) r.push({ dia, horas });
   }

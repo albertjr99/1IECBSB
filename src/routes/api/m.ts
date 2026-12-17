@@ -45,6 +45,9 @@ const ACOES: Record<string, Acao> = {
   // sermão de domingo
   async cadastros() { const { appCadastros } = await import("@/lib/api-app"); return appCadastros(); },
   async cadastroDecidir(d) { const { appCadastroDecidir } = await import("@/lib/api-app"); return appCadastroDecidir({ data: d }); },
+  async leituraComunidade() { const { appComunidadeLeitura } = await import("@/lib/api-app"); return appComunidadeLeitura(); },
+  async leituraComunidadeEntrar(d) { const { appComunidadeEntrar } = await import("@/lib/api-app"); return appComunidadeEntrar({ data: d }); },
+  async leituraComunidadeLembrar(d) { const { appComunidadeLembrar } = await import("@/lib/api-app"); return appComunidadeLembrar({ data: d }); },
   async aoVivo() { const { appAoVivo } = await import("@/lib/api-app"); return appAoVivo(); },
   async sermoes() { const { appSermoes } = await import("@/server/sermao"); return appSermoes(); },
   // plano de leitura da Bíblia

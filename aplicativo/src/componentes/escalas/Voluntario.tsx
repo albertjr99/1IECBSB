@@ -5,9 +5,9 @@
  * o calendário de indisponibilidade e os avisos (com as trocas).
  */
 import { router } from "expo-router";
-import { ArrowLeftRight, Bell, CalendarDays, ListMusic, ChevronLeft, ChevronRight, CircleSlash, Megaphone, Trash2, Users } from "lucide-react-native";
+import { ArrowLeftRight, Bell, CalendarDays, Check, CheckCheck, ListMusic, ChevronLeft, ChevronRight, CircleSlash, Megaphone, Trash2, Users, X } from "lucide-react-native";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Pressable, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import { IconeMinisterio } from "../IconeMinisterio";
 import { falta, horaBR } from "../MinhasEscalas";
@@ -199,8 +199,11 @@ function AbaEscalas({ d, recarregar }: { d: InicioEscalas; recarregar: () => Pro
         <>
           <Titulo titulo="Próxima escala" />
           <Prox e={primeira} minhas={minhas(primeira)} acoes={<>{botaoRepertorio(primeira, true)}{acoes(primeira, true)}</>} preparo={preparo(primeira, false)} />
-          {resto.length ? <Titulo titulo="Depois" dir={cap(MESES[new Date(new Date(resto[0]!.inicio).getTime() - 3 * 3600e3).getUTCMonth()]!)} /> : null}
-          <View style={{ gap: 10 }}>{resto.map((e) => <Item key={e.id} e={e} minhas={minhas(e)} acoes={<>{botaoRepertorio(e, false)}{acoes(e, false)}</>} preparo={preparo(e, true)} />)}</View>
+          {resto.length ? (
+            <Agenda escalas={resto} minhas={minhas} ocupado={ocupado} confirmar={(e) => responder(e, "confirmado")}
+              confirmarTodas={async (l) => { for (const e of l) await responder(e, "confirmado"); }}
+              detalhe={(e) => <>{preparo(e, true)}{botaoRepertorio(e, false)}{acoes(e, false)}</>} />
+          ) : null}
         </>
       )}
 
@@ -227,6 +230,115 @@ function AbaEscalas({ d, recarregar }: { d: InicioEscalas; recarregar: () => Pro
       {naoPosso ? <NaoPosso key={naoPosso.id} e={naoPosso} fechar={() => setNaoPosso(null)} recarregar={recarregar} /> : null}
       {troca ? <Troca key={troca.v.id} alvo={troca} fechar={() => setTroca(null)} recarregar={recarregar} /> : null}
       {repertorio ? <EditarPreparo key={repertorio.id} e={repertorio} repertorio soMusicas={!lidera(repertorio)} fechar={() => setRepertorio(null)} recarregar={recarregar} /> : null}
+    </View>
+  );
+}
+
+const mesDe = (iso: string) => { const b = new Date(new Date(iso).getTime() - 3 * 3600e3); return `${b.getUTCFullYear()}-${b.getUTCMonth()}`; };
+const nomeMes = (iso: string) => cap(MESES[new Date(new Date(iso).getTime() - 3 * 3600e3).getUTCMonth()]!);
+
+/**
+ * As escalas depois da próxima, sem poluir: filtros (aguardando, por
+ * ministério), meses agrupados, uma linha por escala com confirmação num toque,
+ * e o detalhe abre só na linha tocada.
+ */
+function Agenda({ escalas, minhas, ocupado, confirmar, confirmarTodas, detalhe }: {
+  escalas: EscalaVista[]; minhas: (e: EscalaVista) => VagaVista[]; ocupado: string | null;
+  confirmar: (e: EscalaVista) => void; confirmarTodas: (l: EscalaVista[]) => Promise<void>; detalhe: (e: EscalaVista) => ReactNode;
+}) {
+  const [filtro, setFiltro] = useState<string>("todas");
+  const [aberta, setAberta] = useState<string | null>(null);
+  const [mais, setMais] = useState(false);
+  const [todas, setTodas] = useState(false);
+  const pendentes = escalas.filter((e) => minhas(e).some((v) => v.resposta === "pendente" && !v.troca));
+  const ministerios = [...new Set(escalas.map((e) => e.ministerio))];
+  const lista = filtro === "todas" ? escalas : filtro === "pend" ? pendentes : escalas.filter((e) => e.ministerio === filtro);
+  const vistas = mais ? lista : lista.slice(0, 6);
+  const chip = (k: string, rot: string, cor?: string) => {
+    const sel = filtro === k;
+    return (
+      <Pressable key={k} onPress={() => { Haptics.selectionAsync().catch(() => {}); setFiltro(k); setMais(false); }} accessibilityRole="radio" accessibilityState={{ selected: sel }}
+        style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, height: 34, borderRadius: 999, backgroundColor: sel ? M.acao : M.branco, borderWidth: sel ? 0 : 1.5, borderColor: M.linha }}>
+        {cor ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sel ? "#fff" : cor }} /> : null}
+        <Text style={{ fontFamily: F.negrito, fontSize: 12, color: sel ? "#fff" : M.grafite }}>{rot}</Text>
+      </Pressable>
+    );
+  };
+  return (
+    <View>
+      <Titulo titulo="Depois" dir={`${escalas.length} ${escalas.length === 1 ? "escala" : "escalas"}`} />
+      {escalas.length > 2 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
+          {chip("todas", `Todas · ${escalas.length}`)}
+          {pendentes.length ? chip("pend", `Aguardando você · ${pendentes.length}`, M.pend) : null}
+          {ministerios.length > 1 ? ministerios.map((m) => chip(m, m, gc(m).g)) : null}
+        </ScrollView>
+      ) : null}
+      {pendentes.length > 1 && (filtro === "todas" || filtro === "pend") ? (
+        <Pressable disabled={todas} onPress={async () => { setTodas(true); try { await confirmarTodas(pendentes); } finally { setTodas(false); } }} accessibilityRole="button"
+          style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, padding: 12, marginBottom: 10, borderRadius: M.r, backgroundColor: pressed ? M.selBg : M.pendBg })}>
+          <CheckCheck size={18} color={M.pend} />
+          <Text style={{ flex: 1, fontFamily: F.negrito, fontSize: 13, color: M.grafite }}>{todas ? "Confirmando…" : `Confirmar as ${pendentes.length} de uma vez`}</Text>
+          <ChevronRight size={16} color={M.medio} />
+        </Pressable>
+      ) : null}
+      <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
+        {!vistas.length ? <Text style={{ padding: 16, fontFamily: F.regular, fontSize: 13.5, color: M.medio, textAlign: "center" }}>Nada neste filtro.</Text> : null}
+        {vistas.map((e, i) => {
+          const ms = minhas(e);
+          const est = estadoDa(ms[0]!);
+          const { g, bg } = gc(e.ministerio);
+          const novoMes = i === 0 || mesDe(e.inicio) !== mesDe(vistas[i - 1]!.inicio);
+          const abre = aberta === e.id;
+          return (
+            <View key={e.id}>
+              {novoMes ? (
+                <View style={{ paddingHorizontal: 14, paddingTop: i ? 14 : 12, paddingBottom: 6, borderTopWidth: i ? 1 : 0, borderTopColor: M.linha, backgroundColor: M.tinta }}>
+                  <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 1.4, textTransform: "uppercase", color: M.medio }}>{nomeMes(e.inicio)}</Text>
+                </View>
+              ) : null}
+              <Pressable onPress={() => { Haptics.selectionAsync().catch(() => {}); setAberta(abre ? null : e.id); }} accessibilityRole="button" accessibilityState={{ expanded: abre }}
+                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 12, paddingRight: 10, paddingVertical: 10, borderTopWidth: novoMes ? 0 : 1, borderTopColor: M.linha, backgroundColor: abre ? M.selBg : pressed ? M.nevoa : "transparent" })}>
+                <View style={{ position: "absolute", left: 0, top: 10, bottom: 10, width: 3, borderRadius: 2, backgroundColor: g }} />
+                <DataM iso={e.inicio} cor={g} bg={bg} largura={44} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 14, color: M.grafite }}>{e.titulo}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 12, color: M.medio }}>{horaBR(e.inicio)} · {ms.map((v) => v.funcao).join(" e ")}{ministerios.length > 1 ? ` · ${e.ministerio}` : ""}</Text>
+                </View>
+                {est === "pend" ? (
+                  <Pressable onPress={() => confirmar(e)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Confirmar ${e.titulo}`}
+                    style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: pressed ? M.azul2 : M.acao })}>
+                    {ocupado === e.id ? <Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: "#fff" }}>…</Text> : <Check size={15} color="#fff" strokeWidth={2.8} />}
+                    <Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: "#fff" }}>Confirmar</Text>
+                  </Pressable>
+                ) : (
+                  <View accessibilityLabel={ROT_ESTADO[est]} style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: est === "ok" ? M.okBg : est === "nao" ? M.naoBg : M.sugBg }}>
+                    {est === "ok" ? <Check size={16} color={M.ok} strokeWidth={2.8} /> : est === "nao" ? <X size={15} color={M.nao} strokeWidth={2.8} /> : <ArrowLeftRight size={14} color={M.sug} />}
+                  </View>
+                )}
+              </Pressable>
+              {abre ? (
+                <View style={{ paddingHorizontal: 14, paddingBottom: 14, paddingTop: 2, gap: 8, backgroundColor: M.selBg }}>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                    <GTag nome={e.ministerio} />
+                    <St e={est} texto={ROT_ESTADO[est]} />
+                  </View>
+                  {detalhe(e)}
+                  <Pressable onPress={() => router.push(`/escala/${e.id}`)} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", marginTop: 4 }}>
+                    <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.azul }}>Abrir a escala completa</Text>
+                    <ChevronRight size={15} color={M.azul} />
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
+        {lista.length > 6 ? (
+          <Pressable onPress={() => setMais(!mais)} style={{ padding: 12, borderTopWidth: 1, borderTopColor: M.linha, alignItems: "center" }}>
+            <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.azul }}>{mais ? "Mostrar menos" : `Ver mais ${lista.length - 6}`}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -264,45 +376,6 @@ function Prox({ e, minhas, acoes, preparo }: { e: EscalaVista; minhas: VagaVista
       {est !== "pend" ? <View style={{ marginTop: 16 }}><St e={est} texto={ROT_ESTADO[est]} branco /></View> : null}
       {acoes}
     </Pressable>
-  );
-}
-
-/** Item da lista (.item), com a faixa e a data na cor do ministério. */
-function Item({ e, minhas, acoes, preparo }: { e: EscalaVista; minhas: VagaVista[]; acoes: ReactNode; preparo: ReactNode }) {
-  const { g, bg } = gc(e.ministerio);
-  const est = estadoDa(minhas[0]!);
-  const [aberto, setAberto] = useState(false);
-  const outros = e.vagas.filter((v) => v.membroId && !e.minhas.includes(v.id));
-  const nEquipe = e.vagas.filter((v) => v.membroId).length;
-  const resumo = e.tema ? `${e.tema.rotulo || "Neste culto"}: ${e.tema.base ?? e.tema.titulo}` : e.musicas.length ? `Repertório${e.musicas.some((m) => m.tom) ? ", tom" : ""}${e.traje ? " e dress code" : ""}` : e.traje ? "Dress code" : nEquipe > 1 ? `Equipe completa · ${nEquipe} pessoas` : "";
-  return (
-    <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
-      <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, backgroundColor: g }} />
-      <View style={{ flexDirection: "row", gap: 14, padding: 14 }}>
-        <Pressable onPress={() => router.push(`/escala/${e.id}`)}><DataM iso={e.inicio} cor={g} bg={bg} /></Pressable>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Pressable onPress={() => router.push(`/escala/${e.id}`)}>
-            <GTag nome={e.ministerio} />
-            <Text style={{ fontFamily: F.negrito, fontSize: 14, lineHeight: 18, color: M.grafite }}>{e.titulo}</Text>
-            <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 12, color: M.medio, marginTop: 2, marginBottom: 8 }}>{horaBR(e.inicio)}{outros.length && outros.length <= 3 ? ` · com ${outros.map((v) => primeiroNome(v.nome ?? "")).join(", ")}` : ""}</Text>
-          </Pressable>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, columnGap: 8, alignItems: "center" }}>
-            <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}><Text style={{ fontFamily: F.negrito, fontSize: 12, color: g }}>{minhas.map((v) => v.funcao).join(" e ")}</Text></View>
-            <St e={est} texto={ROT_ESTADO[est]} />
-          </View>
-          {preparo && resumo ? (
-            <View style={{ marginTop: 10 }}>
-              <Pressable hitSlop={6} onPress={() => setAberto(!aberto)} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Text style={{ flexShrink: 1, fontFamily: F.negrito, fontSize: 12, color: g }}>{resumo}</Text>
-                <View style={{ width: 6, height: 6, borderRightWidth: 2, borderBottomWidth: 2, borderColor: g, transform: [{ rotate: aberto ? "225deg" : "45deg" }] }} />
-              </Pressable>
-              {aberto ? <View style={{ marginTop: 8 }}>{preparo}</View> : null}
-            </View>
-          ) : null}
-          {acoes}
-        </View>
-      </View>
-    </View>
   );
 }
 

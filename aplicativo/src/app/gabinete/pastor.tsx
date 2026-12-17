@@ -3,7 +3,7 @@
  * próximas conversas. O mesmo que o painel mostra, para responder de onde estiver.
  */
 import { useFocusEffect } from "expo-router";
-import { CalendarClock, Check, Clock, X } from "lucide-react-native";
+import { CalendarClock, Check, X } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import { Aviso, Carregando, Tela } from "@/componentes/ui";
@@ -70,12 +70,6 @@ export default function GabinetePastor() {
     <Tela titulo="Gabinete · pedidos" voltar atualizar={carregar}>
       {!d ? (erro ? <Aviso texto={erro} acao={carregar} /> : <Carregando />) : (
         <>
-          {!d.pastor.faixas.length ? (
-            <View style={{ flexDirection: "row", gap: 10, padding: 14, borderRadius: M.r, backgroundColor: M.pendBg }}>
-              <Clock size={18} color={M.pend} />
-              <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 13, lineHeight: 19, color: M.grafite }}>Os horários de atendimento ainda não foram definidos. Defina no painel, em Gabinete pastoral › Horários de atendimento.</Text>
-            </View>
-          ) : null}
           <View style={{ flexDirection: "row", backgroundColor: M.branco, borderRadius: 999, padding: 4, ...sombra1 }}>
             {([["pedidos", `Pedidos${d.pendentes.length ? ` (${d.pendentes.length})` : ""}`], ["proximas", "Próximas conversas"]] as const).map(([k, r]) => (
               <Pressable key={k} onPress={() => setAba(k)} accessibilityRole="tab" accessibilityState={{ selected: aba === k }} style={{ flex: 1, height: 40, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: aba === k ? M.acao : "transparent" }}>

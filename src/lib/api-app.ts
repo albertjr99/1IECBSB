@@ -331,6 +331,37 @@ export const appLeitura = sem(async () => {
   return { progresso };
 });
 
+/** Comunidade da leitura anual (quem leu hoje, dias seguidos, lembrar quem não leu). */
+export const appComunidadeLeitura = sem(async () => {
+  const { exigirMembro } = await import("../server/membros");
+  const { verComunidade } = await import("../server/comunidade-leitura");
+  const eu = await exigirMembro();
+  return verComunidade(eu.id);
+});
+
+export const appComunidadeEntrar = comValidacao((d: { entrar: boolean }) => {
+  if (typeof d?.entrar !== "boolean") throw new Error("Pedido inválido.");
+  return d;
+}, async ({ data }) => {
+  const { exigirMembro } = await import("../server/membros");
+  const { entrarNaComunidade, verComunidade } = await import("../server/comunidade-leitura");
+  const { registrar } = await import("../server/armazem");
+  const eu = await exigirMembro();
+  await entrarNaComunidade(eu.id, data.entrar);
+  await registrar(eu.nome, data.entrar ? "Entrou na comunidade da leitura" : "Saiu da comunidade da leitura", "");
+  return verComunidade(eu.id);
+});
+
+export const appComunidadeLembrar = comValidacao((d: { para: string }) => {
+  if (!d?.para) throw new Error("Escolha quem lembrar.");
+  return d;
+}, async ({ data }) => {
+  const { exigirMembro } = await import("../server/membros");
+  const { lembrarLeitura } = await import("../server/comunidade-leitura");
+  const eu = await exigirMembro();
+  return lembrarLeitura(eu, data.para);
+});
+
 export const appLeituraSalvar = comValidacao((d: { progresso: ProgressoLeitura | null; resumo?: ResumoLeitura }) => {
   const p = d?.progresso;
   if (p) {
