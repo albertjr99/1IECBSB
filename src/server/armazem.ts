@@ -24,7 +24,13 @@ let tabelasProntas: Promise<void> | null = null;
  * conferida; depois vira "mysql" (precisa da variável MYSQL_URL na Vercel).
  */
 export const BANCO_ATIVO: "neon" | "mysql" = "neon";
-export const urlMysql = () => process.env.MYSQL_URL || null;
+/**
+ * MySQL: ou um endereço único (MYSQL_URL) ou quatro campos separados, como a
+ * Hostinger mostra (MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE e,
+ * se precisar, MYSQL_PORT) — assim a senha com símbolos não atrapalha.
+ */
+export const urlMysql = () =>
+  process.env.MYSQL_URL || (process.env.MYSQL_HOST && process.env.MYSQL_USER && process.env.MYSQL_PASSWORD && process.env.MYSQL_DATABASE ? "campos" : null);
 
 let poolCache: Pool | null = null;
 let tabelasMysql: Promise<void> | null = null;
@@ -34,7 +40,10 @@ export async function conexaoMysql(): Promise<Pool | null> {
   if (!url) return null;
   if (!poolCache) {
     const mysql = (await import("mysql2/promise")).default;
-    poolCache = mysql.createPool({ uri: url, connectionLimit: 4, maxIdle: 2, idleTimeout: 30_000, enableKeepAlive: true, charset: "utf8mb4", timezone: "Z", supportBigNumbers: true });
+    const comum = { connectionLimit: 4, maxIdle: 2, idleTimeout: 30_000, enableKeepAlive: true, charset: "utf8mb4", timezone: "Z", supportBigNumbers: true, connectTimeout: 15_000 };
+    poolCache = url === "campos"
+      ? mysql.createPool({ ...comum, host: process.env.MYSQL_HOST!.trim(), port: Number(process.env.MYSQL_PORT || 3306), user: process.env.MYSQL_USER!.trim(), password: process.env.MYSQL_PASSWORD!, database: process.env.MYSQL_DATABASE!.trim() })
+      : mysql.createPool({ ...comum, uri: url });
   }
   return poolCache;
 }

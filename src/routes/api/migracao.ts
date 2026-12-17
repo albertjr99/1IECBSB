@@ -30,7 +30,7 @@ async function bancos() {
   const url = urlDoBanco();
   if (!url) throw new Error("Sem conexão do Neon nas variáveis.");
   const my = await conexaoMysql();
-  if (!my) throw new Error("Falta a variável MYSQL_URL na Vercel.");
+  if (!my) throw new Error("Faltam os dados do MySQL na Vercel (MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE ou MYSQL_URL).");
   await prepararMysql(my);
   return { pg: neon(url), my };
 }
