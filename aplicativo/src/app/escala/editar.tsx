@@ -161,7 +161,7 @@ export default function EditarEscala() {
                 <T s={12.5} cor="#D9E6EF">Escolhe quem serviu menos e não marcou ausência. Depois é só ajustar.</T>
               </View>
             </Pressable>
-            <T s={13} cor={c.suave} centro>{preenchidas} de {f.vagas.length} lugares escolhidos · toque num lugar para escolher a pessoa</T>
+            <T s={13} cor={c.suave} centro>{preenchidas} de {f.vagas.length} lugares escolhidos · toque na pessoa para trocar, no × para tirar</T>
             {m.funcoes.map((fn) => {
               const vagas = f.vagas.filter((v) => v.funcaoId === fn.id);
               if (!vagas.length) return null;
@@ -170,7 +170,7 @@ export default function EditarEscala() {
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                     <T f={F.negrito} s={16}>{fn.nome}</T>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                      <Pressable hitSlop={8} onPress={() => { toque(); mudar((x) => { const k = x.vagas.map((v) => v.funcaoId).lastIndexOf(fn.id); x.vagas.splice(k, 1); }); }} style={{ width: 34, height: 34, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center", borderRadius: 10 }} accessibilityLabel={`Menos ${fn.nome}`}><Minus size={17} color={c.azul} /></Pressable>
+                      <Pressable hitSlop={8} onPress={() => { toque(); mudar((x) => { const ids = x.vagas.map((v) => (v.funcaoId === fn.id ? (v.membroId ? "cheia" : "vazia") : "")); const vazia = ids.lastIndexOf("vazia"); x.vagas.splice(vazia >= 0 ? vazia : ids.lastIndexOf("cheia"), 1); }); }} style={{ width: 34, height: 34, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center", borderRadius: 10 }} accessibilityLabel={`Menos ${fn.nome}`}><Minus size={17} color={c.azul} /></Pressable>
                       <T f={F.negrito} s={15} style={{ width: 22, textAlign: "center" }}>{vagas.length}</T>
                       <Pressable hitSlop={8} onPress={() => { toque(); mudar((x) => { x.vagas.push({ chave: chave(), funcaoId: fn.id }); }); }} style={{ width: 34, height: 34, borderWidth: 1, borderColor: c.borda, alignItems: "center", justifyContent: "center", borderRadius: 10 }} accessibilityLabel={`Mais ${fn.nome}`}><Plus size={17} color={c.azul} /></Pressable>
                     </View>
@@ -184,7 +184,11 @@ export default function EditarEscala() {
                           <T f={p ? F.negrito : F.semi} s={15.5} cor={p ? c.texto : c.azul}>{p ? nomeCurto(p.nome) : "Escolher pessoa"}</T>
                           {p && semCertidao.has(p.membroId) ? <T s={12} f={F.semi} cor={VERMELHO}>Sem certidão válida: não pode servir</T> : p && ausentes.has(p.membroId) ? <T s={12} f={F.semi} cor={VERMELHO}>Marcou ausência neste dia</T> : p ? <T s={12} cor={c.suave}>{p.vezes90 ? `Serviu ${p.vezes90}× nos últimos 90 dias` : "Não serviu nos últimos 90 dias"}</T> : null}
                         </View>
-                        <ChevronRight size={18} color={c.suave} />
+                        <Pressable hitSlop={6} onPress={() => { toque(); mudar((x) => { x.vagas = x.vagas.filter((y) => y.chave !== v.chave); }); }}
+                          accessibilityRole="button" accessibilityLabel={p ? `Tirar ${nomeCurto(p.nome)} da escala` : `Tirar este lugar de ${fn.nome}`}
+                          style={({ pressed }) => ({ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.realce : c.fundo })}>
+                          <X size={17} color={c.suave} />
+                        </Pressable>
                       </Pressable>
                     );
                   })}
