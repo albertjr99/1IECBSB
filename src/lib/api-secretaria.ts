@@ -363,13 +363,24 @@ export const agVer = createServerFn({ method: "GET" }).handler(async () => {
   const meus = (await lerMinisterios()).filter((m) => m.membros.some((x) => x.membroId === eu.id && x.lider)).map((m) => ({ id: m.id, nome: m.nome, icone: m.icone }));
   const a = await lerAgenda();
   const hoje = await diaHoje();
+  // agenda da igreja: do mês atual até o fim do ano do calendário; junta o calendário
+  // da secretaria (deste ano também), os boletins publicados e os eventos do site
+  const anoAtual = Number(hoje.slice(0, 4));
+  const desde = `${hoje.slice(0, 7)}-01`;
+  const ate = `${Math.max(a.ano, anoAtual)}-12-31`;
+  const antes = anoAtual < a.ano ? (await lerAgenda(anoAtual)).eventos : [];
+  const { eventosDaIgreja } = await import("../server/agenda-unificada");
+  const base: import("../server/agenda-unificada").EventoUnificado[] = [...antes.filter((e) => (e.dataFim ?? e.data) >= desde), ...a.eventos].map(({ exemplo: _e, pedidoId: _p, obs: _o, ...e }) => e);
+  const extras = await eventosDaIgreja(desde, ate, base);
   return {
     ano: a.ano,
+    /** meses que o app mostra (aaaa-mm) */
+    de: desde.slice(0, 7), ate: ate.slice(0, 7),
     aberto: Boolean(a.pedidosAte && a.pedidosAte >= hoje),
     pedidosAte: a.pedidosAte,
     lider: meus.length > 0,
     ministerios: meus,
-    eventos: a.eventos.map(({ exemplo: _e, pedidoId: _p, obs: _o, ...e }) => e),
+    eventos: [...base, ...extras].sort((x, y) => x.data.localeCompare(y.data)),
     /** dias com pedidos de outros departamentos ainda em análise */
     emAnalise: [...new Set(a.pedidos.filter((p) => p.situacao === "pendente" && p.membroId !== eu.id).map((p) => p.data))],
     meusPedidos: a.pedidos.filter((p) => meus.some((m) => m.id === p.ministerioId)).map(({ exemplo: _e, ...p }) => p).sort((x, y) => x.data.localeCompare(y.data)),

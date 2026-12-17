@@ -21,7 +21,9 @@ export type PedidoAgenda = { id: string; ministerioId: string; departamento: str
 export type Agenda = {
   ano: number; aberto: boolean; pedidosAte?: string; lider: boolean;
   ministerios: { id: string; nome: string; icone: string }[];
-  eventos: EventoAgenda[]; emAnalise: string[]; meusPedidos: PedidoAgenda[];
+  eventos: (EventoAgenda & { origem?: "boletim" | "site"; eventoId?: string; inscricoes?: boolean })[]; emAnalise: string[]; meusPedidos: PedidoAgenda[];
+  /** meses que a agenda cobre (aaaa-mm); servidores antigos não mandam */
+  de?: string; ate?: string;
 };
 
 export const carregarCalendario = () => chamar<Agenda>("calendario");

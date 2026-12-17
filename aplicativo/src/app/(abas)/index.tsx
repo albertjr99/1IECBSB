@@ -121,7 +121,7 @@ export default function TelaInicio() {
 
       <CentralControle botoes={[
         { id: "boletim", rotulo: "Boletim", Icone: FileText, ir: () => (d?.boletim ? router.push(`/boletim/${d.boletim.data}`) : router.push("/boletins")) },
-        { id: "agenda", rotulo: "Agenda", Icone: CalendarDays, ir: () => router.push("/igreja") },
+        { id: "agenda", rotulo: "Agenda", Icone: CalendarDays, ir: () => router.push("/calendario") },
         { id: "ofertar", rotulo: "Ofertar", Icone: HandHeart, ir: () => router.push("/ofertar") },
         { id: "aovivo", rotulo: "Ao vivo", Icone: Radio, ir: () => router.push("/ao-vivo"), aceso: !!d?.aoVivo, aviso: !!d?.aoVivo, descricao: d?.aoVivo ? "transmissão agora" : undefined },
         { id: "gabinete", rotulo: "Gabinete", Icone: Briefcase, ir: () => router.push(d?.gabinete?.pastorPendentes ? "/gabinete/pastor" : "/gabinete"),
