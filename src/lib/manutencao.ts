@@ -6,6 +6,6 @@
 export const MANUTENCAO = {
   ativa: true,
   titulo: "Estamos em ajustes",
-  texto: "Desculpe o transtorno. Volte após as 20h.",
+  texto: "Desculpe o transtorno. Volte após as 21h30.",
 };
 export const mensagemManutencao = () => `${MANUTENCAO.titulo}. ${MANUTENCAO.texto}`;
