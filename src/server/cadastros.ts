@@ -19,6 +19,12 @@ export async function avisarNovoCadastro(m: Pick<Membro, "id" | "nome">) {
   await enviarPush(ids, { titulo: "Novo cadastro no app", texto: `${m.nome} pediu acesso ao aplicativo. Toque para aprovar.`, dados: { tela: "cadastros" } });
 }
 
+/** Avisa no celular quem estava esperando a aprovação (o aparelho fica guardado desde a tela de espera). */
+export async function avisarAprovado(id: string) {
+  const { enviarPush } = await import("./push");
+  await enviarPush([id], { titulo: "Cadastro aprovado!", texto: "Seu acesso ao aplicativo da igreja foi liberado. Toque para entrar.", dados: { tela: "inicio" } }).catch(() => null);
+}
+
 export type CadastroPendente = { id: string; nome: string; celular: string; email: string; nascimento: string; criadoEm: string };
 
 export async function listarPendentes(): Promise<CadastroPendente[]> {
@@ -39,8 +45,7 @@ export async function decidirCadastro(id: string, aprovar: boolean, quem: string
     m.situacao = "ativo"; m.aprovadoEm = new Date().toISOString(); m.aprovadoPor = quem;
     await gravarMembros(l);
     await registrar(quem, "Aprovou cadastro pelo app", m.nome);
-    const { enviarPush } = await import("./push");
-    await enviarPush([m.id], { titulo: "Cadastro aprovado", texto: "Seu acesso ao aplicativo da igreja foi liberado. Seja bem-vindo(a)!", dados: { tela: "inicio" } });
+    await avisarAprovado(m.id);
   } else {
     await gravarMembros(l.filter((x) => x.id !== id));
     await registrar(quem, "Recusou cadastro pelo app", m.nome);

@@ -15,6 +15,15 @@ const json = (d: unknown, status = 200) => Response.json(d, { status, headers: C
 
 type Acao = (dados: any) => Promise<unknown>;
 
+/** Quem espera a aprovação também guarda o aparelho, para ser avisado quando for aprovado. */
+async function membroParaAparelho() {
+  const { membroAtual } = await import("@/server/membros");
+  const m = await membroAtual();
+  if (!m) throw new Error("Entre novamente no aplicativo.");
+  if (m.situacao === "inativo") throw new Error("Seu acesso ao aplicativo está desativado. Fale com a secretaria.");
+  return m;
+}
+
 const ACOES: Record<string, Acao> = {
   async sessao() {
     const { appSessao } = await import("@/lib/api-app");
@@ -151,15 +160,14 @@ const ACOES: Record<string, Acao> = {
   },
   /** Chave pública para o app da tela de início assinar as notificações (Web Push). */
   async pushChave() {
-    const { exigirMembro } = await import("@/server/membros");
-    await exigirMembro();
+    await membroParaAparelho();
     const { chavesWebPush } = await import("@/server/push");
     return { chave: (await chavesWebPush()).publicKey };
   },
   /** Guarda o aparelho para receber notificações. */
   async aparelho(d: { token: string; plataforma: string }) {
-    const { exigirMembro, lerMembros, gravarMembros } = await import("@/server/membros");
-    const eu = await exigirMembro();
+    const { lerMembros, gravarMembros } = await import("@/server/membros");
+    const eu = await membroParaAparelho();
     if (!/^Expo(nent)?PushToken\[[\w-]+\]$/.test(d?.token ?? "") && !webPushValido(d?.token)) throw new Error("Aparelho inválido.");
     const l = await lerMembros();
     for (const m of l) if (m.aparelhos) m.aparelhos = m.aparelhos.filter((a) => a.token !== d.token); // aparelho trocou de dono

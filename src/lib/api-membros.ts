@@ -48,10 +48,15 @@ export const situacaoMembroPainel = createServerFn({ method: "POST" })
     const l = await lerMembros();
     const m = l.find((x) => x.id === data.id);
     if (!m) throw new Error("Membro não encontrado.");
+    const eraPendente = m.situacao === "pendente";
     m.situacao = data.situacao;
     if (data.situacao === "ativo" && !m.aprovadoEm) { m.aprovadoEm = new Date().toISOString(); m.aprovadoPor = s.nome; }
     await gravarMembros(l);
     await registrar(s.nome, data.situacao === "ativo" ? "Aprovou membro no app" : "Desativou membro no app", m.nome);
+    if (eraPendente && data.situacao === "ativo") {
+      const { avisarAprovado } = await import("../server/cadastros");
+      await avisarAprovado(m.id);
+    }
     return { ok: true };
   });
 

@@ -4,7 +4,8 @@ import { hojeBrasilia } from "@/lib/util";
 import { useEffect, useState } from "react";
 import { Fingerprint, ScanFace } from "lucide-react-native";
 import { biometriaDoAparelho, biometriaLigada, confirmarBiometria, desligarBiometria, entrarComBiometria, ligarBiometria, nomeGuardado, renovarCopia, type Biometria } from "@/lib/biometria";
-import { Linking, Pressable, View } from "react-native";
+import { AppState, Linking, Pressable, View } from "react-native";
+import { estadoNotificacoes, pedirNotificacoes, registrarAparelho } from "@/lib/push";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Clock } from "lucide-react-native";
@@ -187,12 +188,26 @@ export function Bloqueio({ aoAbrir, aoSenha }: { aoAbrir: () => void; aoSenha: (
 export function Aguardando({ membro, sair, recarregar }: { membro: Membro; sair: () => void; recarregar: () => void }) {
   const { c } = useTema();
   const inativo = membro.situacao === "inativo";
+  const [notif, setNotif] = useState(estadoNotificacoes);
+  // guarda o aparelho já agora, para o aviso "Cadastro aprovado" chegar no celular;
+  // e confere sozinho de tempos em tempos (e ao voltar para o app) se já foi aprovado
+  useEffect(() => {
+    if (inativo) return;
+    void registrarAparelho();
+    const t = setInterval(recarregar, 60_000);
+    const s = AppState.addEventListener("change", (e) => { if (e === "active") recarregar(); });
+    return () => { clearInterval(t); s.remove(); };
+  }, [inativo, recarregar]);
   return (
     <Moldura>
       <View style={{ width: 52, height: 52, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}><Clock color={c.azul} size={26} /></View>
       <Titulo>{inativo ? "Acesso desativado" : `Quase lá, ${primeiroNome(membro.nome)}!`}</Titulo>
-      <T cor={c.suave}>{inativo ? "Seu acesso ao aplicativo está desativado. Fale com a secretaria da igreja." : "Recebemos o seu pedido. Assim que a secretaria aprovar o cadastro, o aplicativo libera tudo para você."}</T>
-      {!inativo ? <Botao onPress={recarregar}>Já fui aprovado</Botao> : null}
+      <T cor={c.suave}>{inativo ? "Seu acesso ao aplicativo está desativado. Fale com a secretaria da igreja." : "Recebemos o seu pedido. Assim que o cadastro for aprovado, você recebe uma notificação no celular e o aplicativo libera tudo para você."}</T>
+      {!inativo && notif === "pedir" ? (
+        <Botao onPress={async () => { await pedirNotificacoes(); setNotif(estadoNotificacoes()); }}>Ativar o aviso de aprovação</Botao>
+      ) : null}
+      {!inativo && notif === "ativas" ? <T s={13} cor={c.suave}>Notificações ligadas: avisaremos quando for aprovado.</T> : null}
+      {!inativo ? <Botao tipo={notif === "pedir" ? "sec" : "pri"} onPress={recarregar}>Já fui aprovado</Botao> : null}
       <Botao tipo="sec" onPress={sair}>Sair</Botao>
     </Moldura>
   );
