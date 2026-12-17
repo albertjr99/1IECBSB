@@ -15,7 +15,21 @@ function rolavel(el: HTMLElement): HTMLElement | null {
   return null;
 }
 
+/**
+ * No navegador, elemento posicionado (como um fundo degradê em absolute) pinta
+ * por cima de SVG solto: os ícones ficavam escondidos sob o degradê. Com SVG em
+ * position: relative, vale a ordem da página (estilo inline continua valendo).
+ */
+function corrigirSvg() {
+  if (typeof document === "undefined" || document.getElementById("iecb-svg")) return;
+  const st = document.createElement("style");
+  st.id = "iecb-svg";
+  st.textContent = "svg{position:relative}";
+  document.head.appendChild(st);
+}
+
 export function ajustarTecladoWeb(): () => void {
+  corrigirSvg();
   if (typeof window === "undefined" || !window.visualViewport) return () => {};
   const vv = window.visualViewport;
   let alvo: HTMLElement | null = null;

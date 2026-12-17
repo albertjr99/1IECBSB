@@ -128,6 +128,7 @@ export const appInicio = sem(async () => {
     cadastros: await cadastrosParaMim(eu.id),
     inscricoes: await inscricoesParaMim(eu.id),
     ingressos: await (await import("../server/inscricoes")).inscricoesDe(eu.id, { soProximas: true }).then((l) => l.slice(0, 3)).catch(() => []),
+    reuniao: await (await import("../server/reunioes")).proximaReuniao(eu.id).catch(() => null),
     boletim: ultimo ? { data: ultimo.data, versiculo: ultimo.versiculo ?? "", referencia: ultimo.versiculoRef ?? "", pastoral: pt?.pastoral?.titulo ?? "", autor: pt?.pastoral?.autor ?? "" } : null,
     avisos,
     votacoes,

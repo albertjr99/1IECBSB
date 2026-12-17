@@ -1,12 +1,14 @@
 /** Início: saudação, o que é para hoje, votações, versículo e avisos. */
 import { router, useFocusEffect } from "expo-router";
-import { BookOpen, BookOpenCheck, Radio, Briefcase, UserPlus, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Mic, Ticket, Vote } from "lucide-react-native";
+import { BookOpen, BookOpenCheck, Radio, Briefcase, UserPlus, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Mic, Ticket, Video, Vote } from "lucide-react-native";
+import { DEG_PROX, Degrade } from "@/componentes/escalas/Pecas";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { CartaoBiometria, CartaoNotificacoes } from "@/componentes/AppWeb";
 import { CentralControle } from "@/componentes/CentralControle";
 import { IngressoLinha } from "@/componentes/Ingresso";
 import { ProduzidoPorGratia } from "@/componentes/Gratia";
+import { horaReuniao } from "@/lib/reunioes";
 import { Avatar, Cartao, Marcado, Sobre, T, Tela, Titulo } from "@/componentes/ui";
 import { chamar } from "@/lib/api";
 import { gravarCache, lerCache } from "@/lib/cache";
@@ -109,6 +111,8 @@ export default function TelaInicio() {
 
       <CartaoGabinete g={d?.gabinete} />
 
+      {d?.reuniao ? <CartaoReuniao r={d.reuniao} /> : null}
+
       {d?.ingressos?.length ? (
         <View style={{ gap: 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -194,6 +198,24 @@ export default function TelaInicio() {
 
       <ProduzidoPorGratia />
     </Tela>
+  );
+}
+
+/** Reunião online agora ou nas próximas 24 horas. */
+function CartaoReuniao({ r }: { r: NonNullable<Inicio["reuniao"]> }) {
+  const [agora] = useState(() => Date.now());
+  const aberta = agora >= Date.parse(r.inicio) - (r.souCriador ? 30 : 15) * 60000;
+  return (
+    <Pressable onPress={() => router.push(aberta ? `/reuniao/sala/${r.id}` : `/reuniao/${r.id}`)} accessibilityRole="button"
+      style={({ pressed }) => ({ borderRadius: 22, overflow: "hidden", padding: 16, flexDirection: "row", alignItems: "center", gap: 14, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
+      <Degrade cores={DEG_PROX} angulo={150} />
+      <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" }}><Video size={22} color="#fff" /></View>
+      <View style={{ flex: 1 }}>
+        <T s={10.5} f={F.negrito} cor="#D9E6EF" style={{ letterSpacing: 1.6 }}>{aberta ? "SALA ABERTA AGORA" : `REUNIÃO ONLINE · ${horaReuniao(r.inicio)}`}</T>
+        <T s={15.5} f={F.negrito} cor="#fff" linhas={1}>{r.titulo}</T>
+      </View>
+      <View style={{ height: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: "#fff", justifyContent: "center" }}><T s={13} f={F.negrito} cor="#002A47">{aberta ? "Entrar" : "Ver"}</T></View>
+    </Pressable>
   );
 }
 

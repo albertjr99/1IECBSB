@@ -80,12 +80,13 @@
       supportiveText: "#A9C2D4",
     } },
   });
-  frame.on("joined-meeting", function () { mostrar(null); $("sair").classList.remove("some"); avisar("entrou"); });
-  frame.on("left-meeting", function () { $("sair").classList.add("some"); mostrar("fim"); frame.destroy(); avisar("saiu"); });
-  frame.on("error", function (e) { erro((e && e.errorMsg && /expired|exp|nbf/i.test(e.errorMsg)) ? "A reunião ainda não começou ou já terminou." : "A conexão com a sala falhou. Confira a internet e tente de novo."); });
+  var entrou = false, falhou = false;
+  frame.on("joined-meeting", function () { entrou = true; mostrar(null); $("sair").classList.remove("some"); avisar("entrou"); });
+  frame.on("left-meeting", function () { $("sair").classList.add("some"); if (entrou && !falhou) mostrar("fim"); frame.destroy(); avisar("saiu"); });
+  frame.on("error", function (e) { falhou = true; erro((e && e.errorMsg && /expired|exp|nbf/i.test(e.errorMsg)) ? "A reunião ainda não começou ou já terminou." : "A conexão com a sala falhou. Confira a internet e tente de novo."); });
   frame.on("loaded", function () { mostrar(null); });
   $("sair").onclick = function () { frame.leave(); };
-  frame.join({ url: url, token: token }).catch(function () { erro("A conexão com a sala falhou. Confira a internet e tente de novo."); });
+  frame.join({ url: url, token: token }).catch(function () { falhou = true; erro("A conexão com a sala falhou. Confira a internet e tente de novo."); });
 })();
 </script>
 </body>

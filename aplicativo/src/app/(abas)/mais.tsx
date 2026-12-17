@@ -1,7 +1,7 @@
 /** Perfil, preferências, favoritos, boletins, a igreja e a conta. */
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Fingerprint, BookOpen, Bookmark, Briefcase, UserPlus, Vote, Sparkles, Church, FileText, HandHeart, KeyRound, LogOut, Moon, Shield, Sun, SunMoon, Trash2, Type, UserRound, Ticket } from "lucide-react-native";
+import { Fingerprint, BookOpen, Bookmark, Briefcase, UserPlus, Vote, Sparkles, Church, FileText, HandHeart, KeyRound, LogOut, Moon, Shield, Sun, SunMoon, Trash2, Type, UserRound, Ticket, Video } from "lucide-react-native";
 import { Alert, Pressable, Switch, Text, View } from "react-native";
 import { useCallback, useEffect, useState } from "react";
 import { biometriaDoAparelho, biometriaLigada, desligarBiometria, ligarBiometria, type Biometria } from "@/lib/biometria";
@@ -67,6 +67,8 @@ export default function Mais() {
         ) : null}
         <Separador />
         <Linha icone={ic(Ticket)} titulo="Minhas inscrições" sub="Ingressos de retiros, congressos e eventos" onPress={() => router.push("/inscricoes")} />
+        <Separador />
+        <Linha icone={ic(Video)} titulo="Reuniões online" sub="Reuniões por vídeo da igreja e com quem você foi convidado" onPress={() => router.push("/reunioes")} />
       </Cartao>
 
       <Sobre style={{ marginTop: 6 }}>Aparência</Sobre>

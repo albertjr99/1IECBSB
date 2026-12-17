@@ -3,7 +3,7 @@
     "name": "1ª IEC Brasília",
     "slug": "iecb-membros",
     "scheme": "iecb",
-    "version": "1.30.0",
+    "version": "1.31.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,20 +12,21 @@
     "description": "Aplicativo dos membros da Primeira Igreja Evangélica Congregacional de Brasília.",
     "ios": {
       "bundleIdentifier": "br.org.iecbrasilia.membros",
-      "buildNumber": "45",
+      "buildNumber": "46",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Para escolher a sua foto de perfil no aplicativo da igreja.",
-        "NSCameraUsageDescription": "Para tirar a sua foto de perfil no aplicativo da igreja.",
-        "NSFaceIDUsageDescription": "Para abrir o aplicativo da igreja com o seu rosto, sem digitar a senha."
+        "NSCameraUsageDescription": "Para tirar a sua foto de perfil e participar das reuniões online da igreja por vídeo.",
+        "NSFaceIDUsageDescription": "Para abrir o aplicativo da igreja com o seu rosto, sem digitar a senha.",
+        "NSMicrophoneUsageDescription": "Para falar nas reuniões online da igreja, só enquanto você estiver na sala."
       }
     },
     "android": {
       "package": "br.org.iecbrasilia.membros",
-      "versionCode": 45,
+      "versionCode": 46,
       "adaptiveIcon": {
         "backgroundColor": "#00436F",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -33,9 +34,9 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.POST_NOTIFICATIONS"
-      ],
-      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.POST_NOTIFICATIONS",
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -70,8 +71,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Para escolher a sua foto de perfil no aplicativo da igreja.",
-          "cameraPermission": "Para tirar a sua foto de perfil no aplicativo da igreja.",
-          "microphonePermission": false
+          "cameraPermission": "Para tirar a sua foto de perfil e participar das reuniões online da igreja por vídeo.",
+          "microphonePermission": "Para falar nas reuniões online da igreja, só enquanto você estiver na sala."
         }
       ],
       [

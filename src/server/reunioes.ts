@@ -159,3 +159,11 @@ export const appReuniaoCriar = async (d: { titulo: string; descricao?: string; i
 };
 export const appReuniaoCancelar = async (d: { id: string }) => { const { exigirMembro } = await import("./membros"); return cancelarReuniao(await exigirMembro(), String(d?.id ?? "")); };
 export const appReuniaoEntrar = async (d: { id: string }) => { const { exigirMembro } = await import("./membros"); return entrarNaReuniao(await exigirMembro(), String(d?.id ?? "")); };
+
+/** Para o Início: a reunião acontecendo agora ou nas próximas 24 horas. */
+export async function proximaReuniao(euId: string) {
+  const agora = Date.now();
+  const r = (await lerTodas()).filter((x) => !x.cancelada && participa(x, euId) && fimMs(x) + DEPOIS_MIN * 60000 > agora && Date.parse(x.inicio) - agora < 24 * 3600_000)
+    .sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
+  return r ? { id: r.id, titulo: r.titulo, inicio: r.inicio, fim: new Date(fimMs(r)).toISOString(), souCriador: r.criadorId === euId, publico: r.publico } : null;
+}
