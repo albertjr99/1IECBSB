@@ -88,7 +88,7 @@ export default function Ebd() {
               </>
             ) : d.hoje.aberta ? (
               <>
-                <Text style={{ fontFamily: F.negrito, fontSize: 21, lineHeight: 27, color: "#fff" }}>Bom domingo! Marque a sua presença</Text>
+                <Text style={{ fontFamily: F.negrito, fontSize: 21, lineHeight: 27, color: "#fff" }}>{new Date(`${d.hoje.data}T12:00:00Z`).getUTCDay() === 0 ? "Bom domingo! Marque a sua presença" : "Marque a sua presença na EBD"}</Text>
                 <Text style={{ fontFamily: F.regular, fontSize: 13.5, lineHeight: 19, color: "#D9E6EF" }}>Na igreja, toque em “Estou na igreja”. Ou leia o QR Code que está na sua sala.</Text>
                 <View style={{ flexDirection: "row", gap: 8, marginTop: 2 }}>
                   <Btn tipo="claro" style={{ flex: 1 }} carregando={ocupado} icone={<MapPin size={16} color={M.noite} />} onPress={() => void pelaLocalizacao()}>Estou na igreja</Btn>
@@ -97,8 +97,8 @@ export default function Ebd() {
               </>
             ) : (
               <>
-                <Text style={{ fontFamily: F.negrito, fontSize: 21, lineHeight: 27, color: "#fff" }}>{d.hoje.domingo ? "Fora do horário da presença" : "A presença abre no domingo"}</Text>
-                <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: "#D9E6EF" }}>{d.hoje.janela ? `Aos domingos, das ${d.hoje.janela.inicio} às ${d.hoje.janela.fim}.` : "Aos domingos, na igreja ou pelo QR Code da sala."}</Text>
+                <Text style={{ fontFamily: F.negrito, fontSize: 21, lineHeight: 27, color: "#fff" }}>{d.hoje.domingo ? "Fora do horário da presença" : `A presença abre no dia de aula (${d.hoje.dias})`}</Text>
+                <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: "#D9E6EF" }}>{d.hoje.janela ? `No dia de aula, das ${d.hoje.janela.inicio} às ${d.hoje.janela.fim}.` : "Na igreja ou pelo QR Code da sala."}</Text>
               </>
             )}
           </View>
@@ -135,7 +135,7 @@ export default function Ebd() {
           <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, gap: 12, ...sombra1 }}>
             <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
               <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.grafite }}>Minha frequência</Text>
-              <Text style={{ fontFamily: F.semi, fontSize: 12.5, color: M.medio }}>{presencas} de {d.historico.length} domingos</Text>
+              <Text style={{ fontFamily: F.semi, fontSize: 12.5, color: M.medio }}>{presencas} de {d.historico.length} aulas</Text>
             </View>
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
               {d.historico.map((h) => (
@@ -166,7 +166,7 @@ export default function Ebd() {
         <FolhaM titulo="Qual é a sua sala?" sub={d.sugerida ? "Pela sua idade, sugerimos a sala marcada. A coordenação pode ajustar depois." : "A coordenação pode ajustar depois."} aoFechar={() => setEscolher(false)}>
           <View style={{ gap: 8 }}>
             {d.salas.map((s) => (
-              <Pressable key={s.id} accessibilityRole="button" onPress={() => { setEscolher(false); if (d.hoje.aberta) void pelaLocalizacao(s.id); else Alert.alert("EBD", "A sua sala fica definida na primeira presença, no domingo."); }}
+              <Pressable key={s.id} accessibilityRole="button" onPress={() => { setEscolher(false); if (d.hoje.aberta) void pelaLocalizacao(s.id); else Alert.alert("EBD", "A sua sala fica definida na primeira presença, no dia de aula."); }}
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: s.id === d.sugerida ? M.azul : M.linha, backgroundColor: pressed ? M.nevoa : s.id === d.sugerida ? M.nevoa : M.branco })}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.grafite }}>{s.nome}</Text>

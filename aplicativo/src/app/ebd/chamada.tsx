@@ -8,10 +8,9 @@ import { useCallback, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { Av, M, sombra1 } from "@/componentes/escalas/Pecas";
 import { Aviso, Carregando, Tela } from "@/componentes/ui";
-import { carregarChamada, dataCurtaEbd, horaEbd, marcarPresenca, type ChamadaApp } from "@/lib/ebd";
+import { carregarChamada, dataCurtaEbd, horaEbd, marcarPresenca, nomeDiaEbd, type ChamadaApp } from "@/lib/ebd";
 import { F } from "@/lib/tema";
 
-const somar = (dia: string, n: number) => { const d = new Date(`${dia}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const VIA = { local: "localização", qr: "QR Code", manual: "manual" } as const;
 
 export default function ChamadaEbd() {
@@ -19,10 +18,9 @@ export default function ChamadaEbd() {
   const [erro, setErro] = useState("");
   const [sala, setSala] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState("");
-  const [atual, setAtual] = useState("");
 
   const carregar = useCallback(async (dia = "") => {
-    try { const r = await carregarChamada(dia); setD(r); setErro(""); if (!dia) setAtual(r.domingo); setSala((s) => s ?? r.salas.find((x) => x.alunos.length)?.id ?? r.salas[0]?.id ?? null); }
+    try { const r = await carregarChamada(dia); setD(r); setErro(""); setSala((s) => s ?? r.salas.find((x) => x.alunos.length)?.id ?? r.salas[0]?.id ?? null); }
     catch (e) { setErro(e instanceof Error ? e.message : "Erro"); }
   }, []);
   useFocusEffect(useCallback(() => { void carregar(d?.domingo ?? ""); }, [carregar])); // eslint-disable-line react-hooks/exhaustive-deps
@@ -40,12 +38,12 @@ export default function ChamadaEbd() {
       {!d ? (erro ? <Aviso texto={erro} acao={() => void carregar()} /> : <Carregando />) : (
         <>
           <View style={{ flexDirection: "row", alignItems: "center", backgroundColor: M.branco, borderRadius: 999, padding: 4, ...sombra1 }}>
-            <Pressable onPress={() => void carregar(somar(d.domingo, -7))} accessibilityLabel="Domingo anterior" style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={20} color={M.azul} /></Pressable>
+            <Pressable onPress={() => void carregar(d.anterior)} accessibilityLabel="Aula anterior" style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" }}><ChevronLeft size={20} color={M.azul} /></Pressable>
             <View style={{ flex: 1, alignItems: "center" }}>
-              <Text style={{ fontFamily: F.negrito, fontSize: 14.5, color: M.grafite }}>Domingo, {dataCurtaEbd(d.domingo)}</Text>
+              <Text style={{ fontFamily: F.negrito, fontSize: 14.5, color: M.grafite }}>{nomeDiaEbd(d.domingo)}, {dataCurtaEbd(d.domingo)}</Text>
               <Text style={{ fontFamily: F.regular, fontSize: 12, color: M.medio }}>{d.total} {d.total === 1 ? "presente" : "presentes"} na EBD</Text>
             </View>
-            <Pressable disabled={d.domingo >= atual} onPress={() => void carregar(somar(d.domingo, 7))} accessibilityLabel="Próximo domingo" style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", opacity: d.domingo >= atual ? 0.3 : 1 }}><ChevronRight size={20} color={M.azul} /></Pressable>
+            <Pressable disabled={!d.proxima} onPress={() => d.proxima && void carregar(d.proxima)} accessibilityLabel="Próxima aula" style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", opacity: d.proxima ? 1 : 0.3 }}><ChevronRight size={20} color={M.azul} /></Pressable>
           </View>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>

@@ -27,7 +27,7 @@ export const ebdPainel = createServerFn({ method: "GET" }).handler(async () => {
   const [c, membros, lideres] = await Promise.all([lerConfigEbd(), lerMembros(), ministerioEbdLideres()]);
   return {
     salas: [...c.salas].sort((a, b) => a.ordem - b.ordem),
-    alunos: c.alunos, gestores: c.gestores, lideres, local: c.local, janela: c.janela, liberada: c.liberada, testadores: c.testadores, souAdmin: s.papel === "admin",
+    alunos: c.alunos, gestores: c.gestores, lideres, local: c.local, janela: c.janela, dias: c.dias, liberada: c.liberada, testadores: c.testadores, souAdmin: s.papel === "admin",
     pessoas: membros.filter((m) => m.situacao === "ativo").map((m) => ({ id: m.id, nome: m.nome, foto: m.foto ? versaoDaFoto(m.foto) : "", idade: idade(m.nascimento) })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
   };
 });
@@ -57,7 +57,7 @@ export const ebdTrocarQr = createServerFn({ method: "POST" })
   .handler(async ({ data }) => { const s = await acesso(); const { trocarQr } = await import("../server/ebd"); await trocarQr(s.nome, data.salaId); return { ok: true }; });
 
 export const ebdSalvarAjustes = createServerFn({ method: "POST" })
-  .validator((d: { gestores?: string[]; raio?: number; janela?: { ativa: boolean; inicio: string; fim: string }; testadores?: string[]; liberada?: boolean }) => d)
+  .validator((d: { dias?: number[]; gestores?: string[]; raio?: number; janela?: { ativa: boolean; inicio: string; fim: string }; testadores?: string[]; liberada?: boolean }) => d)
   .handler(async ({ data }) => {
     const s = await acesso();
     // liberar para todos (ou voltar ao teste) e as contas de teste: só a administração

@@ -6,14 +6,14 @@ export type DadosEbd = {
   salas: SalaEbdApp[];
   minhaSala: string | null;
   sugerida: string | null;
-  hoje: { domingo: boolean; aberta: boolean; data: string; janela: { inicio: string; fim: string } | null; presenca: { em: string; via: "local" | "qr" | "manual"; sala: string } | null };
+  hoje: { domingo: boolean; aberta: boolean; data: string; dias: string; janela: { inicio: string; fim: string } | null; presenca: { em: string; via: "local" | "qr" | "manual"; sala: string } | null };
   historico: { data: string; presente: boolean }[];
   coordena: boolean;
   professorDe: string[];
   raio: number;
 };
 export type ChamadaApp = {
-  domingo: string; total: number; semSala: number;
+  domingo: string; anterior: string; proxima: string | null; total: number; semSala: number;
   salas: { id: string; nome: string; faixa: string; professores: string[]; presentes: number; alunos: { id: string; nome: string; foto: string; presente: boolean; em: string | null; via: "local" | "qr" | "manual" | null; por: string | null; visitante: boolean }[] }[];
 };
 
@@ -33,3 +33,5 @@ export function codigoDoQr(t: string) {
 }
 export const horaEbd = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 export const dataCurtaEbd = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+export const nomeDiaEbd = (dia: string) => DIAS[new Date(`${dia}T12:00:00Z`).getUTCDay()]!;

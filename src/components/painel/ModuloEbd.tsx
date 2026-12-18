@@ -22,8 +22,9 @@ type Freq = Awaited<ReturnType<typeof ebdFrequenciaPainel>>;
 type Aba = "chamada" | "salas" | "licoes" | "frequencia" | "qr" | "ajustes";
 
 const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const somarDias = (dia: string, n: number) => { const d = new Date(`${dia}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const nomeDia = (dia: string) => DIAS[new Date(`${dia}T12:00:00Z`).getUTCDay()]!;
 const VIA: Record<string, string> = { local: "pela localização", qr: "pelo QR Code", manual: "manual" };
 const linkQr = (c: string) => `${window.location.origin}/ebd?c=${encodeURIComponent(c)}`;
 const iniciais = (n: string) => n.split(" ").filter((p) => p && !p.endsWith(".")).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
@@ -108,7 +109,6 @@ export function ModuloEbd() {
   if (erro) return <p className="p-8 text-center text-p-suave">{erro}</p>;
   if (!d || !ch) return <div className="grid min-h-[50vh] place-items-center"><Loader2 className="animate-spin text-p-suave" /></div>;
   const emSalas = Object.keys(d.alunos).filter((id) => d.pessoas.some((p) => p.id === id)).length;
-  const hojeDomingo = (() => { const h = new Date(Date.now() - 3 * 3600e3); h.setUTCDate(h.getUTCDate() - h.getUTCDay()); return h.toISOString().slice(0, 10); })();
 
   return (
     <div className="ef sec sec-mesa mx-auto grid max-w-[1400px] grid-cols-[minmax(0,1fr)] gap-6 p-4 sm:p-8">
@@ -121,13 +121,13 @@ export function ModuloEbd() {
             <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-white/75 max-sm:hidden">Cada aluno marca a presença pelo app no domingo, perto da igreja ou lendo o QR Code da sala. Aqui fica a chamada de cada sala, e a presença manual quando precisar.</p>
           </div>
           <div className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 p-1">
-            <button onClick={() => void carregarChamada(somarDias(domingo, -7))} className="grid size-9 place-items-center rounded-full hover:bg-white/15" aria-label="Domingo anterior"><ChevronLeft size={17} /></button>
-            <span className="min-w-[132px] text-center text-[14px] font-bold">Domingo, {dataBR(domingo).slice(0, 5)}</span>
-            <button disabled={domingo >= hojeDomingo} onClick={() => void carregarChamada(somarDias(domingo, 7))} className="grid size-9 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30" aria-label="Próximo domingo"><ChevronRight size={17} /></button>
+            <button onClick={() => void carregarChamada(ch.anterior)} className="grid size-9 place-items-center rounded-full hover:bg-white/15" aria-label="Aula anterior"><ChevronLeft size={17} /></button>
+            <span className="min-w-[132px] text-center text-[14px] font-bold">{nomeDia(domingo)}, {dataBR(domingo).slice(0, 5)}</span>
+            <button disabled={!ch.proxima} onClick={() => ch.proxima && void carregarChamada(ch.proxima)} className="grid size-9 place-items-center rounded-full hover:bg-white/15 disabled:opacity-30" aria-label="Próxima aula"><ChevronRight size={17} /></button>
           </div>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-2.5 px-1 sm:gap-3 sm:px-2">
-          {[["Presentes", ch.total, `no domingo ${dataBR(domingo).slice(0, 5)}`], ["Alunos", emSalas, `em ${d.salas.length} salas`], ["Sem sala", ch.semSala, "pessoas do app"]].map(([r, v, dica]) => (
+          {[["Presentes", ch.total, `em ${dataBR(domingo).slice(0, 5)}`], ["Alunos", emSalas, `em ${d.salas.length} salas`], ["Sem sala", ch.semSala, "pessoas do app"]].map(([r, v, dica]) => (
             <div key={r as string} className="sec-numero px-4 py-3 sm:px-5">
               <span className="block truncate text-[10px] font-bold uppercase tracking-[0.14em] text-white/60 sm:text-[11px]">{r}</span>
               <span className="ef-num mt-1 block text-[26px] font-bold leading-none sm:text-[30px]">{v}</span>
@@ -163,7 +163,7 @@ function AbaChamada({ ch, domingo, recarregar }: { ch: Chamada; domingo: string;
   const imprimir = () => {
     const w = window.open("", "_blank"); if (!w) return;
     const salas = ch.salas.filter((s) => s.alunos.length).map((s) => `<section><h2>${s.nome} <small>${s.presentes} de ${s.alunos.length}</small></h2>${s.professores.length ? `<p class="p">Professores: ${s.professores.join(", ")}</p>` : ""}<table>${s.alunos.map((a) => `<tr><td class="c">${a.presente ? "●" : ""}</td><td>${a.nome}${a.visitante ? " <em>(visitou)</em>" : ""}</td><td class="h">${a.em && a.presente ? hora(a.em) : ""}</td></tr>`).join("")}</table></section>`).join("");
-    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Chamada da EBD · ${dataBR(domingo)}</title><style>@page{size:A4;margin:14mm}body{font-family:Montserrat,Arial,sans-serif;color:#1D2B36}h1{color:#00436F;font-size:20pt;margin:0}h1+p{color:#4E7189;margin:2mm 0 8mm}section{break-inside:avoid;margin-bottom:8mm}h2{font-size:13pt;color:#00436F;border-bottom:1px solid #D9E6EF;padding-bottom:2mm;margin:0 0 2mm}h2 small{color:#4E7189;font-weight:600;font-size:10pt}.p{font-size:9pt;color:#4E7189;margin:0 0 2mm}table{width:100%;border-collapse:collapse;font-size:10.5pt}td{padding:1.4mm 0;border-bottom:1px solid #EEF3F7}td.c{width:7mm;color:#00436F;text-align:center}td.h{width:16mm;text-align:right;color:#4E7189}em{color:#4E7189;font-size:9pt}</style></head><body><h1>Chamada da Escola Bíblica Dominical</h1><p>Domingo, ${dataBR(domingo)} · ${ch.total} presentes</p>${salas}<script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`);
+    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Chamada da EBD · ${dataBR(domingo)}</title><style>@page{size:A4;margin:14mm}body{font-family:Montserrat,Arial,sans-serif;color:#1D2B36}h1{color:#00436F;font-size:20pt;margin:0}h1+p{color:#4E7189;margin:2mm 0 8mm}section{break-inside:avoid;margin-bottom:8mm}h2{font-size:13pt;color:#00436F;border-bottom:1px solid #D9E6EF;padding-bottom:2mm;margin:0 0 2mm}h2 small{color:#4E7189;font-weight:600;font-size:10pt}.p{font-size:9pt;color:#4E7189;margin:0 0 2mm}table{width:100%;border-collapse:collapse;font-size:10.5pt}td{padding:1.4mm 0;border-bottom:1px solid #EEF3F7}td.c{width:7mm;color:#00436F;text-align:center}td.h{width:16mm;text-align:right;color:#4E7189}em{color:#4E7189;font-size:9pt}</style></head><body><h1>Chamada da Escola Bíblica Dominical</h1><p>${nomeDia(domingo)}, ${dataBR(domingo)} · ${ch.total} presentes</p>${salas}<script>window.onload=()=>setTimeout(()=>window.print(),300)</script></body></html>`);
     w.document.close();
   };
   return (
@@ -511,6 +511,7 @@ function AbaQr({ d, recarregar }: { d: Painel; recarregar: () => Promise<void> }
 function AbaAjustes({ d, recarregar }: { d: Painel; recarregar: () => Promise<void> }) {
   const [raio, setRaio] = useState(d.local.raio);
   const [janela, setJanela] = useState(d.janela);
+  const [dias, setDias] = useState<number[]>(d.dias);
   const [gestores, setGestores] = useState(false);
   const [testadores, setTestadores] = useState(false);
   const [indo, setIndo] = useState(false);
@@ -551,10 +552,17 @@ function AbaAjustes({ d, recarregar }: { d: Painel; recarregar: () => Promise<vo
         <button disabled={indo || raio === d.local.raio} onClick={() => void salvar({ raio })} className="ef-btn ef-btn-pri !h-10 w-fit !rounded-full"><Check size={15} /> Salvar raio</button>
       </section>
       <section className="ef-peca grid content-start gap-3 p-5 lg:col-span-2">
-        <p className="ef-h2">Horário da presença</p>
+        <p className="ef-h2">Dias e horário da presença</p>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dias de aula">
+          {DIAS.map((n, i) => {
+            const on = dias.includes(i);
+            return <button key={n} type="button" aria-pressed={on} onClick={() => setDias((l) => (on ? l.filter((x) => x !== i) : [...l, i].sort()))} className={cn("h-9 rounded-full border px-3.5 text-[13px] font-semibold", on ? "border-p-acento bg-p-acento text-white" : "border-p-borda text-p-texto hover:bg-p-hover")}>{n}</button>;
+          })}
+        </div>
+        <p className="text-[12.5px] text-p-suave">A presença só pode ser marcada nos dias escolhidos. Para testar fora do domingo, marque o dia de hoje e depois volte só para o domingo.</p>
         <label className="flex items-center gap-3 text-[14px] text-p-texto">
           <input type="checkbox" checked={!janela.ativa} onChange={(e) => setJanela((j) => ({ ...j, ativa: !e.target.checked }))} className="size-4 accent-[var(--p-acento)]" />
-          Livre durante o domingo (recomendado: o horário de cada presença aparece na chamada)
+          Livre durante o dia de aula (recomendado: o horário de cada presença aparece na chamada)
         </label>
         {janela.ativa && (
           <div className="flex flex-wrap items-center gap-3 text-[14px] text-p-texto">
@@ -562,7 +570,7 @@ function AbaAjustes({ d, recarregar }: { d: Painel; recarregar: () => Promise<vo
             às <input type="time" value={janela.fim} onChange={(e) => setJanela((j) => ({ ...j, fim: e.target.value }))} className="ef-campo !h-10 !w-auto" aria-label="Fim" />
           </div>
         )}
-        <button disabled={indo} onClick={() => void salvar({ janela })} className="ef-btn ef-btn-pri !h-10 w-fit !rounded-full"><Check size={15} /> Salvar horário</button>
+        <button disabled={indo || !dias.length} onClick={() => void salvar({ janela, dias })} className="ef-btn ef-btn-pri !h-10 w-fit !rounded-full"><Check size={15} /> Salvar dias e horário</button>
       </section>
       {testadores && <EscolherPessoas titulo="Contas do app que veem a EBD durante o teste" pessoas={d.pessoas} marcados={d.testadores} aoFechar={() => setTestadores(false)} aoSalvar={async (ids) => { await salvar({ testadores: ids }); setTestadores(false); }} />}
       {gestores && <EscolherPessoas titulo="Coordenação da EBD no app" pessoas={d.pessoas} marcados={d.gestores} aoFechar={() => setGestores(false)} aoSalvar={async (ids) => { await salvar({ gestores: ids }); setGestores(false); }} />}

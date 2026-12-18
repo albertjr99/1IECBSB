@@ -37,7 +37,9 @@ export type ConfigEbd = {
   /** coordenação escolhida no painel (além dos líderes do ministério da EBD) */
   gestores: string[];
   local: { lat: number; lng: number; raio: number };
-  /** horário para bater presença; desligado = livre durante o domingo */
+  /** dias da semana com aula (0 = domingo … 6 = sábado); padrão: só domingo */
+  dias: number[];
+  /** horário para bater presença; desligado = livre durante o dia */
   janela: { ativa: boolean; inicio: string; fim: string };
   /** liberada para todos? Enquanto não, só a administração e as contas de teste veem */
   liberada: boolean;
@@ -56,7 +58,7 @@ const novoQr = () => randomBytes(9).toString("base64url");
 export async function lerConfigEbd(): Promise<ConfigEbd> {
   const c = await ler<Partial<ConfigEbd>>(CONFIG);
   if (c?.salas) {
-    const cfg: ConfigEbd = { salas: c.salas, alunos: c.alunos ?? {}, gestores: c.gestores ?? [], local: c.local ?? LOCAL_PADRAO, janela: c.janela ?? { ativa: false, inicio: "10:00", fim: "12:00" }, liberada: !!c.liberada, testadores: c.testadores ?? [], renanNoTeste: c.renanNoTeste };
+    const cfg: ConfigEbd = { dias: c.dias?.length ? c.dias : [0], salas: c.salas, alunos: c.alunos ?? {}, gestores: c.gestores ?? [], local: c.local ?? LOCAL_PADRAO, janela: c.janela ?? { ativa: false, inicio: "10:00", fim: "12:00" }, liberada: !!c.liberada, testadores: c.testadores ?? [], renanNoTeste: c.renanNoTeste };
     if (!cfg.renanNoTeste) { await incluirRenan(cfg); await gravar(CONFIG, cfg); }
     return cfg;
   }
@@ -64,6 +66,7 @@ export async function lerConfigEbd(): Promise<ConfigEbd> {
   const { lerMembros } = await import("./membros");
   const albert = (await lerMembros()).filter((m) => m.situacao === "ativo" && /^albert\b/i.test(m.nome.trim())).map((m) => m.id);
   const nova: ConfigEbd = {
+    dias: [0],
     salas: SALAS_PADRAO.map((nome, i) => ({ id: novoId() + i, nome, professores: [], qr: novoQr(), ordem: i })),
     alunos: {}, gestores: [], local: LOCAL_PADRAO, janela: { ativa: false, inicio: "10:00", fim: "12:00" }, liberada: false, testadores: albert,
   };
@@ -88,17 +91,33 @@ async function incluirRenan(c: ConfigEbd) {
 export const lerChamada = async (domingo: string) => (await ler<ChamadaEbd>(chaveChamada(domingo))) ?? {};
 const gravarChamada = (domingo: string, c: ChamadaEbd) => gravar(chaveChamada(domingo), c);
 
-/** O domingo de uma data (ou o último domingo, se não for domingo). */
-export function domingoDe(dia?: string) {
-  const b = emBrasilia();
-  const base = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? new Date(`${dia}T12:00:00Z`) : new Date(Date.UTC(b.ano, b.mes - 1, b.dia, 12));
-  base.setUTCDate(base.getUTCDate() - base.getUTCDay());
-  return base.toISOString().slice(0, 10);
+const hojeBR = () => { const b = emBrasilia(); return `${b.ano}-${String(b.mes).padStart(2, "0")}-${String(b.dia).padStart(2, "0")}`; };
+const somarDias = (dia: string, n: number) => { const d = new Date(`${dia}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const semana = (dia: string) => new Date(`${dia}T12:00:00Z`).getUTCDay();
+const ehAula = (c: ConfigEbd, dia: string) => c.dias.includes(semana(dia));
+
+/** O dia de aula de uma data: ela mesma, se for dia de aula; senão o último dia de aula antes dela. */
+export function aulaDe(c: ConfigEbd, dia?: string) {
+  let d = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : hojeBR();
+  if (d > hojeBR()) d = hojeBR();
+  for (let i = 0; i < 7 && !ehAula(c, d); i++) d = somarDias(d, -1);
+  return d;
 }
-/** Os últimos n domingos, do mais recente para o mais antigo. */
-export function ultimosDomingos(n: number, ate = domingoDe()) {
-  return Array.from({ length: n }, (_, i) => { const d = new Date(`${ate}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7 * i); return d.toISOString().slice(0, 10); });
+/** Os últimos n dias de aula (até hoje), do mais recente para o mais antigo. */
+export function ultimasAulas(c: ConfigEbd, n: number) {
+  const out: string[] = [];
+  for (let d = aulaDe(c), i = 0; out.length < n && i < n * 7 + 7; i++, d = somarDias(d, -1)) if (ehAula(c, d)) out.push(d);
+  return out;
 }
+/** Dia de aula anterior e seguinte (para navegar na chamada). */
+function vizinhas(c: ConfigEbd, dia: string) {
+  let ant = somarDias(dia, -1); for (let i = 0; i < 7 && !ehAula(c, ant); i++) ant = somarDias(ant, -1);
+  let prox = somarDias(dia, 1); for (let i = 0; i < 7 && !ehAula(c, prox); i++) prox = somarDias(prox, 1);
+  return { anterior: ant, proxima: prox <= hojeBR() ? prox : null };
+}
+const NOMES_DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+/** "domingo", "domingo e sexta"… */
+export const diasRotulo = (c: ConfigEbd) => { const l = [...c.dias].sort().map((d) => NOMES_DIAS[d]!); return l.length > 1 ? `${l.slice(0, -1).join(", ")} e ${l.at(-1)}` : l[0] ?? "domingo"; };
 
 function distanciaM(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const R = 6371000, rad = Math.PI / 180;
@@ -110,8 +129,8 @@ function distanciaM(a: { lat: number; lng: number }, b: { lat: number; lng: numb
 /** Hoje é dia de EBD e está no horário? */
 function situacaoDoDia(c: ConfigEbd) {
   const b = emBrasilia();
-  const hoje = `${b.ano}-${String(b.mes).padStart(2, "0")}-${String(b.dia).padStart(2, "0")}`;
-  const domingo = new Date(`${hoje}T12:00:00Z`).getUTCDay() === 0;
+  const hoje = hojeBR();
+  const domingo = ehAula(c, hoje); // "domingo" = dia de aula (configurável no painel)
   const agora = `${String(b.hora).padStart(2, "0")}:${String(b.minuto).padStart(2, "0")}`;
   const noHorario = !c.janela.ativa || (agora >= c.janela.inicio && agora <= c.janela.fim);
   return { hoje, domingo, noHorario, aberta: domingo && noHorario };
@@ -157,14 +176,14 @@ export async function ebdDoMembro(eu: { id: string; nascimento?: string }) {
   const c = await lerConfigEbd();
   if (!(await podeVerEbd(eu.id, c))) throw new Error("Esta área ainda não está disponível.");
   const dia = situacaoDoDia(c);
-  const domingos = ultimosDomingos(12);
+  const domingos = ultimasAulas(c, 12);
   const chamadas = await Promise.all(domingos.map(lerChamada));
-  const minha = chamadas[0]![eu.id];
+  const minha = dia.domingo && domingos[0] === dia.hoje ? chamadas[0]![eu.id] : undefined;
   const salaId = c.alunos[eu.id];
   return {
     salas: [...c.salas].sort((a, b) => a.ordem - b.ordem).map(salaPublica),
     minhaSala: salaId ?? null,
-    hoje: { domingo: dia.domingo, aberta: dia.aberta, data: domingos[0], janela: c.janela.ativa ? { inicio: c.janela.inicio, fim: c.janela.fim } : null,
+    hoje: { domingo: dia.domingo, aberta: dia.aberta, data: dia.hoje, dias: diasRotulo(c), janela: c.janela.ativa ? { inicio: c.janela.inicio, fim: c.janela.fim } : null,
       presenca: dia.domingo && minha ? { em: minha.em, via: minha.via, sala: c.salas.find((s) => s.id === minha.salaId)?.nome ?? "" } : null },
     // do mais antigo para o mais recente (12 domingos)
     historico: domingos.map((d, i) => ({ data: d, presente: !!chamadas[i]![eu.id] })).reverse(),
@@ -182,7 +201,7 @@ export async function baterPresenca(eu: { id: string; nome: string; nascimento?:
   const c = await lerConfigEbd();
   if (!(await podeVerEbd(eu.id, c))) throw new Error("Esta área ainda não está disponível.");
   const dia = situacaoDoDia(c);
-  if (!dia.domingo) throw new Error("A presença da EBD é marcada no domingo.");
+  if (!dia.domingo) throw new Error(`A presença da EBD é marcada no dia de aula (${diasRotulo(c)}).`);
   if (!dia.noHorario) throw new Error(`A presença da EBD vale das ${c.janela.inicio} às ${c.janela.fim}.`);
   let salaId = c.alunos[eu.id];
   if (d.via === "qr") {
@@ -214,7 +233,7 @@ export async function baterPresenca(eu: { id: string; nome: string; nascimento?:
 export async function chamadaDoDomingo(domingo: string) {
   const { lerMembros } = await import("./membros");
   const c = await lerConfigEbd();
-  const dia = domingoDe(domingo);
+  const dia = aulaDe(c, domingo);
   const [chamada, membros] = await Promise.all([lerChamada(dia), lerMembros()]);
   const ativos = membros.filter((m) => m.situacao === "ativo");
   const nomeDe = new Map(ativos.map((m) => [m.id, m]));
@@ -230,14 +249,14 @@ export async function chamadaDoDomingo(domingo: string) {
     return { id: s.id, nome: s.nome, faixa: faixa(s), professores: s.professores.map((id) => nomeDe.get(id)?.nome).filter(Boolean) as string[], alunos: lista, presentes: lista.filter((x) => x.presente).length };
   });
   const semSala = ativos.filter((m) => !c.alunos[m.id]).length;
-  return { domingo: dia, salas, total: Object.keys(chamada).length, semSala };
+  return { domingo: dia, ...vizinhas(c, dia), salas, total: Object.keys(chamada).length, semSala };
 }
 
 /** Presença manual (ou retirar) — só a coordenação. */
 export async function marcarManual(por: string, d: { domingo: string; membroId: string; salaId?: string; presente: boolean }) {
   const c = await lerConfigEbd();
-  const dia = domingoDe(d.domingo);
-  if (dia > domingoDe()) throw new Error("Esse domingo ainda não chegou.");
+  const dia = /^\d{4}-\d{2}-\d{2}$/.test(d.domingo) ? d.domingo : aulaDe(c);
+  if (dia > hojeBR()) throw new Error("Esse dia ainda não chegou.");
   const chamada = await lerChamada(dia);
   if (d.presente) {
     const salaId = d.salaId && c.salas.some((s) => s.id === d.salaId) ? d.salaId : c.alunos[d.membroId];
@@ -253,7 +272,7 @@ export async function marcarManual(por: string, d: { domingo: string; membroId: 
 export async function frequencia(n = 13) {
   const { lerMembros } = await import("./membros");
   const c = await lerConfigEbd();
-  const domingos = ultimosDomingos(n);
+  const domingos = ultimasAulas(c, n);
   const [chamadas, membros] = await Promise.all([Promise.all(domingos.map(lerChamada)), lerMembros()]);
   const ativos = new Map(membros.filter((m) => m.situacao === "ativo").map((m) => [m.id, m]));
   const alunos = Object.entries(c.alunos).filter(([id]) => ativos.has(id)).map(([id, salaId]) => {
@@ -308,9 +327,14 @@ export async function trocarQr(por: string, salaId: string) {
   return c;
 }
 
-export async function salvarAjustes(por: string, d: { gestores?: string[]; raio?: number; janela?: ConfigEbd["janela"]; testadores?: string[]; liberada?: boolean }) {
+export async function salvarAjustes(por: string, d: { dias?: number[]; gestores?: string[]; raio?: number; janela?: ConfigEbd["janela"]; testadores?: string[]; liberada?: boolean }) {
   const c = await lerConfigEbd();
   if (d.gestores) c.gestores = d.gestores.slice(0, 20);
+  if (d.dias) {
+    const dias = [...new Set(d.dias.filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))].sort();
+    if (!dias.length) throw new Error("Escolha pelo menos um dia de aula.");
+    c.dias = dias;
+  }
   if (d.testadores) c.testadores = d.testadores.slice(0, 20);
   if (typeof d.liberada === "boolean") c.liberada = d.liberada;
   if (typeof d.raio === "number") c.local.raio = Math.min(Math.max(Math.round(d.raio), 100), 1000);
