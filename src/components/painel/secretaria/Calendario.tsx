@@ -5,6 +5,7 @@
  * agenda oficial.
  */
 import { useEffect, useMemo, useState } from "react";
+import { CampoData } from "@/components/CampoData";
 import { CalendarPlus, Check, ChevronDown, Clock, Lock, MapPin, Newspaper, Pencil, Ticket, Trash2, Unlock, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { secAgendaConfig, secAgendaSugestoes, secEventoExcluir, secEventoSalvar, secPedidoDecidir } from "@/lib/api-secretaria";
@@ -78,7 +79,7 @@ export function Calendario({ dados, aoMudar }: { dados: Dados; aoMudar: () => vo
           <span className="text-[13.5px] text-p-texto-2">
             {aberto ? <>Líderes podem pedir datas até <strong className="text-p-texto">{dataCurta(ag.pedidosAte)}</strong></> : "Pedidos dos líderes fechados"}
           </span>
-          <input type="date" value={ag.pedidosAte ?? ""} min={hoje} aria-label="Prazo dos pedidos" onChange={async (e) => { try { await secAgendaConfig({ data: { pedidosAte: e.target.value } }); toast.success("Prazo atualizado."); aoMudar(); } catch (er) { toast.error(er instanceof Error ? er.message : "Erro"); } }} className="ef-campo !h-8 !w-auto !px-2 !text-[13px]" />
+          <CampoData value={ag.pedidosAte ?? ""} min={hoje} aria-label="Prazo dos pedidos" onChange={async (v) => { try { await secAgendaConfig({ data: { pedidosAte: v } }); toast.success("Prazo atualizado."); aoMudar(); } catch (er) { toast.error(er instanceof Error ? er.message : "Erro"); } }} className="ef-campo !h-8 !w-auto !px-2 !text-[13px]" />
           {aberto && <button onClick={async () => { await secAgendaConfig({ data: {} }); toast.success("Pedidos fechados."); aoMudar(); }} className="ef-btn ef-btn-fantasma !h-8 !px-2 !text-[10.5px]">Fechar</button>}
         </div>
         <div className="flex gap-2">
@@ -366,7 +367,7 @@ function EditarEvento({ ev, ano, eventos, aoFechar, aoSalvar }: { ev: Edicao; an
             <Secao titulo="Quando">
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Dia</span>
-                  <input type="date" min={`${ano}-01-01`} max={`${ano}-12-31`} value={f.data} onChange={(e) => { const d = e.target.value; setF((x) => ({ ...x, data: d, dataFim: x.dataFim && x.dataFim > d && x.data ? somarDias(d, diasDoEvento({ data: x.data, dataFim: x.dataFim }).length - 1) : "" })); }} className={campo} />
+                  <CampoData min={`${ano}-01-01`} max={`${ano}-12-31`} value={f.data} onChange={(v) => { const d = v; setF((x) => ({ ...x, data: d, dataFim: x.dataFim && x.dataFim > d && x.data ? somarDias(d, diasDoEvento({ data: x.data, dataFim: x.dataFim }).length - 1) : "" })); }} className={campo} />
                 </label>
                 <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Horário</span>
                   <input type="time" value={f.hora} onChange={(e) => setF({ ...f, hora: e.target.value })} className={campo} />
@@ -380,7 +381,7 @@ function EditarEvento({ ev, ano, eventos, aoFechar, aoSalvar }: { ev: Edicao; an
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="mr-1 text-[12px] font-semibold text-p-suave">Duração:</span>
                   {duracoes.map((d) => { const fim = d.n ? somarDias(f.data, d.n) : ""; return <Chip key={d.r} ativo={(f.dataFim || "") === fim} onClick={() => setF({ ...f, dataFim: fim && fim.startsWith(String(ano)) ? fim : "" })}>{d.r}</Chip>; })}
-                  <label className="ml-1 inline-flex items-center gap-1.5 text-[12px] text-p-suave">até <input type="date" min={f.data} max={`${ano}-12-31`} value={f.dataFim} onChange={(e) => setF({ ...f, dataFim: e.target.value })} className="ef-campo !h-8 !w-auto !px-2 !text-[12.5px]" aria-label="Até" /></label>
+                  <label className="ml-1 inline-flex items-center gap-1.5 text-[12px] text-p-suave">até <CampoData min={f.data} max={`${ano}-12-31`} value={f.dataFim} onChange={(v) => setF({ ...f, dataFim: v })} className="ef-campo !h-8 !w-auto !px-2 !text-[12.5px]" aria-label="Até" /></label>
                 </div>
               )}
               {f.data && <p className="text-[12px] text-p-suave">{SEMANA_CURTA[sem]}, {dataCurta(f.data)}{dias > 1 ? ` → ${SEMANA_CURTA[diaDaSemana(f.dataFim)]}, ${dataCurta(f.dataFim)}` : ""}</p>}

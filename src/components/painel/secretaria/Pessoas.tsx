@@ -3,6 +3,7 @@
  * "Cadastro de Membros e Congregados"), edição, impressão e exportação.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CampoData } from "@/components/CampoData";
 import { AlertTriangle, ArrowDownUp, BadgeCheck, Camera, Check, ChevronRight, Download, IdCard, Inbox, Link2, Pencil, Plus, Printer, Search, SlidersHorizontal, Smartphone, X, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { secFichaVista, secSalvarFicha, type FichaEntrada } from "@/lib/api-secretaria";
@@ -420,7 +421,7 @@ export function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () 
                 {f.filhos.map((fi, i) => (
                   <div key={i} className="grid grid-cols-[1fr_170px_auto] gap-2">
                     <input value={fi.nome} onChange={(e) => m((x) => { x.ficha.filhos[i]!.nome = e.target.value; })} placeholder={`Filho(a) ${i + 1}`} className={campo} />
-                    <input type="date" value={fi.nascimento ?? ""} onChange={(e) => m((x) => { x.ficha.filhos[i]!.nascimento = e.target.value; })} className={campo} aria-label="Nascimento" />
+                    <CampoData value={fi.nascimento ?? ""} onChange={(v) => m((x) => { x.ficha.filhos[i]!.nascimento = v; })} className={campo} aria-label="Nascimento" />
                     <button type="button" onClick={() => m((x) => { x.ficha.filhos.splice(i, 1); })} className="grid size-10 place-items-center text-p-suave hover:bg-p-hover" aria-label="Tirar"><X size={15} /></button>
                   </div>
                 ))}

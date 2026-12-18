@@ -4,6 +4,7 @@
  * Ao enviar, a ficha e a foto já valem no painel e no aplicativo.
  */
 import { useRef, useState, type ReactNode } from "react";
+import { CampoData } from "@/components/CampoData";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Camera, Check, CheckCircle2, Loader2, Lock, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { fichaEntrar, fichaEnviar, fichaEstado, type FichaEntrada } from "@/lib/api-secretaria";
@@ -213,7 +214,7 @@ function Formulario({ token, inicial, aoEnviar }: { token: string; inicial: Form
             {fi.filhos.map((x, i) => (
               <div key={i} className="grid grid-cols-[1fr_150px_auto] gap-2">
                 <input value={x.nome} onChange={(e) => m((y) => { y.ficha.filhos[i]!.nome = e.target.value; })} placeholder="Nome" className={campo} />
-                <input type="date" value={x.nascimento ?? ""} onChange={(e) => m((y) => { y.ficha.filhos[i]!.nascimento = e.target.value; })} className={campo} aria-label="Nascimento" />
+                <CampoData value={x.nascimento ?? ""} onChange={(v) => m((y) => { y.ficha.filhos[i]!.nascimento = v; })} className={campo} aria-label="Nascimento" />
                 <button type="button" onClick={() => m((y) => { y.ficha.filhos.splice(i, 1); })} className="grid size-12 place-items-center text-tinta-suave hover:text-destaque" aria-label="Tirar"><Trash2 size={17} /></button>
               </div>
             ))}

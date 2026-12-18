@@ -4,6 +4,7 @@
  * troca entre os pastores.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CampoData } from "@/components/CampoData";
 import { Briefcase, CalendarOff, Check, ChevronLeft, ChevronRight, Clock, Loader2, Lock, Plus, RefreshCw, Settings2, Smartphone, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { gabPainel, gabPainelConfig, gabPainelResponder } from "@/lib/api-gabinete";
@@ -378,8 +379,8 @@ function JanelaHorarios({ ag, membros, aoFechar, aoSalvar }: { ag: Agenda; membr
             </div>
           ))}
           <div className="flex flex-wrap items-end gap-2">
-            <label className="grid gap-1 text-[12px] font-semibold text-p-suave">De<input type="date" value={novo.de} onChange={(e) => setNovo({ ...novo, de: e.target.value, ate: novo.ate || e.target.value })} className="ef-campo !h-10 !rounded-xl" /></label>
-            <label className="grid gap-1 text-[12px] font-semibold text-p-suave">Até<input type="date" value={novo.ate} min={novo.de} onChange={(e) => setNovo({ ...novo, ate: e.target.value })} className="ef-campo !h-10 !rounded-xl" /></label>
+            <label className="grid gap-1 text-[12px] font-semibold text-p-suave">De<CampoData value={novo.de} onChange={(v) => setNovo({ ...novo, de: v, ate: novo.ate || v })} className="ef-campo !h-10 !rounded-xl" /></label>
+            <label className="grid gap-1 text-[12px] font-semibold text-p-suave">Até<CampoData value={novo.ate} min={novo.de} onChange={(v) => setNovo({ ...novo, ate: v })} className="ef-campo !h-10 !rounded-xl" /></label>
             <label className="grid min-w-[160px] flex-1 gap-1 text-[12px] font-semibold text-p-suave">Motivo (opcional)<input value={novo.motivo} onChange={(e) => setNovo({ ...novo, motivo: e.target.value })} className="ef-campo !h-10 !rounded-xl" placeholder="Férias" /></label>
             <button disabled={!novo.de} onClick={() => { setBloqueios((l) => [...l, { id: `n${Date.now()}`, de: novo.de, ate: novo.ate || novo.de, motivo: novo.motivo }]); setNovo({ de: "", ate: "", motivo: "" }); }} className="ef-btn ef-btn-sec !h-10 !rounded-full"><Plus size={15} /> Bloquear</button>
           </div>

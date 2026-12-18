@@ -5,6 +5,7 @@
  * quem está impedido de ser escalado.
  */
 import { useMemo, useRef, useState } from "react";
+import { CampoData } from "@/components/CampoData";
 import { Ban, ExternalLink, FileText, Info, Loader2, ShieldCheck, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { secCertidaoEnviar, secCertidaoExcluir } from "@/lib/api-secretaria";
@@ -169,8 +170,8 @@ function EnviarCertidao({ membroId, tipo: tipoInicial, nome, hoje, aoFechar, aoE
             </button>
             <input ref={entrada} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
             <div className="grid grid-cols-2 gap-3">
-              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Emitida em</span><input type="date" value={emitida} max={hoje} onChange={(e) => { setEmitida(e.target.value); if (!validaMexida && e.target.value) setValida(somarDias(e.target.value, cfg.validadeDias)); }} className={campo} /></label>
-              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Válida até</span><input type="date" value={valida} onChange={(e) => { setValida(e.target.value); setValidaMexida(true); }} className={campo} /></label>
+              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Emitida em</span><CampoData value={emitida} max={hoje} onChange={(v) => { setEmitida(v); if (!validaMexida && v) setValida(somarDias(v, cfg.validadeDias)); }} className={campo} /></label>
+              <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Válida até</span><CampoData value={valida} onChange={(v) => { setValida(v); setValidaMexida(true); }} className={campo} /></label>
             </div>
             <label className="grid gap-1.5"><span className="text-[12.5px] font-bold text-p-texto-2">Código de autenticação (opcional)</span><input value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Para conferir no site do órgão" className={campo} /></label>
             <p className="text-[12.5px] text-p-suave">A validade já vem com {cfg.validadeDias} dias a partir da emissão; ajuste se a certidão disser outra data. <a href={cfg.onde} target="_blank" rel="noopener" className="font-semibold text-p-acento underline underline-offset-2">Onde emitir</a></p>

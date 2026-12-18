@@ -3,6 +3,7 @@
  * para o app (com anotações de cada membro) — o boletim impresso não muda.
  */
 import { useEffect, useRef, useState } from "react";
+import { CampoData } from "@/components/CampoData";
 import { ArrowLeft, BookOpen, Check, FileUp, Loader2, Mic, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { sermaoObter, sermaoSalvar } from "@/lib/api-sermao";
@@ -100,7 +101,7 @@ export function EditorSermao({ data: dataInicial, aoVoltar }: { data: string; ao
             <h1 className="ef-titulo mt-1 !text-[28px]">Sermão do domingo</h1>
           </div>
           <label className="flex items-center gap-2 text-[13px] font-semibold text-p-texto-2">Domingo
-            <input type="date" value={data} onChange={(e) => e.target.value && setData(e.target.value)} className="ef-campo !h-10 !w-auto !rounded-xl" />
+            <CampoData value={data} onChange={(v) => v && setData(v)} className="ef-campo !h-10 !w-auto !rounded-xl" />
           </label>
         </header>
 

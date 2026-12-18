@@ -4,6 +4,7 @@
  * com filtro de período, origem (painel ou app), pessoa e tipo.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CampoData } from "@/components/CampoData";
 import { Download, Eye, Loader2, LogIn, LogOut, Monitor, Pencil, RefreshCw, Search, ShieldAlert, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { atividadesPainel } from "@/lib/api-atividades";
@@ -242,8 +243,8 @@ export function PainelAtividades() {
             <button key={x.r} type="button" onClick={() => periodo(x.d)} className={cn(chip, desde === x.d && ate === hoje ? "border-p-acento bg-p-acento text-white" : "border-p-borda text-p-texto-2 hover:border-p-acento/50")}>{x.r}</button>
           ))}
           <span className="flex items-center gap-1.5 text-[12.5px] text-p-suave">
-            de <input type="date" value={desde} max={ate} onChange={(e) => e.target.value && setDesde(e.target.value)} className="h-9 border border-p-borda bg-transparent px-2 text-p-texto" />
-            até <input type="date" value={ate} min={desde} max={hoje} onChange={(e) => e.target.value && setAte(e.target.value)} className="h-9 border border-p-borda bg-transparent px-2 text-p-texto" />
+            de <CampoData value={desde} max={ate} onChange={(v) => v && setDesde(v)} className="h-9 border border-p-borda bg-transparent px-2 text-p-texto" />
+            até <CampoData value={ate} min={desde} max={hoje} onChange={(v) => v && setAte(v)} className="h-9 border border-p-borda bg-transparent px-2 text-p-texto" />
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">

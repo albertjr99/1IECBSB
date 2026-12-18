@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CampoData } from "@/components/CampoData";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, Check, ChevronDown, Search, X } from "lucide-react";
 import { useConteudo } from "@/lib/contexto";
@@ -270,11 +271,11 @@ function SeletorPeriodo({ de, ate, onChange }: Periodo & { onChange: (p: Periodo
               <p className="text-[11px] font-semibold uppercase tracking-[.12em] text-tinta-suave">Intervalo personalizado</p>
               <label className="block">
                 <span className="mb-1.5 block text-[13px] text-tinta-suave">De</span>
-                <input type="date" value={ini} max={fim || hojeBrasilia()} onChange={(e) => setIni(e.target.value)} className="h-10 w-full rounded-md border border-linha px-3 text-[14.5px] outline-none focus:border-marca" />
+                <CampoData value={ini} max={fim || hojeBrasilia()} onChange={(v) => setIni(v)} className="h-10 w-full rounded-md border border-linha px-3 text-[14.5px] outline-none focus:border-marca" />
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-[13px] text-tinta-suave">Até</span>
-                <input type="date" value={fim} min={ini || undefined} max={hojeBrasilia()} onChange={(e) => setFim(e.target.value)} className="h-10 w-full rounded-md border border-linha px-3 text-[14.5px] outline-none focus:border-marca" />
+                <CampoData value={fim} min={ini || undefined} max={hojeBrasilia()} onChange={(v) => setFim(v)} className="h-10 w-full rounded-md border border-linha px-3 text-[14.5px] outline-none focus:border-marca" />
               </label>
               <button type="submit" disabled={!ini && !fim} className="btn-primario mt-auto h-10 disabled:opacity-40">Aplicar período</button>
             </form>

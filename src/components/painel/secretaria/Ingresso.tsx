@@ -4,6 +4,7 @@
  * (vira membro) ou confirmar que é congregado(a) mesmo.
  */
 import { useEffect, useState } from "react";
+import { CampoData } from "@/components/CampoData";
 import { BadgeCheck, Check, Loader2, UserRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { secIngresso } from "@/lib/api-secretaria";
@@ -32,7 +33,7 @@ export function ResolverIngresso({ p, aoMudar, compacto }: { p: Pessoa; aoMudar:
     <div className={cn("grid gap-2", compacto ? "sm:grid-cols-[140px_140px_auto_auto]" : "grid-cols-2")}>
       <label className="grid gap-1">
         {!compacto && <span className="text-[12px] font-bold text-p-texto-2">Data de ingresso</span>}
-        <input type="date" value={data} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setData(e.target.value)} className="ef-campo !h-10 !text-[14px]" aria-label="Data de ingresso" />
+        <CampoData value={data} max={new Date().toISOString().slice(0, 10)} onChange={(v) => setData(v)} className="ef-campo !h-10 !text-[14px]" aria-label="Data de ingresso" />
       </label>
       <label className="grid gap-1">
         {!compacto && <span className="text-[12px] font-bold text-p-texto-2">Forma de ingresso</span>}

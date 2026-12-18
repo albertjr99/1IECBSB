@@ -3,6 +3,7 @@
  * evento) e a lista de inscritos, com chegada, planilha e aviso no celular.
  */
 import { useCallback, useEffect, useState } from "react";
+import { CampoData } from "@/components/CampoData";
 import { ArrowDown, ArrowUp, Check, ClipboardList, Download, Loader2, Plus, Send, Ticket, Trash2, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { avisarInscritos, inscritosEvento, marcarChegada, type Inscricao } from "@/lib/api-inscricoes";
@@ -66,7 +67,7 @@ export function ConfigInscricoes({ ev, mudar, contexto = "site", novo }: { ev: E
           <div className="grid gap-2">
             <span className="text-[12.5px] font-bold text-p-texto-2">Inscrições até</span>
             {prazos.length ? <Chips opcoes={prazos} valor={prazos.some((x) => x.v === c.ate) ? c.ate : "outra"} mudar={(v) => set({ ate: v })} /> : null}
-            <input type="date" value={c.ate} max={dia || undefined} onChange={(e) => set({ ate: e.target.value })} className="ef-campo !h-10 !w-auto !text-[14px]" aria-label="Outra data limite" />
+            <CampoData value={c.ate} max={dia || undefined} onChange={(v) => set({ ate: v })} className="ef-campo !h-10 !w-auto !text-[14px]" aria-label="Outra data limite" />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Interruptor rotulo="Pode incluir familiares" valor={c.familiares} onChange={(v) => set({ familiares: v })} />

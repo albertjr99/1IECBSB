@@ -5,6 +5,7 @@
  * tamanho de letra: o encaixe nas páginas é automático.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CampoData } from "@/components/CampoData";
 import {
   AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bold, BookOpen, Cake, CalendarDays, Check, CheckCircle2, Church, ClipboardList,
   CloudOff, Copy, Eye, FileDown, Globe, HandHeart, History, Italic, Loader2, Maximize2, Megaphone, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Redo2, RemoveFormatting, Send, Settings2, Trash2, Undo2, X,
@@ -659,7 +660,7 @@ function PassoInicio({ b, mudar }: PropsPasso) {
       <div>
         <Rotulo htmlFor="data-boletim" dica="O domingo em que o boletim será entregue.">Data</Rotulo>
         <div className="flex flex-wrap items-center gap-3">
-          <input id="data-boletim" type="date" value={b.data} onChange={(e) => e.target.value && mudar((d) => { d.data = e.target.value; })} className={cn(campo, "max-w-[240px]")} />
+          <CampoData id="data-boletim" value={b.data} onChange={(v) => v && mudar((d) => { d.data = v; })} className={cn(campo, "max-w-[240px]")} />
           <span className={cn("text-[14px]", domingo ? "text-p-suave" : "font-semibold text-amber-700 dark:text-amber-400")}>
             {domingo ? dataPorExtenso(b.data).replace(/^d/, "D") : "Atenção: esta data não é um domingo"}
           </span>
@@ -949,7 +950,7 @@ function PassoAgenda({ b, pt, mudarBloco, cheia }: PropsPasso) {
               return (
                 <div key={it.id} className="grid grid-cols-[minmax(0,1fr)_92px] items-center gap-2 border-b border-p-borda px-3 py-2.5 last:border-0 @2xl:grid-cols-[168px_92px_minmax(0,1fr)_40px]">
                   {dIso ? (
-                    <input type="date" value={dIso} onChange={(e) => e.target.value && m((x) => { const item = achar(x, it.id); if (item) colocarNaAgenda(x, b.data, item, e.target.value); })} className={cn(campo, "ef-num !h-10 !text-[14.5px]")} aria-label="Dia" />
+                    <CampoData value={dIso} onChange={(v) => v && m((x) => { const item = achar(x, it.id); if (item) colocarNaAgenda(x, b.data, item, v); })} className={cn(campo, "ef-num !h-10 !text-[14.5px]")} aria-label="Dia" />
                   ) : (
                     <input value={it.data} placeholder="Dia" onChange={(e) => m((x) => { const item = achar(x, it.id); if (item) item.data = e.target.value; }, `d${it.id}`)} className={cn(campo, "!h-10 !text-[14.5px]")} aria-label="Dia" />
                   )}
