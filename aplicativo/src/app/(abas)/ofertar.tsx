@@ -68,6 +68,7 @@ export default function Ofertar() {
               </Pressable>
             ))}
           </View>
+          <T s={12.5} cor={c.suave}>A classificação vai junto no Pix, na descrição, para a tesouraria saber o destino.</T>
           <View style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 2, borderBottomColor: AZUL, paddingBottom: 4 }}>
             <Text style={{ fontFamily: F.semi, fontSize: 22, color: c.suave, marginRight: 8 }}>R$</Text>
             <TextInput value={valor} onChangeText={(t) => { setValor(mascara(t)); setGerado(null); }} keyboardType="number-pad" placeholder="0,00" placeholderTextColor={c.borda} style={{ flex: 1, fontFamily: F.extra, fontSize: 34, color: c.texto, paddingVertical: 4 }} />
@@ -79,7 +80,7 @@ export default function Ofertar() {
               </View>
               <T s={13} cor={c.suave} centro>{TIPO_CONTRIBUICAO[tipo]} de {reais(gerado.centavos)} para a Primeira Igreja Evangélica Congregacional de Brasília</T>
               <Botao onPress={copiar} icone={copiado ? <CheckCircle2 size={18} color="#fff" /> : <Copy size={18} color="#fff" />} style={{ alignSelf: "stretch" }}>{copiado ? "Código copiado" : "Copiar Pix copia e cola"}</Botao>
-              <T s={12.5} cor={c.suave} centro>Abra o app do seu banco, escolha Pix copia e cola e cole o código, ou leia o QR Code. Deus abençoe a sua contribuição!</T>
+              <T s={12.5} cor={c.suave} centro>Abra o app do seu banco, escolha Pix copia e cola e cole o código, ou leia o QR Code. A descrição “{TIPO_CONTRIBUICAO[tipo]}” já vai no código; se o banco pedir uma mensagem, escreva {TIPO_CONTRIBUICAO[tipo]}. Deus abençoe a sua contribuição!</T>
             </View>
           )}
         </Cartao>
