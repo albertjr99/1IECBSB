@@ -44,7 +44,7 @@ export function Vinheta({ pronto, aoSair, aoFim }: { pronto: boolean; aoSair: ()
   const nome = useState(() => NOME.map(() => new Animated.Value(0)))[0];
   const fim = useState(() => new Animated.Value(0))[0]; // saída
   const zoom = useState(() => new Animated.Value(0))[0]; // aproximação lenta o tempo todo
-  const selo = useState(() => new Animated.Value(0))[0]; // crédito GRATIA no pé
+  const selo = useState(() => new Animated.Value(1))[0]; // crédito GRATIA no pé, visível desde o início
   const [montada, setMontada] = useState(false);
   const [pronta, setPronta] = useState(false); // a animação já mostrou a logo inteira
   const saindo = useRef(false);
@@ -82,7 +82,6 @@ export function Vinheta({ pronto, aoSair, aoFim }: { pronto: boolean; aoSair: ()
       ]).start();
       setTimeout(() => { if (vivo) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); }, 1560);
       Animated.sequence([Animated.delay(1750), Animated.stagger(110, nome.map((v) => Animated.timing(v, { toValue: 1, duration: 650, easing: saida, useNativeDriver: nativo })))]).start();
-      Animated.sequence([Animated.delay(2350), Animated.timing(selo, { toValue: 1, duration: 900, easing: suave, useNativeDriver: nativo })]).start();
       setTimeout(() => { if (vivo) setPronta(true); }, 3050);
     });
     return () => { vivo = false; };

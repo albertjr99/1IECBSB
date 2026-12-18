@@ -145,6 +145,7 @@ export default function TelaInicio() {
         { id: "leitura", rotulo: "Leitura", Icone: BookOpenCheck, ir: () => router.push("/leitura"), aceso: !!plano && !plano.terminou, descricao: plano && !plano.terminou ? (plano.hojeFeito ? "leitura de hoje feita" : "plano em andamento") : undefined },
         { id: "sermao", rotulo: "Sermão", Icone: Mic, ir: () => router.push(d?.sermao ? `/sermao?data=${d.sermao.data}` : "/sermao"), aceso: !!d?.sermao, descricao: d?.sermao?.titulo },
         { id: "votacoes", rotulo: "Votações", Icone: Vote, ir: () => router.push("/votacoes"), aceso: abertas.length > 0, aviso: abertas.length > 0, descricao: abertas.length ? "votação aberta" : undefined },
+        { id: "reunioes", rotulo: "Reuniões", Icone: Video, ir: () => router.push(d?.reuniao ? `/reuniao/${d.reuniao.id}` : "/reunioes"), aceso: !!d?.reuniao, descricao: d?.reuniao ? "reunião marcada" : undefined },
       ]} />
 
       {d?.boletim?.versiculo ? (
