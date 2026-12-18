@@ -19,7 +19,8 @@ export function ProduzidoPorGratia() {
     <Pressable onPress={() => void Linking.openURL(`mailto:contato.gratiast@gmail.com?subject=${encodeURIComponent("Contato pelo app da IECB")}`).catch(() => {})}
       accessibilityRole="link" accessibilityLabel="Produzido por GRATIA Software e Tecnologia"
       style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, alignSelf: "center", paddingVertical: 10, paddingHorizontal: 14, opacity: pressed ? 1 : 0.8 })}>
-      <Text style={{ fontFamily: F.semi, fontSize: 10.5, letterSpacing: 0.6, color: cor }}>Produzido por</Text>
+      {/* o Android corta a última letra quando há espaçamento entre letras: folga à direita e sem encolher */}
+      <Text style={{ fontFamily: F.semi, fontSize: 10.5, letterSpacing: 0.6, color: cor, paddingRight: 2, flexShrink: 0 }}>Produzido por</Text>
       <SvgXml xml={LOGO_GRATIA.replaceAll("__COR__", cor)} width={80} height={17} />
     </Pressable>
   );

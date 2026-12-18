@@ -163,7 +163,7 @@ export function Vinheta({ pronto, aoSair, aoFim }: { pronto: boolean; aoSair: ()
         <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: Math.max(28, H * 0.05), flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7,
           opacity: Animated.multiply(selo.interpolate({ inputRange: [0, 1], outputRange: [0, 0.55] }), fim.interpolate({ inputRange: [0, 0.4], outputRange: [1, 0], extrapolate: "clamp" })),
           transform: [{ translateY: selo.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }] }}>
-          <Animated.Text style={{ fontFamily: "Montserrat_500Medium", fontSize: 9.5, letterSpacing: 1.6, color: "#fff" }}>PRODUZIDO POR</Animated.Text>
+          <Animated.Text style={{ fontFamily: "Montserrat_500Medium", fontSize: 9.5, letterSpacing: 1.6, color: "#fff", paddingRight: 3, flexShrink: 0 }}>PRODUZIDO POR</Animated.Text>
           <SvgXml xml={LOGO_GRATIA.replaceAll("__COR__", "#FFFFFF")} width={70} height={15} />
         </Animated.View>
       </Pressable>
