@@ -23,7 +23,7 @@ export default function Votacoes() {
   useFocusEffect(useCallback(() => { carregar(); const t = setInterval(carregar, 45_000); return () => clearInterval(t); }, [carregar]));
   return (
     <Tela titulo="Votações" voltar atualizar={() => { setAtualizando(true); carregar(); }} atualizando={atualizando}>
-      <T cor={c.suave} s={14}>As votações e assembleias da igreja de que você participa.</T>
+      <T cor={c.suave} s={14}>As votações de que você participa.</T>
       {!d ? (erro ? <Aviso texto={erro} acao={carregar} /> : <Carregando />) : d.votacoes.length === 0 ? (
         <Vazio I={Vote} texto="Nenhuma votação para você no momento. Quando a igreja abrir uma votação, ela aparece aqui e você recebe um aviso." />
       ) : (

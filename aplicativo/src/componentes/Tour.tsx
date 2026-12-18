@@ -395,7 +395,7 @@ function CenaVotacao({ largura }: PropsCena) {
             {votou ? <Check size={14} color={CEU} /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: CRUZ }} />}
             <Sobre cor={CEU}>{votou ? "Você já votou" : "Aberta · falta o seu voto"}</Sobre>
           </View>
-          <Tx s={18} f={F.negrito} cor="#fff">Assembleia: calendário do próximo ano</Tx>
+          <Tx s={18} f={F.negrito} cor="#fff">Calendário do próximo ano</Tx>
           <View style={{ gap: 8 }}>
             {["Aprovo", "Não aprovo", "Abstenção"].map((o, i) => {
               const sel = escolheu && i === 0;
@@ -573,7 +573,7 @@ function CenaAvisos({ largura }: PropsCena) {
   return (
     <View style={{ width: largura, gap: 10 }}>
       <Animated.View style={surgir(v[0]!, -16)}><Aviso Icone={FileText} titulo="Boletim de domingo publicado" texto="Toque para ler a pastoral e os avisos." /></Animated.View>
-      <Animated.View style={surgir(v[1]!, -16)}><Aviso Icone={Vote} titulo="Nova votação aberta" texto="Participe da assembleia pelo app." /></Animated.View>
+      <Animated.View style={surgir(v[1]!, -16)}><Aviso Icone={Vote} titulo="Nova votação aberta" texto="Participe pelo app." /></Animated.View>
       <Animated.View style={[surgir(v[2]!), { marginTop: 6 }]}>
         <Animated.View style={{ borderRadius: 26, padding: 16, gap: 14, backgroundColor: t.interpolate({ inputRange: [0, 1], outputRange: [P.branco, "#121C26"] }) }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -637,7 +637,7 @@ const PASSOS: Passo[] = [
   { chip: "Hinário", Icone: Music, titulo: () => "Salmos e Hinos na palma da mão", texto: () => "Encontre qualquer hino pelo número, pelo título ou por um trecho da letra, e marque os seus favoritos.", Cena: CenaHinario },
   { chip: "Escalas", Icone: CalendarCheck, titulo: () => "As escalas dos ministérios no app", texto: () => "Quem serve recebe a escala, confirma a presença com um toque e ganha lembretes antes do culto. Veja um exemplo.", Cena: CenaEscala },
   { chip: "Escalas", Icone: Users, titulo: () => "Equipe, repertório e cifras", texto: () => "Veja quem vai servir com você, as músicas com tom e cifra, e peça troca se precisar. Quem lidera vê quem não confirmou e manda mensagens para a equipe.", Cena: CenaEquipe },
-  { chip: "Votações", Icone: Vote, titulo: () => "Vote nas assembleias pelo celular", texto: () => "Quando a igreja abre uma votação, você recebe um aviso e vota com segurança, de onde estiver.", Cena: CenaVotacao },
+  { chip: "Votações", Icone: Vote, titulo: () => "Vote pelo celular", texto: () => "Quando a igreja abre uma votação, você recebe um aviso e vota com segurança, de onde estiver.", Cena: CenaVotacao },
   { chip: "Ofertar", Icone: HandHeart, titulo: () => "Dízimos e ofertas com Pix", texto: () => "Escolha dízimo, oferta ou missões, digite o valor e pague com Pix copia e cola ou QR Code, no app do seu banco.", Cena: CenaOfertar },
   { chip: "Gabinete", Icone: Briefcase, titulo: () => "Converse com o pastor", texto: () => "Escolha o pastor, o assunto e um horário livre no gabinete. Ele confirma ou sugere outro horário, e você é avisado no celular.", Cena: CenaGabinete },
   { chip: "Palavra", Icone: BookOpen, titulo: () => "Leitura anual e sermão de domingo", texto: () => "Leia a Bíblia em um ano junto com a igreja (quem já leu aparece com o check) e acompanhe o esboço do sermão.", Cena: CenaPalavra },

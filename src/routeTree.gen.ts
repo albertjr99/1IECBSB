@@ -29,6 +29,7 @@ import { Route as ApiMigracaoRouteImport } from './routes/api/migracao'
 import { Route as ApiRecepcaoRouteImport } from './routes/api/recepcao'
 import { Route as AppSplatRouteImport } from './routes/app.$'
 import { Route as FichaTokenRouteImport } from './routes/ficha.$token'
+import { Route as SalaIdRouteImport } from './routes/sala.$id'
 import { Route as VotarTokenRouteImport } from './routes/votar.$token'
 import { Route as SiteBoletimIndexRouteImport } from './routes/_site/boletim.index'
 import { Route as SiteBoletimDataRouteImport } from './routes/_site/boletim.$data'
@@ -147,6 +148,11 @@ const AppSplatRoute = AppSplatRouteImport.update({
 const FichaTokenRoute = FichaTokenRouteImport.update({
   id: '/ficha/$token',
   path: '/ficha/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SalaIdRoute = SalaIdRouteImport.update({
+  id: '/sala/$id',
+  path: '/sala/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VotarTokenRoute = VotarTokenRouteImport.update({
@@ -269,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
+  '/sala/$id': typeof SalaIdRoute
   '/votar/$token': typeof VotarTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/boletim/$data': typeof SiteBoletimDataRoute
@@ -309,6 +316,7 @@ export interface FileRoutesByTo {
   '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
+  '/sala/$id': typeof SalaIdRoute
   '/votar/$token': typeof VotarTokenRoute
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -352,6 +360,7 @@ export interface FileRoutesById {
   '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
+  '/sala/$id': typeof SalaIdRoute
   '/votar/$token': typeof VotarTokenRoute
   '/_site/': typeof SiteIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -396,6 +405,7 @@ export interface FileRouteTypes {
     | '/api/recepcao'
     | '/app/$'
     | '/ficha/$token'
+    | '/sala/$id'
     | '/votar/$token'
     | '/admin/'
     | '/boletim/$data'
@@ -436,6 +446,7 @@ export interface FileRouteTypes {
     | '/api/recepcao'
     | '/app/$'
     | '/ficha/$token'
+    | '/sala/$id'
     | '/votar/$token'
     | '/'
     | '/admin'
@@ -478,6 +489,7 @@ export interface FileRouteTypes {
     | '/api/recepcao'
     | '/app/$'
     | '/ficha/$token'
+    | '/sala/$id'
     | '/votar/$token'
     | '/_site/'
     | '/admin/'
@@ -510,6 +522,7 @@ export interface RootRouteChildren {
   ApiRecepcaoRoute: typeof ApiRecepcaoRoute
   AppSplatRoute: typeof AppSplatRoute
   FichaTokenRoute: typeof FichaTokenRoute
+  SalaIdRoute: typeof SalaIdRoute
   VotarTokenRoute: typeof VotarTokenRoute
   AdminIndexRoute: typeof AdminIndexRoute
   ApiCertidaoIdRoute: typeof ApiCertidaoIdRoute
@@ -666,6 +679,13 @@ declare module '@tanstack/react-router' {
       path: '/ficha/$token'
       fullPath: '/ficha/$token'
       preLoaderRoute: typeof FichaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sala/$id': {
+      id: '/sala/$id'
+      path: '/sala/$id'
+      fullPath: '/sala/$id'
+      preLoaderRoute: typeof SalaIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/votar/$token': {
@@ -865,6 +885,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRecepcaoRoute: ApiRecepcaoRoute,
   AppSplatRoute: AppSplatRoute,
   FichaTokenRoute: FichaTokenRoute,
+  SalaIdRoute: SalaIdRoute,
   VotarTokenRoute: VotarTokenRoute,
   AdminIndexRoute: AdminIndexRoute,
   ApiCertidaoIdRoute: ApiCertidaoIdRoute,

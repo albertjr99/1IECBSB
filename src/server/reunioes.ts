@@ -30,6 +30,8 @@ export type Reuniao = {
   url?: string;
   criadaEm: string;
   cancelada?: boolean;
+  /** código do link para entrar pela web (quem tiver o link entra, com o nome que digitar) */
+  convite?: string;
 };
 
 const lerTodas = async () => (await ler<Reuniao[]>(CHAVE)) ?? [];
@@ -65,6 +67,7 @@ export async function listarReunioes(euId: string) {
       id: r.id, titulo: r.titulo, descricao: r.descricao ?? "", inicio: r.inicio, fim: new Date(fimMs(r)).toISOString(), duracaoMin: r.duracaoMin,
       criador: pessoa(r.criadorId) ?? { id: r.criadorId, nome: "—" }, souCriador: r.criadorId === euId, publico: r.publico,
       convidados: r.publico ? [] : r.convidados.map(pessoa).filter(Boolean), cancelada: !!r.cancelada,
+      ...(r.criadorId === euId && r.convite ? { convite: r.convite } : {}),
     }));
   return { reunioes, podeCriar: await podeCriarReuniao(euId), configurado: dailyConfigurado(), agora: new Date().toISOString() };
 }
@@ -158,6 +161,7 @@ export const appReuniaoCriar = async (d: { titulo: string; descricao?: string; i
   return criarReuniao(eu, { ...d, convidados: (d.convidados ?? []).filter((x) => typeof x === "string") });
 };
 export const appReuniaoCancelar = async (d: { id: string }) => { const { exigirMembro } = await import("./membros"); return cancelarReuniao(await exigirMembro(), String(d?.id ?? "")); };
+export const appReuniaoLink = async (d: { id: string; ativar: boolean }) => { const { exigirMembro } = await import("./membros"); return linkWebReuniao(await exigirMembro(), String(d?.id ?? ""), !!d?.ativar); };
 export const appReuniaoEntrar = async (d: { id: string }) => { const { exigirMembro } = await import("./membros"); return entrarNaReuniao(await exigirMembro(), String(d?.id ?? "")); };
 
 /** Para o Início: a reunião acontecendo agora ou nas próximas 24 horas. */
@@ -166,4 +170,50 @@ export async function proximaReuniao(euId: string) {
   const r = (await lerTodas()).filter((x) => !x.cancelada && participa(x, euId) && fimMs(x) + DEPOIS_MIN * 60000 > agora && Date.parse(x.inicio) - agora < 24 * 3600_000)
     .sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
   return r ? { id: r.id, titulo: r.titulo, inicio: r.inicio, fim: new Date(fimMs(r)).toISOString(), souCriador: r.criadorId === euId, publico: r.publico } : null;
+}
+
+/** Quem marcou liga ou desliga o link para entrar pela web (sem o app). */
+export async function linkWebReuniao(eu: { id: string }, id: string, ativar: boolean) {
+  const l = await lerTodas();
+  const r = l.find((x) => x.id === id);
+  if (!r || r.criadorId !== eu.id) throw new Error("Só quem marcou pode gerar o link.");
+  if (r.cancelada) throw new Error("Esta reunião foi cancelada.");
+  if (ativar) { if (!r.convite) { const { randomBytes } = await import("node:crypto"); r.convite = randomBytes(9).toString("base64url"); } }
+  else delete r.convite;
+  await gravarTodas(l);
+  return { convite: r.convite ?? null };
+}
+
+const peloLink = async (id: string, codigo: string) => {
+  const r = (await lerTodas()).find((x) => x.id === id);
+  if (!r || !r.convite || !codigo) return null;
+  const { timingSafeEqual } = await import("node:crypto");
+  const a = Buffer.from(r.convite), b = Buffer.from(codigo);
+  return a.length === b.length && timingSafeEqual(a, b) ? r : null;
+};
+
+/** Página pública do link: o que mostrar antes de pedir o nome. */
+export async function infoPeloLink(id: string, codigo: string) {
+  const r = await peloLink(id, codigo);
+  if (!r) return { encontrada: false as const };
+  return { encontrada: true as const, titulo: r.titulo, descricao: r.descricao ?? "", inicio: r.inicio, fim: new Date(fimMs(r)).toISOString(), cancelada: !!r.cancelada,
+    abre: new Date(Date.parse(r.inicio) - ANTES_MIN * 60000).toISOString(), fecha: new Date(fimMs(r) + DEPOIS_MIN * 60000).toISOString() };
+}
+
+/** Entrar pelo link: nome digitado, sem dono, no horário. */
+export async function entrarPeloLink(id: string, codigo: string, nome: string) {
+  const r = await peloLink(id, codigo);
+  if (!r) throw new Error("Este link não vale mais. Peça um novo a quem marcou a reunião.");
+  if (r.cancelada) throw new Error("Esta reunião foi cancelada.");
+  if (!r.sala || !r.url) throw new Error("A sala desta reunião não está disponível.");
+  const n = nome.replace(/\s+/g, " ").trim().slice(0, 50);
+  if (n.length < 2) throw new Error("Escreva o seu nome.");
+  const abre = Date.parse(r.inicio) - ANTES_MIN * 60000;
+  const fecha = fimMs(r) + DEPOIS_MIN * 60000;
+  if (Date.now() < abre) return { cedo: true as const, liberaEm: new Date(abre).toISOString() };
+  if (Date.now() > fecha) throw new Error("Esta reunião já terminou.");
+  const { randomBytes } = await import("node:crypto");
+  const { linkDaPessoa } = await import("./daily");
+  const url = await linkDaPessoa({ sala: r.sala, url: r.url, nome: n, id: `web-${randomBytes(6).toString("hex")}`, dono: false, abreMs: abre, fechaMs: fecha });
+  return { url, titulo: r.titulo };
 }

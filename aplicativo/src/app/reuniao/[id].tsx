@@ -1,13 +1,14 @@
 /** Uma reunião online: quando, quem participa e o botão de entrar na sala. */
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { CalendarDays, ChevronLeft, Clock, Lock, Users, Video, XCircle } from "lucide-react-native";
+import * as Clipboard from "expo-clipboard";
+import { CalendarDays, ChevronLeft, Clock, Copy, Globe, Link2, Lock, Share2, Users, Video, XCircle } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, Share, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Aviso, Carregando, Tela } from "@/componentes/ui";
 import { Av, CEU, DEG_PROX, Degrade, M, Ondas, sombra1, sombra2 } from "@/componentes/escalas/Pecas";
 import { gravarCache, lerCache } from "@/lib/cache";
-import { cancelarReuniao, carregarReunioes, diaReuniao, horaReuniao, situacaoReuniao, type ListaReunioes, type ReuniaoApp } from "@/lib/reunioes";
+import { cancelarReuniao, carregarReunioes, diaReuniao, horaReuniao, linkReuniao, linkWeb, situacaoReuniao, type ListaReunioes, type ReuniaoApp } from "@/lib/reunioes";
 import { F, useTema } from "@/lib/tema";
 
 export default function Reuniao() {
@@ -74,6 +75,7 @@ export default function Reuniao() {
           <Text style={{ fontFamily: F.regular, fontSize: 12, lineHeight: 17, color: M.medio, textAlign: "center" }}>
             {r.publico ? "Sala com o seu nome, sem gravação." : "Só os participantes veem esta reunião e conseguem entrar. Nada é gravado."}
           </Text>
+          {r.souCriador && !r.cancelada && sit !== "passou" ? <LinkWeb r={r} aoMudar={carregar} /> : null}
           {r.souCriador && !r.cancelada && sit !== "passou" ? (
             <Pressable onPress={cancelar} style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, padding: 10 }}>
               <XCircle size={15} color={M.medio} /><Text style={{ fontFamily: F.negrito, fontSize: 13, color: M.medio, textDecorationLine: "underline" }}>Cancelar a reunião</Text>
@@ -92,6 +94,61 @@ export default function Reuniao() {
           </Pressable>
         </View>
       ) : null}
+    </View>
+  );
+}
+
+function BotaoLink({ Icone, rotulo, onPress, pri, ocupado }: { Icone: typeof Copy; rotulo: string; onPress: () => void; pri?: boolean; ocupado?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={ocupado} accessibilityRole="button"
+      style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: pri ? M.acao : M.nevoa, opacity: pressed || ocupado ? 0.7 : 1 })}>
+      <Icone size={16} color={pri ? "#fff" : M.azul} /><Text style={{ fontFamily: F.negrito, fontSize: 13.5, color: pri ? "#fff" : M.azul }}>{rotulo}</Text>
+    </Pressable>
+  );
+}
+
+/** Quem marcou pode gerar um link para entrar pelo navegador, para quem não tem o app. */
+function LinkWeb({ r, aoMudar }: { r: ReuniaoApp; aoMudar: () => Promise<void> }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const link = r.convite ? linkWeb(r.id, r.convite) : "";
+  const mudar = async (ativar: boolean) => {
+    setOcupado(true);
+    try { await linkReuniao(r.id, ativar); await aoMudar(); } catch (e) { Alert.alert("Reunião", e instanceof Error ? e.message : "Erro"); } finally { setOcupado(false); }
+  };
+  const compartilhar = async () => {
+    const texto = `${r.titulo} · ${diaReuniao(r.inicio)}, ${horaReuniao(r.inicio)}. Entre pelo navegador: ${link}`;
+    if (Platform.OS === "web") {
+      const nav = globalThis.navigator as Navigator | undefined;
+      if (nav?.share) { await nav.share({ title: r.titulo, text: texto }).catch(() => {}); return; }
+      await Clipboard.setStringAsync(texto); setCopiado(true); return;
+    }
+    await Share.share({ message: texto }).catch(() => {});
+  };
+  return (
+    <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, gap: 12, ...sombra1 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: M.nevoa, alignItems: "center", justifyContent: "center" }}><Globe size={17} color={M.azul} /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: F.negrito, fontSize: 14.5, color: M.grafite }}>Link para entrar pela web</Text>
+          <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: M.medio }}>Para quem não tem o app: abre no navegador, a pessoa escreve o nome e entra no horário.</Text>
+        </View>
+      </View>
+      {link ? (
+        <>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: M.nevoa, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }}>
+            <Link2 size={14} color={M.medio} /><Text selectable numberOfLines={1} style={{ flex: 1, fontFamily: F.semi, fontSize: 12.5, color: M.grafite }}>{link}</Text>
+          </View>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <BotaoLink pri ocupado={ocupado} Icone={Share2} rotulo="Compartilhar" onPress={compartilhar} />
+            <BotaoLink ocupado={ocupado} Icone={Copy} rotulo={copiado ? "Copiado" : "Copiar"} onPress={async () => { await Clipboard.setStringAsync(link); setCopiado(true); }} />
+          </View>
+          <Pressable onPress={() => mudar(false)} disabled={ocupado} style={{ alignSelf: "center", padding: 4 }}>
+            <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.medio, textDecorationLine: "underline" }}>Desativar o link</Text>
+          </Pressable>
+          <Text style={{ fontFamily: F.regular, fontSize: 11.5, lineHeight: 16, color: M.medio, textAlign: "center" }}>Qualquer pessoa com este link consegue entrar. Envie só a quem deve participar.</Text>
+        </>
+      ) : <BotaoLink pri ocupado={ocupado} Icone={Link2} rotulo={ocupado ? "Gerando…" : "Gerar link"} onPress={() => mudar(true)} />}
     </View>
   );
 }

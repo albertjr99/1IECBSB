@@ -29,6 +29,9 @@ async function rodar(request: Request) {
   // reuniões online: antes do início, só para quem participa
   const { lembretesReunioes } = await import("@/server/reunioes");
   enviados += await lembretesReunioes().catch(() => 0);
+  // aniversário: os parabéns da igreja no dia, às 8h
+  const { parabenizarAniversariantes } = await import("@/server/aniversarios");
+  await parabenizarAniversariantes().catch(() => 0);
   // cifras do repertório do louvor guardadas aos poucos
   const { preaquecerCifras } = await import("@/server/repertorio");
   const cifras = await preaquecerCifras().catch(() => 0);

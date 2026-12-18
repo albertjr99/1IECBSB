@@ -58,7 +58,7 @@ export default function Mais() {
         <Separador />
         <Linha icone={ic(Briefcase)} titulo="Gabinete pastoral" sub="Marque uma conversa com o pastor" onPress={() => router.push("/gabinete")} />
         <Separador />
-        <Linha icone={ic(Vote)} titulo="Votações" sub="Assembleias e votações da igreja" onPress={() => router.push("/votacoes")} />
+        <Linha icone={ic(Vote)} titulo="Votações" sub="As votações de que você participa" onPress={() => router.push("/votacoes")} />
         {cadastros !== null ? (
           <>
             <Separador />

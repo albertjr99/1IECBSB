@@ -1,8 +1,8 @@
 /** Início: saudação, o que é para hoje, votações, versículo e avisos. */
 import { router, useFocusEffect } from "expo-router";
-import { BookOpen, BookOpenCheck, Radio, Briefcase, UserPlus, CalendarDays, ChevronRight, FileText, Gift, HandHeart, Mic, Ticket, Video, Vote } from "lucide-react-native";
+import { BookOpen, BookOpenCheck, Radio, Briefcase, UserPlus, CalendarDays, ChevronRight, FileText, HandHeart, Mic, Ticket, Video, Vote } from "lucide-react-native";
 import { DEG_PROX, Degrade } from "@/componentes/escalas/Pecas";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import { CartaoBiometria, CartaoNotificacoes } from "@/componentes/AppWeb";
 import { CentralControle } from "@/componentes/CentralControle";
@@ -18,6 +18,8 @@ import type { Inicio } from "@/lib/tipos";
 import { quandoGab } from "@/lib/gabinete";
 import { hojeBR, situacao, textoDoDia, usePlanoLeitura } from "@/lib/leitura";
 import { dataBR, hojeBrasilia, primeiroNome, quando, saudacao } from "@/lib/util";
+import { CartaoAniversario, FestaAniversario } from "@/componentes/Aniversario";
+import { agendarParabens, fazAniversarioEm } from "@/lib/aniversario";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const LIVROS = (require("../../dados/indice-biblia.json") as { livros: { id: string; nome: string }[] }).livros;
@@ -39,7 +41,8 @@ export default function TelaInicio() {
   }, [d]);
   useFocusEffect(useCallback(() => { carregar(); }, [])); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const aniversario = !!membro.nascimento && membro.nascimento.slice(5) === hojeBrasilia().slice(5);
+  const aniversario = fazAniversarioEm(membro.nascimento, hojeBrasilia());
+  useEffect(() => { agendarParabens(membro.nascimento, membro.nome); }, [membro.nascimento, membro.nome]);
   const abertas = d?.votacoes.filter((v) => v.situacao === "em_andamento" && !v.votou) ?? [];
   const plano = situacao(usePlanoLeitura(), hojeBR());
 
@@ -58,13 +61,10 @@ export default function TelaInicio() {
       <CartaoNotificacoes />
 
       {aniversario ? (
-        <Cartao filete style={{ padding: 18, flexDirection: "row", gap: 14, alignItems: "center" }}>
-          <Gift color={c.azul} size={26} />
-          <View style={{ flex: 1 }}>
-            <T f={F.negrito} s={16}>Feliz aniversário!</T>
-            <T s={14} cor={c.suave}>A 1ª IEC Brasília celebra a sua vida hoje. Deus te abençoe!</T>
-          </View>
-        </Cartao>
+        <>
+          <CartaoAniversario nome={membro.nome} />
+          <FestaAniversario nome={membro.nome} ano={hojeBrasilia().slice(0, 4)} />
+        </>
       ) : null}
 
       {erro && !d ? <T cor={c.suave} centro>{erro}</T> : null}

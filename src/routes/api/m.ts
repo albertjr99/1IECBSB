@@ -70,6 +70,7 @@ const ACOES: Record<string, Acao> = {
   async reunioes() { const { appReunioes } = await import("@/server/reunioes"); return appReunioes(); },
   async reuniaoCriar(d) { const { appReuniaoCriar } = await import("@/server/reunioes"); return appReuniaoCriar(d); },
   async reuniaoCancelar(d) { const { appReuniaoCancelar } = await import("@/server/reunioes"); return appReuniaoCancelar(d); },
+  async reuniaoLink(d) { const { appReuniaoLink } = await import("@/server/reunioes"); return appReuniaoLink(d as { id: string; ativar: boolean }); },
   async reuniaoEntrar(d) { const { appReuniaoEntrar } = await import("@/server/reunioes"); return appReuniaoEntrar(d); },
   async inscricaoPessoa(d) { const { appInscricaoPessoa } = await import("@/server/inscricoes"); return appInscricaoPessoa({ data: d }); },
   async membrosBusca(d) { const { appMembrosBusca } = await import("@/server/gabinete-acoes"); return appMembrosBusca({ data: d }); },

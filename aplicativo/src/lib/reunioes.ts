@@ -5,12 +5,17 @@ export type PessoaReuniao = { id: string; nome: string; foto?: string };
 export type ReuniaoApp = {
   id: string; titulo: string; descricao: string; inicio: string; fim: string; duracaoMin: number;
   criador: PessoaReuniao; souCriador: boolean; publico: boolean; convidados: PessoaReuniao[]; cancelada: boolean;
+  /** só para quem marcou: código do link para entrar pela web */
+  convite?: string;
 };
 export type ListaReunioes = { reunioes: ReuniaoApp[]; podeCriar: boolean; configurado: boolean; agora: string };
 
 export const carregarReunioes = () => chamar<ListaReunioes>("reunioes");
 export const criarReuniao = (d: { titulo: string; descricao?: string; inicio: string; duracaoMin: number; publico: boolean; convidados: string[] }) => chamar<{ id: string }>("reuniaoCriar", d);
 export const cancelarReuniao = (id: string) => chamar<{ ok: true }>("reuniaoCancelar", { id });
+export const linkReuniao = (id: string, ativar: boolean) => chamar<{ convite: string | null }>("reuniaoLink", { id, ativar });
+/** Link para entrar pelo navegador (quem tiver o link entra com o nome que digitar). */
+export const linkWeb = (id: string, convite: string) => `${API}/sala/${id}?c=${encodeURIComponent(convite)}`;
 export type Entrada = { url: string; dominios: string[]; titulo: string } | { cedo: true; liberaEm: string };
 export const entrarReuniao = (id: string) => chamar<Entrada>("reuniaoEntrar", { id });
 

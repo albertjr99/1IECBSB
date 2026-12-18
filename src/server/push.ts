@@ -70,12 +70,12 @@ export async function enviarPush(destino: Destino, msg: Mensagem, opcoes: { soWe
 }
 
 /** Envia só na primeira vez para cada chave (ex.: o mesmo boletim republicado não avisa de novo). */
-export async function avisarUmaVez(chave: string, destino: Destino, msg: Mensagem) {
+export async function avisarUmaVez(chave: string, destino: Destino, msg: Mensagem, opcoes: { soWeb?: boolean; exceto?: string[] } = {}) {
   const { ler, gravar } = await import("./armazem");
   const feitos = (await ler<string[]>("push-enviados")) ?? [];
   if (feitos.includes(chave)) return;
   await gravar("push-enviados", [chave, ...feitos].slice(0, 3000));
-  const r = await enviarPush(destino, msg);
+  const r = await enviarPush(destino, msg, opcoes);
   // falhou (ex.: banco fora do ar): desmarca para tentar de novo na próxima rodada
   if (r.falhou) {
     const agora = (await ler<string[]>("push-enviados").catch(() => null)) ?? [];
