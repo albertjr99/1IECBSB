@@ -3,7 +3,7 @@
     "name": "1ª IEC Brasília",
     "slug": "iecb-membros",
     "scheme": "iecb",
-    "version": "1.34.0",
+    "version": "1.35.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,21 +12,22 @@
     "description": "Aplicativo dos membros da Primeira Igreja Evangélica Congregacional de Brasília.",
     "ios": {
       "bundleIdentifier": "br.org.iecbrasilia.membros",
-      "buildNumber": "52",
+      "buildNumber": "53",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "Para escolher a sua foto de perfil no aplicativo da igreja.",
-        "NSCameraUsageDescription": "Para tirar a sua foto de perfil e participar das reuniões online da igreja por vídeo.",
+        "NSCameraUsageDescription": "Para tirar a sua foto de perfil, ler QR Codes da igreja e participar das reuniões online por vídeo.",
         "NSFaceIDUsageDescription": "Para abrir o aplicativo da igreja com o seu rosto, sem digitar a senha.",
-        "NSMicrophoneUsageDescription": "Para falar nas reuniões online da igreja, só enquanto você estiver na sala."
+        "NSMicrophoneUsageDescription": "Para falar nas reuniões online da igreja, só enquanto você estiver na sala.",
+        "NSLocationWhenInUseUsageDescription": "Para confirmar a sua presença nas atividades da igreja quando você está lá. Só é usada na hora em que você pede."
       }
     },
     "android": {
       "package": "br.org.iecbrasilia.membros",
-      "versionCode": 52,
+      "versionCode": 53,
       "adaptiveIcon": {
         "backgroundColor": "#00436F",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -37,7 +38,9 @@
         "android.permission.CAMERA",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.POST_NOTIFICATIONS",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
       ]
     },
     "web": {
@@ -71,7 +74,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Para escolher a sua foto de perfil no aplicativo da igreja.",
-          "cameraPermission": "Para tirar a sua foto de perfil e participar das reuniões online da igreja por vídeo.",
+          "cameraPermission": "Para tirar a sua foto de perfil, ler QR Codes da igreja e participar das reuniões online por vídeo.",
           "microphonePermission": "Para falar nas reuniões online da igreja, só enquanto você estiver na sala."
         }
       ],
@@ -88,6 +91,21 @@
         "expo-local-authentication",
         {
           "faceIDPermission": "O app da igreja usa o Face ID para você entrar sem digitar a senha."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Para confirmar a sua presença nas atividades da igreja quando você está lá. Só é usada na hora em que você pede.",
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Para tirar a sua foto de perfil, ler QR Codes da igreja e participar das reuniões online por vídeo.",
+          "microphonePermission": "Para falar nas reuniões online da igreja, só enquanto você estiver na sala.",
+          "barcodeScannerEnabled": true
         }
       ]
     ],

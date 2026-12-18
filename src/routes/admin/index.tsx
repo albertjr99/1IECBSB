@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { Briefcase,
+import { Briefcase, GraduationCap,
   CalendarCheck,
   AlertTriangle, Check, ChevronDown, Sparkles, ChevronsLeft, ChevronsRight, CircleDot, Command, ExternalLink, Eye, EyeOff, Gavel, History, Loader2,
   Activity, BookHeart, BookUser, CalendarHeart, CalendarClock, Building2, House, Images, ImagePlus, Users as UsersIcon, KeyRound, MousePointerClick, LifeBuoy, Lock, LogOut, PenTool, Menu, Monitor, Moon, Newspaper, RotateCw, Search, Smartphone, Sun, Tablet, Undo2, Upload, Users, X, type LucideIcon,
@@ -19,6 +19,8 @@ import { painelPulso } from "@/lib/api-atividades";
 import { ModuloMembros } from "@/components/painel/ModulosApp";
 import { ModuloEscalas } from "@/components/painel/ModuloEscalas";
 import { ModuloGabinete } from "@/components/painel/ModuloGabinete";
+import { ModuloEbd } from "@/components/painel/ModuloEbd";
+import { ebdSituacao } from "@/lib/api-ebd";
 import { NovaVersao } from "@/components/painel/NovaVersao";
 import { Avatar } from "@/components/painel/Avatar";
 import { ModuloBoletim } from "@/components/painel/boletim/ModuloBoletim";
@@ -55,6 +57,7 @@ const MODULOS: ItemNav[] = [
   { id: "escalas", rotulo: "Ministérios e escalas", Icone: CalendarCheck, descricao: "Ministérios, funções, liderança e escalas de serviço." },
   { id: "deliberacao", rotulo: "Votação online", Icone: Gavel, descricao: "Votações da igreja pelo celular." },
   { id: "gabinete", rotulo: "Gabinete pastoral", Icone: Briefcase, descricao: "Pedidos de conversa com os pastores e os horários de atendimento." },
+  { id: "ebd", rotulo: "Escola Bíblica (EBD)", Icone: GraduationCap, descricao: "Salas, alunos, chamada de cada domingo, frequência e QR Codes das salas." },
 ];
 const CRIACAO: ItemNav[] = [
   { id: "agentes", rotulo: "Agentes de IA", Icone: PenTool, breve: true, descricao: "Gratia Ars: artes no padrão visual da igreja (em breve)." },
@@ -116,7 +119,10 @@ function Painel() {
   const [c, setC] = useState<Conteudo>(dados.rascunho ?? dados.publicado);
   const [estado, setEstado] = useState<Estado>("salvo");
   const papel = dados.sessao.papel;
-  const liberado = useCallback((id: string) => !EM_BREVE.has(id) && pode(papel, areaDoItem(id)), [papel]);
+  // EBD em teste: só a administração vê até ser liberada (EBD › Ajustes)
+  const [ebdLiberada, setEbdLiberada] = useState(false);
+  useEffect(() => { ebdSituacao().then((r) => setEbdLiberada(r.liberada)).catch(() => {}); }, []);
+  const liberado = useCallback((id: string) => !EM_BREVE.has(id) && pode(papel, areaDoItem(id)) && (id !== "ebd" || papel === "admin" || ebdLiberada), [papel, ebdLiberada]);
   const [secao, setSecao] = useState(() => telaInicial(papel));
   // link direto (ex.: aviso de visita no app): /admin?ir=visitantes
   useEffect(() => {
@@ -427,6 +433,7 @@ function Painel() {
               {secao === "membros" && liberado("membros") && <ModuloMembros />}
               {secao === "escalas" && liberado("escalas") && <ModuloEscalas />}
               {secao === "gabinete" && liberado("gabinete") && <ModuloGabinete />}
+              {secao === "ebd" && liberado("ebd") && <ModuloEbd />}
               {secao === "suporte" && liberado("suporte") && <ModuloSuporte />}
               {secao === "boletim" && liberado("boletim") && <ModuloBoletim />}
               {secao === "deliberacao" && liberado("deliberacao") && <Contorno><ModuloDeliberacao /></Contorno>}
@@ -550,7 +557,7 @@ function Lateral({
   // "em breve" aparece no grupo para quem teria acesso; o resto fora do perfil vai para "Outras áreas"
   const podeVer = (id: string) => pode(sessao.papel, areaDoItem(id));
   // ferramentas só da administração nem aparecem para os outros perfis
-  const SO_ADMIN = new Set(["atividades"]);
+  const SO_ADMIN = new Set(["atividades", "ebd"]);
   const semAcesso = grupos.flatMap((g) => g.itens).filter((it) => !liberado(it.id) && !SO_ADMIN.has(it.id) && !(EM_BREVE.has(it.id) && podeVer(it.id)));
   const [verOutras, setVerOutras] = useState(false);
 

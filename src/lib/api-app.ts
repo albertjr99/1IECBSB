@@ -125,6 +125,8 @@ export const appInicio = sem(async () => {
     gabinete: await resumoGabinete(eu.id),
     aoVivo: await aoVivoAgora(),
     cadastros: await cadastrosParaMim(eu.id),
+    // EBD: liberada para todos, ou conta de teste
+    ebd: await import("../server/ebd").then((x) => x.podeVerEbd(eu.id)).catch(() => false),
     inscricoes: await inscricoesParaMim(eu.id),
     ingressos: await (await import("../server/inscricoes")).inscricoesDe(eu.id, { soProximas: true }).then((l) => l.slice(0, 3)).catch(() => []),
     reuniao: await (await import("../server/reunioes")).proximaReuniao(eu.id).catch(() => null),

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SiteRouteImport } from './routes/_site'
+import { Route as EbdRouteImport } from './routes/ebd'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteAoVivoRouteImport } from './routes/_site/ao-vivo'
 import { Route as SiteBoletinsRouteImport } from './routes/_site/boletins'
@@ -39,6 +40,7 @@ import { Route as SiteHinarioIndexRouteImport } from './routes/_site/hinario.ind
 import { Route as SiteHinarioNumeroRouteImport } from './routes/_site/hinario.$numero'
 import { Route as SiteMinisteriosIdRouteImport } from './routes/_site/ministerios_.$id'
 import { Route as ApiCertidaoIdRouteImport } from './routes/api/certidao.$id'
+import { Route as ApiEbdPdfIdRouteImport } from './routes/api/ebd-pdf.$id'
 import { Route as ApiEscalasLembretesRouteImport } from './routes/api/escalas.lembretes'
 import { Route as ApiFotoIdRouteImport } from './routes/api/foto.$id'
 import { Route as ApiHubRetornoRouteImport } from './routes/api/hub.retorno'
@@ -53,6 +55,11 @@ import { Route as ApiBoletimIdPdfRouteImport } from './routes/api/boletim.$id.pd
 
 const SiteRoute = SiteRouteImport.update({
   id: '/_site',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EbdRoute = EbdRouteImport.update({
+  id: '/ebd',
+  path: '/ebd',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SiteIndexRoute = SiteIndexRouteImport.update({
@@ -200,6 +207,11 @@ const ApiCertidaoIdRoute = ApiCertidaoIdRouteImport.update({
   path: '/api/certidao/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEbdPdfIdRoute = ApiEbdPdfIdRouteImport.update({
+  id: '/api/ebd-pdf/$id',
+  path: '/api/ebd-pdf/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiEscalasLembretesRoute = ApiEscalasLembretesRouteImport.update({
   id: '/api/escalas/lembretes',
   path: '/api/escalas/lembretes',
@@ -258,6 +270,7 @@ const ApiBoletimIdPdfRoute = ApiBoletimIdPdfRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
+  '/ebd': typeof EbdRoute
   '/ao-vivo': typeof SiteAoVivoRoute
   '/boletins': typeof SiteBoletinsRoute
   '/contato': typeof SiteContatoRoute
@@ -283,6 +296,7 @@ export interface FileRoutesByFullPath {
   '/hinario/$numero': typeof SiteHinarioNumeroRoute
   '/ministerios/$id': typeof SiteMinisteriosIdRoute
   '/api/certidao/$id': typeof ApiCertidaoIdRoute
+  '/api/ebd-pdf/$id': typeof ApiEbdPdfIdRoute
   '/api/escalas/lembretes': typeof ApiEscalasLembretesRoute
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
@@ -299,6 +313,7 @@ export interface FileRoutesByFullPath {
   '/api/boletim/$id/pdf': typeof ApiBoletimIdPdfRoute
 }
 export interface FileRoutesByTo {
+  '/ebd': typeof EbdRoute
   '/ao-vivo': typeof SiteAoVivoRoute
   '/boletins': typeof SiteBoletinsRoute
   '/contato': typeof SiteContatoRoute
@@ -325,6 +340,7 @@ export interface FileRoutesByTo {
   '/hinario/$numero': typeof SiteHinarioNumeroRoute
   '/ministerios/$id': typeof SiteMinisteriosIdRoute
   '/api/certidao/$id': typeof ApiCertidaoIdRoute
+  '/api/ebd-pdf/$id': typeof ApiEbdPdfIdRoute
   '/api/escalas/lembretes': typeof ApiEscalasLembretesRoute
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
@@ -343,6 +359,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_site': typeof SiteRouteWithChildren
+  '/ebd': typeof EbdRoute
   '/_site/ao-vivo': typeof SiteAoVivoRoute
   '/_site/boletins': typeof SiteBoletinsRoute
   '/_site/contato': typeof SiteContatoRoute
@@ -369,6 +386,7 @@ export interface FileRoutesById {
   '/_site/hinario/$numero': typeof SiteHinarioNumeroRoute
   '/_site/ministerios_/$id': typeof SiteMinisteriosIdRoute
   '/api/certidao/$id': typeof ApiCertidaoIdRoute
+  '/api/ebd-pdf/$id': typeof ApiEbdPdfIdRoute
   '/api/escalas/lembretes': typeof ApiEscalasLembretesRoute
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
@@ -388,6 +406,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ebd'
     | '/ao-vivo'
     | '/boletins'
     | '/contato'
@@ -413,6 +432,7 @@ export interface FileRouteTypes {
     | '/hinario/$numero'
     | '/ministerios/$id'
     | '/api/certidao/$id'
+    | '/api/ebd-pdf/$id'
     | '/api/escalas/lembretes'
     | '/api/foto/$id'
     | '/api/hub/retorno'
@@ -429,6 +449,7 @@ export interface FileRouteTypes {
     | '/api/boletim/$id/pdf'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/ebd'
     | '/ao-vivo'
     | '/boletins'
     | '/contato'
@@ -455,6 +476,7 @@ export interface FileRouteTypes {
     | '/hinario/$numero'
     | '/ministerios/$id'
     | '/api/certidao/$id'
+    | '/api/ebd-pdf/$id'
     | '/api/escalas/lembretes'
     | '/api/foto/$id'
     | '/api/hub/retorno'
@@ -472,6 +494,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_site'
+    | '/ebd'
     | '/_site/ao-vivo'
     | '/_site/boletins'
     | '/_site/contato'
@@ -498,6 +521,7 @@ export interface FileRouteTypes {
     | '/_site/hinario/$numero'
     | '/_site/ministerios_/$id'
     | '/api/certidao/$id'
+    | '/api/ebd-pdf/$id'
     | '/api/escalas/lembretes'
     | '/api/foto/$id'
     | '/api/hub/retorno'
@@ -516,6 +540,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
+  EbdRoute: typeof EbdRoute
   AdminEntrarRoute: typeof AdminEntrarRoute
   ApiMRoute: typeof ApiMRoute
   ApiMigracaoRoute: typeof ApiMigracaoRoute
@@ -526,6 +551,7 @@ export interface RootRouteChildren {
   VotarTokenRoute: typeof VotarTokenRoute
   AdminIndexRoute: typeof AdminIndexRoute
   ApiCertidaoIdRoute: typeof ApiCertidaoIdRoute
+  ApiEbdPdfIdRoute: typeof ApiEbdPdfIdRoute
   ApiEscalasLembretesRoute: typeof ApiEscalasLembretesRoute
   ApiFotoIdRoute: typeof ApiFotoIdRoute
   ApiHubRetornoRoute: typeof ApiHubRetornoRoute
@@ -546,6 +572,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof SiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ebd': {
+      id: '/ebd'
+      path: '/ebd'
+      fullPath: '/ebd'
+      preLoaderRoute: typeof EbdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_site/': {
@@ -751,6 +784,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCertidaoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ebd-pdf/$id': {
+      id: '/api/ebd-pdf/$id'
+      path: '/api/ebd-pdf/$id'
+      fullPath: '/api/ebd-pdf/$id'
+      preLoaderRoute: typeof ApiEbdPdfIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/escalas/lembretes': {
       id: '/api/escalas/lembretes'
       path: '/api/escalas/lembretes'
@@ -879,6 +919,7 @@ const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
+  EbdRoute: EbdRoute,
   AdminEntrarRoute: AdminEntrarRoute,
   ApiMRoute: ApiMRoute,
   ApiMigracaoRoute: ApiMigracaoRoute,
@@ -889,6 +930,7 @@ const rootRouteChildren: RootRouteChildren = {
   VotarTokenRoute: VotarTokenRoute,
   AdminIndexRoute: AdminIndexRoute,
   ApiCertidaoIdRoute: ApiCertidaoIdRoute,
+  ApiEbdPdfIdRoute: ApiEbdPdfIdRoute,
   ApiEscalasLembretesRoute: ApiEscalasLembretesRoute,
   ApiFotoIdRoute: ApiFotoIdRoute,
   ApiHubRetornoRoute: ApiHubRetornoRoute,

@@ -1,7 +1,7 @@
 /** Perfil, preferências, favoritos, boletins, a igreja e a conta. */
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Fingerprint, BookOpen, Bookmark, Briefcase, UserPlus, Vote, Sparkles, Church, FileText, HandHeart, KeyRound, LogOut, Moon, Shield, Sun, SunMoon, Trash2, Type, UserRound, Ticket, Video } from "lucide-react-native";
+import { Fingerprint, BookOpen, Bookmark, Briefcase, UserPlus, Vote, Sparkles, Church, FileText, HandHeart, KeyRound, LogOut, Moon, Shield, Sun, SunMoon, Trash2, Type, UserRound, Ticket, Video, GraduationCap } from "lucide-react-native";
 import { Alert, Pressable, Switch, Text, View } from "react-native";
 import { useCallback, useEffect, useState } from "react";
 import { biometriaDoAparelho, biometriaLigada, desligarBiometria, ligarBiometria, type Biometria } from "@/lib/biometria";
@@ -25,7 +25,8 @@ export default function Mais() {
   useEffect(() => { biometriaDoAparelho().then(setBio); biometriaLigada().then(setBioLigada); }, []);
   // quem aprova cadastros pelo app (o Início traz o número; fica guardado)
   const [cadastros, setCadastros] = useState<number | null>(null);
-  useFocusEffect(useCallback(() => { lerCache<Inicio>("inicio").then((i) => setCadastros(i?.cadastros ?? null)).catch(() => {}); }, []));
+  const [ebd, setEbd] = useState(false);
+  useFocusEffect(useCallback(() => { lerCache<Inicio>("inicio").then((i) => { setCadastros(i?.cadastros ?? null); setEbd(!!i?.ebd); }).catch(() => {}); }, []));
   const alternarBio = async (v: boolean) => {
     if (v) { const t = tokenAtual(); if (t && (await ligarBiometria(t, membro.nome))) setBioLigada(true); }
     else { await desligarBiometria(); setBioLigada(false); }
@@ -69,6 +70,12 @@ export default function Mais() {
         <Linha icone={ic(Ticket)} titulo="Minhas inscrições" sub="Ingressos de retiros, congressos e eventos" onPress={() => router.push("/inscricoes")} />
         <Separador />
         <Linha icone={ic(Video)} titulo="Reuniões online" sub="Reuniões por vídeo da igreja e com quem você foi convidado" onPress={() => router.push("/reunioes")} />
+        {ebd ? (
+          <>
+            <Separador />
+            <Linha icone={ic(GraduationCap)} titulo="Escola Bíblica (EBD)" sub="Presença do domingo, minha sala e a lição" onPress={() => router.push("/ebd")} />
+          </>
+        ) : null}
       </Cartao>
 
       <Sobre style={{ marginTop: 6 }}>Aparência</Sobre>

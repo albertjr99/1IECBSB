@@ -1,6 +1,6 @@
 /** Início: saudação, o que é para hoje, votações, versículo e avisos. */
 import { router, useFocusEffect } from "expo-router";
-import { BookOpen, BookOpenCheck, Radio, Briefcase, UserPlus, CalendarDays, ChevronRight, FileText, HandHeart, Ticket, Video, Vote } from "lucide-react-native";
+import { BookOpen, BookOpenCheck, Radio, Briefcase, UserPlus, CalendarDays, ChevronRight, FileText, GraduationCap, HandHeart, Ticket, Video, Vote } from "lucide-react-native";
 import { DEG_PROX, Degrade } from "@/componentes/escalas/Pecas";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -145,6 +145,7 @@ export default function TelaInicio() {
         { id: "leitura", rotulo: "Leitura", Icone: BookOpenCheck, ir: () => router.push("/leitura"), aceso: !!plano && !plano.terminou, descricao: plano && !plano.terminou ? (plano.hojeFeito ? "leitura de hoje feita" : "plano em andamento") : undefined },
         { id: "votacoes", rotulo: "Votações", Icone: Vote, ir: () => router.push("/votacoes"), aceso: abertas.length > 0, aviso: abertas.length > 0, descricao: abertas.length ? "votação aberta" : undefined },
         { id: "reunioes", rotulo: "Reuniões", Icone: Video, ir: () => router.push(d?.reuniao ? `/reuniao/${d.reuniao.id}` : "/reunioes"), aceso: !!d?.reuniao, descricao: d?.reuniao ? "reunião marcada" : undefined },
+        ...(d?.ebd ? [{ id: "ebd", rotulo: "EBD", Icone: GraduationCap, ir: () => router.push("/ebd"), aceso: new Date(`${hojeBrasilia()}T12:00:00Z`).getUTCDay() === 0, descricao: new Date(`${hojeBrasilia()}T12:00:00Z`).getUTCDay() === 0 ? "marcar presença" : undefined }] : []),
       ]} />
 
       {d?.boletim?.versiculo ? (
