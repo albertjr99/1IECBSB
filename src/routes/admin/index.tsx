@@ -119,10 +119,10 @@ function Painel() {
   const [c, setC] = useState<Conteudo>(dados.rascunho ?? dados.publicado);
   const [estado, setEstado] = useState<Estado>("salvo");
   const papel = dados.sessao.papel;
-  // EBD em teste: só a administração vê até ser liberada (EBD › Ajustes)
+  // EBD em teste: só a administração e a Coordenação da EBD veem até ser liberada (EBD › Ajustes)
   const [ebdLiberada, setEbdLiberada] = useState(false);
   useEffect(() => { ebdSituacao().then((r) => setEbdLiberada(r.liberada)).catch(() => {}); }, []);
-  const liberado = useCallback((id: string) => !EM_BREVE.has(id) && pode(papel, areaDoItem(id)) && (id !== "ebd" || papel === "admin" || ebdLiberada), [papel, ebdLiberada]);
+  const liberado = useCallback((id: string) => !EM_BREVE.has(id) && pode(papel, areaDoItem(id)) && (id !== "ebd" || papel === "admin" || papel === "ebd" || ebdLiberada), [papel, ebdLiberada]);
   const [secao, setSecao] = useState(() => telaInicial(papel));
   // link direto (ex.: aviso de visita no app): /admin?ir=visitantes
   useEffect(() => {

@@ -11,7 +11,8 @@
  * e grava "pela localização".
  *
  * Em teste: enquanto não for liberada no painel (EBD › Ajustes), só aparece
- * para a administração do painel e para as contas do app escolhidas como teste.
+ * no painel para a administração e para o perfil "Coordenação da EBD", e no
+ * app para as contas escolhidas como teste (começa com o Albert e o Renan).
  */
 import { randomBytes } from "node:crypto";
 import { versaoDaFoto } from "./fotos-membros";
@@ -42,6 +43,8 @@ export type ConfigEbd = {
   liberada: boolean;
   /** contas do app que veem a EBD durante o teste */
   testadores: string[];
+  /** o Renan (líder da EBD) já entrou no teste? (feito uma vez só) */
+  renanNoTeste?: boolean;
 };
 export type Via = "local" | "qr" | "manual";
 export type PresencaEbd = { salaId: string; em: string; via: Via; por?: string };
@@ -53,7 +56,9 @@ const novoQr = () => randomBytes(9).toString("base64url");
 export async function lerConfigEbd(): Promise<ConfigEbd> {
   const c = await ler<Partial<ConfigEbd>>(CONFIG);
   if (c?.salas) {
-    return { salas: c.salas, alunos: c.alunos ?? {}, gestores: c.gestores ?? [], local: c.local ?? LOCAL_PADRAO, janela: c.janela ?? { ativa: false, inicio: "10:00", fim: "12:00" }, liberada: !!c.liberada, testadores: c.testadores ?? [] };
+    const cfg: ConfigEbd = { salas: c.salas, alunos: c.alunos ?? {}, gestores: c.gestores ?? [], local: c.local ?? LOCAL_PADRAO, janela: c.janela ?? { ativa: false, inicio: "10:00", fim: "12:00" }, liberada: !!c.liberada, testadores: c.testadores ?? [], renanNoTeste: c.renanNoTeste };
+    if (!cfg.renanNoTeste) { await incluirRenan(cfg); await gravar(CONFIG, cfg); }
+    return cfg;
   }
   // em teste: começa só com a conta do app do Albert (administrador), se houver
   const { lerMembros } = await import("./membros");
@@ -62,10 +67,23 @@ export async function lerConfigEbd(): Promise<ConfigEbd> {
     salas: SALAS_PADRAO.map((nome, i) => ({ id: novoId() + i, nome, professores: [], qr: novoQr(), ordem: i })),
     alunos: {}, gestores: [], local: LOCAL_PADRAO, janela: { ativa: false, inicio: "10:00", fim: "12:00" }, liberada: false, testadores: albert,
   };
+  await incluirRenan(nova);
   await gravar(CONFIG, nova);
   return nova;
 }
 export const gravarConfigEbd = (c: ConfigEbd) => gravar(CONFIG, c);
+
+/** O Renan (líder da EBD) entra no teste e na coordenação do app — uma vez só. */
+async function incluirRenan(c: ConfigEbd) {
+  const { lerMembros } = await import("./membros");
+  const ativos = (await lerMembros()).filter((m) => m.situacao === "ativo" && /^renan\b/i.test(m.nome.trim()));
+  const renan = ativos.filter((m) => /bonacorso/i.test(m.nome));
+  for (const m of renan.length ? renan : ativos) {
+    if (!c.testadores.includes(m.id)) c.testadores.push(m.id);
+    if (!c.gestores.includes(m.id)) c.gestores.push(m.id);
+  }
+  c.renanNoTeste = true;
+}
 
 export const lerChamada = async (domingo: string) => (await ler<ChamadaEbd>(chaveChamada(domingo))) ?? {};
 const gravarChamada = (domingo: string, c: ChamadaEbd) => gravar(chaveChamada(domingo), c);

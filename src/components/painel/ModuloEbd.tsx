@@ -3,7 +3,8 @@
  * as salas e seus alunos, a frequência, os QR Codes das salas e os ajustes
  * (coordenação, raio da localização e horário da presença).
  *
- * Em teste: só a administração vê até liberar em Ajustes › Disponibilidade.
+ * Em teste: só a administração e a Coordenação da EBD veem até liberar em
+ * Ajustes › Disponibilidade.
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BookMarked, BookOpen, Check, Eye, FileText, Wand2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Loader2, MapPin, Plus, Printer, QrCode, RefreshCw, Search, Settings2, Trash2, UserPlus, Users, X } from "lucide-react";
@@ -115,7 +116,7 @@ export function ModuloEbd() {
         <img src="/marca/grafismo-monte-transparente-branco.svg" alt="" className="pointer-events-none absolute -right-24 -top-24 -z-10 w-[640px] opacity-[0.08]" />
         <div className="flex flex-wrap items-start justify-between gap-4 px-3 pt-6 sm:px-6 sm:pt-8">
           <div className="min-w-0">
-            <p className="sec-sobre">Ensino{!d.liberada ? <span className="ml-3 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] tracking-[0.12em]">Em teste · só você vê</span> : null}</p>
+            <p className="sec-sobre">Ensino{!d.liberada ? <span className="ml-3 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] tracking-[0.12em]">Em teste</span> : null}</p>
             <h1 className="mt-2 text-[32px] font-bold leading-none tracking-[-0.025em] sm:text-[38px]">Escola Bíblica Dominical</h1>
             <p className="mt-3 max-w-[60ch] text-[15px] leading-relaxed text-white/75 max-sm:hidden">Cada aluno marca a presença pelo app no domingo, perto da igreja ou lendo o QR Code da sala. Aqui fica a chamada de cada sala, e a presença manual quando precisar.</p>
           </div>
@@ -520,7 +521,7 @@ function AbaAjustes({ d, recarregar }: { d: Painel; recarregar: () => Promise<vo
   };
   return (
     <div className="grid gap-5 lg:grid-cols-2">
-      <section className={cn("ef-peca grid content-start gap-3 p-5 lg:col-span-2", !d.liberada && "border-p-acento/40")}>
+      {d.souAdmin && <section className={cn("ef-peca grid content-start gap-3 p-5 lg:col-span-2", !d.liberada && "border-p-acento/40")}>
         <p className="ef-h2 flex items-center gap-2"><Eye size={17} /> Disponibilidade</p>
         {d.liberada ? (
           <>
@@ -529,14 +530,14 @@ function AbaAjustes({ d, recarregar }: { d: Painel; recarregar: () => Promise<vo
           </>
         ) : (
           <>
-            <p className="text-[14px] text-p-texto"><b>Em teste.</b> No painel, só a administração vê a EBD. No app, só estas contas: <b>{d.testadores.length ? nomes(d.testadores) : "nenhuma ainda"}</b>.</p>
+            <p className="text-[14px] text-p-texto"><b>Em teste.</b> No painel, só a administração e quem tem o perfil “Coordenação da EBD” veem a EBD. No app, só estas contas: <b>{d.testadores.length ? nomes(d.testadores) : "nenhuma ainda"}</b>.</p>
             <div className="flex flex-wrap gap-2">
               <button onClick={() => setTestadores(true)} className="ef-btn ef-btn-sec !h-10 !rounded-full"><Users size={15} /> Contas de teste no app</button>
               <button disabled={indo} onClick={() => { if (confirm("Liberar a EBD para todos? Todas as pessoas do app passam a ver a EBD, e os perfis com a área EBD a veem no painel.")) void salvar({ liberada: true }); }} className="ef-btn ef-btn-pri !h-10 !rounded-full"><Eye size={15} /> Liberar para todos</button>
             </div>
           </>
         )}
-      </section>
+      </section>}
       <section className="ef-peca grid content-start gap-3 p-5">
         <p className="ef-h2 flex items-center gap-2"><Users size={17} /> Coordenação no app</p>
         <p className="text-[13.5px] text-p-suave">Quem vê a chamada de todas as salas no app e pode marcar presença manual. Os líderes do ministério da EBD já entram automaticamente{d.lideres.length ? ` (${nomes(d.lideres)})` : ""}.</p>

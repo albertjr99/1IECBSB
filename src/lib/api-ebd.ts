@@ -1,11 +1,11 @@
 /** Painel: Escola Bíblica Dominical (área "ebd"). */
 import { createServerFn } from "@tanstack/react-start";
 
-/** Área EBD do painel; enquanto estiver em teste, só a administração entra. */
+/** Área EBD do painel; em teste, só a administração e a Coordenação da EBD entram. */
 const acesso = async () => {
   const { exigirAcesso } = await import("../server/auth");
   const s = await exigirAcesso("ebd");
-  if (s.papel !== "admin") {
+  if (s.papel !== "admin" && s.papel !== "ebd") {
     const { lerConfigEbd } = await import("../server/ebd");
     if (!(await lerConfigEbd()).liberada) throw new Error("Esta área ainda está em teste.");
   }
@@ -20,14 +20,14 @@ export const ebdSituacao = createServerFn({ method: "GET" }).handler(async () =>
 
 /** Tudo da EBD para o painel: salas, alunos, pessoas do app, ajustes e o link do QR. */
 export const ebdPainel = createServerFn({ method: "GET" }).handler(async () => {
-  await acesso();
+  const s = await acesso();
   const { lerConfigEbd, ministerioEbdLideres, idade } = await import("../server/ebd");
   const { versaoDaFoto } = await import("../server/fotos-membros");
   const { lerMembros } = await import("../server/membros");
   const [c, membros, lideres] = await Promise.all([lerConfigEbd(), lerMembros(), ministerioEbdLideres()]);
   return {
     salas: [...c.salas].sort((a, b) => a.ordem - b.ordem),
-    alunos: c.alunos, gestores: c.gestores, lideres, local: c.local, janela: c.janela, liberada: c.liberada, testadores: c.testadores,
+    alunos: c.alunos, gestores: c.gestores, lideres, local: c.local, janela: c.janela, liberada: c.liberada, testadores: c.testadores, souAdmin: s.papel === "admin",
     pessoas: membros.filter((m) => m.situacao === "ativo").map((m) => ({ id: m.id, nome: m.nome, foto: m.foto ? versaoDaFoto(m.foto) : "", idade: idade(m.nascimento) })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
   };
 });
