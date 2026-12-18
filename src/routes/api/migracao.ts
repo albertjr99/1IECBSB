@@ -44,6 +44,14 @@ async function rodar(request: Request) {
   if (!autorizado(request)) return Response.json({ erro: "não autorizado" }, { status: 401 });
   const corpo = (await request.json().catch(() => ({}))) as { acao?: string; tabela?: Tabela; de?: number; ate?: number };
   try {
+    if (corpo.acao === "daily") {
+      // Conferência do serviço de vídeo: cria uma sala de teste e apaga em seguida.
+      const { dailyConfigurado, criarSala, excluirSala } = await import("@/server/daily");
+      if (!dailyConfigurado()) return Response.json({ ok: false, erro: "DAILY_API_KEY ausente" });
+      const s = await criarSala({ abreMs: Date.now(), fechaMs: Date.now() + 10 * 60000, grupo: false });
+      await excluirSala(s.sala);
+      return Response.json({ ok: true, salaTeste: s.sala });
+    }
     const { pg, my } = await bancos();
     if (corpo.acao === "estado") {
       const r: Record<string, { neon: number | null; mysql: number }> = {};
