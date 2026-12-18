@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, ExternalLink, FileDown, Loader2, Mic, PenLine, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, ExternalLink, FileDown, Loader2, PenLine, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { FolhasEscaladas } from "@/components/boletim/Folhas";
 import { dataPorExtenso, type Boletim, type ResumoBoletim } from "@/lib/boletim";
@@ -8,15 +8,13 @@ import { criarBoletimDaSemana, excluirBoletim, listarBoletinsPainel, obterBoleti
 import { cn } from "@/lib/utils";
 import { EditorFacil } from "./EditorFacil";
 import { EstudioBoletim } from "./Estudio";
-import { EditorSermao } from "./Sermao";
 import "./editor.css";
 import { dataHora } from "@/lib/datas";
 
-type Aberto = { id: string; modo: "facil" | "avancado"; lembretes?: string[] } | { id: string; modo: "sermao"; data: string };
+type Aberto = { id: string; modo: "facil" | "avancado"; lembretes?: string[] };
 
 export function ModuloBoletim() {
   const [aberto, setAberto] = useState<Aberto | null>(null);
-  if (aberto?.modo === "sermao") return <EditorSermao data={aberto.data} aoVoltar={() => setAberto(null)} />;
   if (aberto?.modo === "avancado") return <EstudioBoletim id={aberto.id} aoVoltar={() => setAberto({ id: aberto.id, modo: "facil" })} />;
   if (aberto) {
     return (
@@ -29,7 +27,7 @@ export function ModuloBoletim() {
       />
     );
   }
-  return <ListaBoletins aoAbrir={(id, lembretes) => setAberto({ id, modo: "facil", ...(lembretes ? { lembretes } : {}) })} aoSermao={(data) => setAberto({ id: data, modo: "sermao", data })} />;
+  return <ListaBoletins aoAbrir={(id, lembretes) => setAberto({ id, modo: "facil", ...(lembretes ? { lembretes } : {}) })} />;
 }
 
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -51,7 +49,7 @@ function Capa3D({ boletim, apagada }: { boletim: Boletim | null; apagada?: boole
   );
 }
 
-function ListaBoletins({ aoAbrir, aoSermao }: { aoAbrir: (id: string, lembretes?: string[]) => void; aoSermao: (data: string) => void }) {
+function ListaBoletins({ aoAbrir }: { aoAbrir: (id: string, lembretes?: string[]) => void }) {
   const [lista, setLista] = useState<ResumoBoletim[] | null>(null);
   const [capa, setCapa] = useState<Boletim | null>(null);
   const [criando, setCriando] = useState(false);
@@ -105,7 +103,6 @@ function ListaBoletins({ aoAbrir, aoSermao }: { aoAbrir: (id: string, lembretes?
                     <div className="mt-8 flex flex-wrap gap-2.5">
                       <button onClick={() => aoAbrir(daVez.id)} className="ef-btn ef-btn-branco !h-[52px] !px-7"><PenLine size={17} /> Continuar o boletim <ArrowRight size={17} /></button>
                       <a href={`/api/boletim/${daVez.id}/pdf`} target="_blank" rel="noopener" className="ef-btn ef-btn-vidro !h-[52px]"><FileDown size={17} /> PDF</a>
-                      <button onClick={() => aoSermao(daVez.data)} className="ef-btn ef-btn-vidro !h-[52px]"><Mic size={17} /> Sermão do domingo</button>
                     </div>
                   </>
                 ) : (
@@ -121,7 +118,6 @@ function ListaBoletins({ aoAbrir, aoSermao }: { aoAbrir: (id: string, lembretes?
                       <button disabled={criando} onClick={criar} className="ef-btn ef-btn-branco !h-[52px] !px-7">
                         {criando ? <Loader2 size={17} className="animate-spin" /> : <Plus size={18} strokeWidth={2.4} />} Começar o boletim
                       </button>
-                      <button onClick={() => aoSermao(domingo)} className="ef-btn ef-btn-vidro !h-[52px]"><Mic size={17} /> Sermão do domingo</button>
                     </div>
                   </>
                 )}

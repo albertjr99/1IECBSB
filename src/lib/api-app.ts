@@ -123,7 +123,6 @@ export const appInicio = sem(async () => {
   const reunioes = (await lerReunioes()).filter((r) => !r.cancelada && new Date(r.inicio).getTime() + r.duracaoMin * 60_000 > agora).slice(0, 3).map(({ presencas: _p, ...r }) => r);
   return {
     gabinete: await resumoGabinete(eu.id),
-    sermao: await sermaoDaSemana(),
     aoVivo: await aoVivoAgora(),
     cadastros: await cadastrosParaMim(eu.id),
     inscricoes: await inscricoesParaMim(eu.id),
@@ -209,18 +208,6 @@ export const appAoVivo = sem(async () => {
 });
 
 /** Sermão do domingo mais recente (até 6 dias depois), para o cartão do Início. */
-async function sermaoDaSemana() {
-  try {
-    const { ler } = await import("../server/armazem");
-    const { diaBrasilia } = await import("./datas");
-    const { sermaoVisivel } = await import("./sermao");
-    const hoje = diaBrasilia();
-    const limite = diaBrasilia(Date.now() - 6 * 864e5);
-    const s = Object.values((await ler<Record<string, import("./sermao").Sermao>>("sermoes")) ?? {})
-      .filter((x) => sermaoVisivel(x, hoje) && x.data >= limite).sort((a, b) => b.data.localeCompare(a.data))[0];
-    return s ? { data: s.data, titulo: s.titulo, pregador: s.pregador } : null;
-  } catch { return null; }
-}
 
 /** O que o Início mostra do gabinete pastoral: sugestão a responder, próxima conversa, pedidos para o pastor. */
 async function resumoGabinete(euId: string) {

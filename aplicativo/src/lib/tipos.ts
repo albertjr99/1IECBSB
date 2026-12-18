@@ -40,7 +40,6 @@ export type Inicio = {
   ingressos?: import("./eventos").Ingresso[];
   /** reunião online agora ou nas próximas 24h */
   reuniao?: { id: string; titulo: string; inicio: string; fim: string; souCriador: boolean; publico: boolean } | null;
-  sermao?: { data: string; titulo: string; pregador: string } | null;
   aoVivo?: { id: string; titulo: string } | null;
   /** só para quem aprova cadastros pelo app: quantos esperam */
   cadastros?: number | null;

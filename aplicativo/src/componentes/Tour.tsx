@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import {
   Bell, BookOpen, Bookmark, Briefcase, CalendarCheck, CalendarDays, Check, ChevronLeft, ChevronRight, Copy, Crown, FileText, Fingerprint, HandHeart, Home, Lock, Moon,
-  Mic, Music, Music2, Pause, Radio, Repeat2, Search, Sparkles, Star, Users, Vote, WifiOff, X,
+  Music, Music2, Pause, Radio, Repeat2, Search, Sparkles, Star, Users, Video, Vote, WifiOff, X,
 } from "lucide-react-native";
 import { Logo } from "@/componentes/ui";
 import { CLARA, Degrade, Ondas } from "@/componentes/escalas/Pecas";
@@ -192,7 +192,7 @@ function CenaInicio({ nome, largura }: PropsCena) {
       </Animated.View>
       <Animated.View style={surgir(v[2]!)}>
         <Moldura style={{ flexDirection: "row", flexWrap: "wrap", gap: 0, rowGap: 10, paddingHorizontal: 6, paddingVertical: 14, borderRadius: 26 }}>
-          {([["Boletim", FileText, false], ["Agenda", CalendarDays, false], ["Ofertar", HandHeart, false], ["Ao vivo", Radio, false], ["Gabinete", Briefcase, true], ["Leitura", BookOpen, false], ["Sermão", Mic, true], ["Votações", Vote, false]] as const).map(([t, I, aceso]) => (
+          {([["Boletim", FileText, false], ["Agenda", CalendarDays, false], ["Ofertar", HandHeart, false], ["Ao vivo", Radio, false], ["Gabinete", Briefcase, true], ["Leitura", BookOpen, false], ["Reuniões", Video, true], ["Votações", Vote, false]] as const).map(([t, I, aceso]) => (
             <View key={t} style={{ width: "25%", alignItems: "center", gap: 5 }}>
               <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: aceso ? AZUL : P.ceu, alignItems: "center", justifyContent: "center" }}><I size={19} color={aceso ? "#fff" : AZUL} /></View>
               <Tx s={10.5} f={F.semi}>{t}</Tx>
@@ -533,7 +533,7 @@ function CenaGabinete({ largura }: PropsCena) {
 }
 
 function CenaPalavra({ largura }: PropsCena) {
-  const v = useSequencia(2, 700, 150);
+  const v = useSequencia(1, 700, 150);
   const lidos = [useDepois(1600), useDepois(2600), useDepois(3600)];
   return (
     <View style={{ width: largura, gap: 12 }}>
@@ -554,13 +554,6 @@ function CenaPalavra({ largura }: PropsCena) {
           ))}
           {lidos[2] ? <Pilula texto="12 dias seguidos" cor={P.ok} bg={P.okBg} /> : null}
         </Moldura>
-      </Animated.View>
-      <Animated.View style={surgir(v[1]!)}>
-        <View style={{ borderRadius: 22, padding: 16, gap: 6, backgroundColor: AZUL, borderWidth: 1, borderColor: "rgba(217,230,239,0.35)", overflow: "hidden" }}>
-          <Sobre cor="rgba(255,255,255,0.7)">Sermão de domingo</Sobre>
-          <Tx s={17} f={F.negrito} cor="#fff">A luz que veio ao mundo</Tx>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Mic size={13} color="#fff" /><Tx s={12.5} cor="rgba(255,255,255,0.85)">Esboço, versículos e as suas anotações</Tx></View>
-        </View>
       </Animated.View>
     </View>
   );
@@ -632,7 +625,7 @@ const PASSOS: Passo[] = [
     texto: ({ modo }) => (modo === "novidade" ? "Preparamos um tour rápido com tudo o que o aplicativo da igreja faz, inclusive o que você talvez ainda não usou." : "Este é o aplicativo da 1ª IEC Brasília. Em um minuto, veja tudo o que dá para fazer nele."),
     Cena: CenaAbertura,
   },
-  { chip: "Início", Icone: Home, titulo: () => "A semana da igreja na tela inicial", texto: () => "O boletim, os avisos e uma central de atalhos: culto ao vivo, gabinete, leitura, sermão, votações e mais, a um toque.", Cena: CenaInicio },
+  { chip: "Início", Icone: Home, titulo: () => "A semana da igreja na tela inicial", texto: () => "O boletim, os avisos e uma central de atalhos: culto ao vivo, gabinete, leitura, reuniões online, votações e mais, a um toque.", Cena: CenaInicio },
   { chip: "Bíblia", Icone: BookOpen, titulo: () => "Bíblia ARA e NVI, até sem internet", texto: () => "Leia, pesquise e guarde os seus versículos preferidos. As duas versões ficam salvas no seu celular.", Cena: CenaBiblia },
   { chip: "Hinário", Icone: Music, titulo: () => "Salmos e Hinos na palma da mão", texto: () => "Encontre qualquer hino pelo número, pelo título ou por um trecho da letra, e marque os seus favoritos.", Cena: CenaHinario },
   { chip: "Escalas", Icone: CalendarCheck, titulo: () => "As escalas dos ministérios no app", texto: () => "Quem serve recebe a escala, confirma a presença com um toque e ganha lembretes antes do culto. Veja um exemplo.", Cena: CenaEscala },
@@ -640,7 +633,7 @@ const PASSOS: Passo[] = [
   { chip: "Votações", Icone: Vote, titulo: () => "Vote pelo celular", texto: () => "Quando a igreja abre uma votação, você recebe um aviso e vota com segurança, de onde estiver.", Cena: CenaVotacao },
   { chip: "Ofertar", Icone: HandHeart, titulo: () => "Dízimos e ofertas com Pix", texto: () => "Escolha dízimo, oferta ou missões, digite o valor e pague com Pix copia e cola ou QR Code, no app do seu banco.", Cena: CenaOfertar },
   { chip: "Gabinete", Icone: Briefcase, titulo: () => "Converse com o pastor", texto: () => "Escolha o pastor, o assunto e um horário livre no gabinete. Ele confirma ou sugere outro horário, e você é avisado no celular.", Cena: CenaGabinete },
-  { chip: "Palavra", Icone: BookOpen, titulo: () => "Leitura anual e sermão de domingo", texto: () => "Leia a Bíblia em um ano junto com a igreja (quem já leu aparece com o check) e acompanhe o esboço do sermão.", Cena: CenaPalavra },
+  { chip: "Palavra", Icone: BookOpen, titulo: () => "Leitura anual com a igreja", texto: () => "Leia a Bíblia em um ano junto com a igreja: quem já leu o trecho do dia aparece com o check.", Cena: CenaPalavra },
   { chip: "Do seu jeito", Icone: Bell, titulo: () => "Avisos na hora e o app do seu jeito", texto: () => "Receba os avisos da igreja, use o modo escuro, aumente a letra e entre com a sua biometria.", Cena: CenaAvisos },
   { chip: "Pronto", Icone: Check, titulo: () => "Tudo pronto!", texto: () => "Que este aplicativo ajude você a caminhar junto com a igreja todos os dias.", Cena: CenaFim },
 ];
