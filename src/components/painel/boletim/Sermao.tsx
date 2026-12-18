@@ -2,17 +2,50 @@
  * Boletim › Sermão do domingo: título, quem prega, texto base e esboço. Vai
  * para o app (com anotações de cada membro) — o boletim impresso não muda.
  */
-import { useEffect, useState } from "react";
-import { ArrowLeft, BookOpen, Check, GripVertical, Loader2, Mic, Plus, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, BookOpen, Check, FileUp, Loader2, Mic, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { sermaoObter, sermaoSalvar } from "@/lib/api-sermao";
 import { dataPorExtenso } from "@/lib/boletim";
-import type { PontoSermao, Sermao } from "@/lib/sermao";
+import type { Sermao } from "@/lib/sermao";
+import { lerRoteiro, trechos } from "@/lib/roteiro-sermao";
 import { cn } from "@/lib/utils";
 
 type Form = Omit<Sermao, "atualizadoEm" | "atualizadoPor">;
-const vazio = (data: string): Form => ({ data, culto: "Culto Noturno", titulo: "", pregador: "", referencias: [], esboco: [], mostrar: true, soNoDia: true });
-const novoId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+const vazio = (data: string): Form => ({ data, culto: "Culto Noturno", titulo: "", pregador: "", referencias: [], esboco: [], roteiro: "", mostrar: true, soNoDia: true });
+/** sermões antigos (só com pontos) viram o começo de um esboço completo */
+const deAntigo = (s: Sermao): Form => ({ ...s, roteiro: s.roteiro ?? s.esboco.map((p) => `## ${p.texto}${p.ref ? ` (${p.ref})` : ""}`).join("\n\n") });
+
+const AJUDA: [string, string][] = [
+  ["## INTRODUÇÃO", "seção (I., II., APLICAÇÕES…)"],
+  ["- texto", "tópico"],
+  ["  texto", "recuado: outro parágrafo do tópico"],
+  ["1. texto", "aplicação numerada"],
+  ["> texto", "transição"],
+  ["**texto**", "negrito"],
+  ["[[texto]]", "anotação do pregador (o app não mostra)"],
+];
+
+/** Mostra um texto com **negrito** e as [[anotações]] apagadas. */
+function Rico({ t }: { t: string }) {
+  return <>{t.split(/(\[\[[\s\S]*?\]\])/g).map((p, i) => p.startsWith("[[")
+    ? <span key={i} className="rounded border border-dashed border-p-borda-forte bg-p-realce px-1 text-[0.92em] italic text-p-suave" title="Anotação do pregador: não aparece no app">{p.slice(2, -2)}</span>
+    : trechos(p).map((x, k) => x.negrito ? <strong key={`${i}-${k}`}>{x.texto}</strong> : <span key={`${i}-${k}`}>{x.texto}</span>))}</>;
+}
+
+function Previa({ roteiro }: { roteiro: string }) {
+  const blocos = lerRoteiro(roteiro);
+  if (!blocos.length) return null;
+  return (
+    <div className="grid gap-1.5 text-[11.5px] leading-[1.45] text-[#1d2b36]">
+      {blocos.map((b, i) => b.t === "secao" ? <p key={i} className="mt-2 px-1 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#00436f]"><Rico t={b.texto} /></p>
+        : b.t === "item" ? <div key={i} className="flex gap-1.5 rounded-[12px] bg-white p-2"><span className="mt-[5px] size-1.5 shrink-0 rounded-full bg-[#00436f]" /><div className="grid gap-1">{b.partes.map((x, k) => <p key={k}><Rico t={x} /></p>)}</div></div>
+        : b.t === "num" ? <div key={i} className="flex items-start gap-1.5 rounded-[12px] bg-white p-2 font-bold"><span className="grid size-4 shrink-0 place-items-center rounded-full bg-[#00436f] text-[9px] text-white">{b.n}</span><span><Rico t={b.texto} /></span></div>
+        : b.t === "trans" ? <p key={i} className="rounded-[12px] bg-[#e6eef4] p-2 italic text-[#00436f]"><Rico t={b.texto} /></p>
+        : <p key={i} className="px-1"><Rico t={b.texto} /></p>)}
+    </div>
+  );
+}
 
 export function EditorSermao({ data: dataInicial, aoVoltar }: { data: string; aoVoltar: () => void }) {
   const [data, setData] = useState(dataInicial);
@@ -27,19 +60,32 @@ export function EditorSermao({ data: dataInicial, aoVoltar }: { data: string; ao
     sermaoObter({ data: { data } }).then((r) => {
       if (!vivo) return;
       setPastores(r.pastores);
-      setF(r.sermao ? { ...r.sermao } : { ...vazio(data), pregador: r.pastores[0] ?? "" });
+      setF(r.sermao ? deAntigo(r.sermao) : { ...vazio(data), pregador: r.pastores[0] ?? "" });
       setMudou(false);
     }).catch((e) => toast.error(e instanceof Error ? e.message : "Erro"));
     return () => { vivo = false; };
   }, [data]);
 
   const mudar = (x: Partial<Form>) => { setF((v) => (v ? { ...v, ...x } : v)); setMudou(true); };
-  const ponto = (i: number, x: Partial<PontoSermao>) => mudar({ esboco: f!.esboco.map((p, k) => (k === i ? { ...p, ...x } : p)) });
-  const mover = (i: number, d: -1 | 1) => { const l = [...f!.esboco]; const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j]!, l[i]!]; mudar({ esboco: l }); };
+  const arquivo = useRef<HTMLInputElement>(null);
+  const [importando, setImportando] = useState(false);
+  const importar = async (a: File | undefined) => {
+    if (!a || !f) return;
+    if (!/\.docx$/i.test(a.name)) { toast.error("Envie o arquivo do Word (.docx). Se só tiver o PDF, copie o texto e cole no campo."); return; }
+    if (f.roteiro?.trim() && !confirm("Trocar o esboço atual pelo do arquivo?")) return;
+    setImportando(true);
+    try {
+      const { importarDocx } = await import("@/lib/roteiro-docx");
+      const r = await importarDocx(a);
+      mudar({ roteiro: r.roteiro, ...(r.titulo && !f.titulo.trim() ? { titulo: r.titulo.slice(0, 120) } : {}), ...(r.referencias.length ? { referencias: [...new Set([...r.referencias, ...f.referencias])].slice(0, 12) } : {}) });
+      toast.success("Esboço importado. Confira e marque as anotações do pregador com [[ ]].");
+    } catch { toast.error("Não consegui ler esse arquivo."); }
+    finally { setImportando(false); if (arquivo.current) arquivo.current.value = ""; }
+  };
   const salvar = async () => {
     if (!f) return;
     setSalvando(true);
-    try { await sermaoSalvar({ data: f }); toast.success(f.mostrar ? (f.soNoDia ? "Salvo. Aparece no app no dia do culto." : "Salvo. Já aparece no app.") : "Salvo (ainda não aparece no app)."); setMudou(false); }
+    try { await sermaoSalvar({ data: { ...f, esboco: f.roteiro?.trim() ? [] : f.esboco } }); toast.success(f.mostrar ? (f.soNoDia ? "Salvo. Aparece no app no dia do culto." : "Salvo. Já aparece no app.") : "Salvo (ainda não aparece no app)."); setMudou(false); }
     catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setSalvando(false); }
   };
   const addRef = () => { const r = ref.trim(); if (!r || !f) return; if (!f.referencias.includes(r)) mudar({ referencias: [...f.referencias, r] }); setRef(""); };
@@ -92,19 +138,18 @@ export function EditorSermao({ data: dataInicial, aoVoltar }: { data: string; ao
                 <span className="text-[12px] text-p-suave">Escreva como no boletim (ex.: João 1.1-14, Is 9.6). No app, cada uma abre direto na Bíblia.</span>
               </div>
               <div className="grid gap-2">
-                <span className="text-[13px] font-semibold text-p-texto">Esboço</span>
-                {f.esboco.map((p, i) => (
-                  <div key={p.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-p-borda bg-p-superficie p-2 pl-2.5">
-                    <div className="flex flex-col">
-                      <button onClick={() => mover(i, -1)} disabled={!i} className="text-p-suave disabled:opacity-25" aria-label="Subir"><GripVertical size={14} className="rotate-90" /></button>
-                    </div>
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-p-acento text-[11px] font-bold text-white">{i + 1}</span>
-                    <input value={p.texto} onChange={(e) => ponto(i, { texto: e.target.value })} className="min-w-[180px] flex-1 bg-transparent py-1.5 text-[14px] font-semibold outline-none" placeholder="O que é este ponto da mensagem" aria-label={`Ponto ${i + 1}`} />
-                    <input value={p.ref ?? ""} onChange={(e) => ponto(i, { ref: e.target.value })} className="w-[130px] rounded-full bg-p-realce px-3 py-1.5 text-[12.5px] font-semibold text-p-acento outline-none placeholder:text-p-suave" placeholder="Versículo" aria-label={`Versículo do ponto ${i + 1}`} />
-                    <button onClick={() => mudar({ esboco: f.esboco.filter((_, k) => k !== i) })} className="grid size-8 place-items-center rounded-full text-p-suave hover:bg-p-realce" aria-label="Tirar ponto"><X size={15} /></button>
-                  </div>
-                ))}
-                {f.esboco.length < 12 && <button onClick={() => mudar({ esboco: [...f.esboco, { id: novoId(), texto: "" }] })} className="justify-self-start inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-bold text-p-acento hover:bg-p-realce"><Plus size={15} /> Adicionar ponto</button>}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[13px] font-semibold text-p-texto">Esboço completo</span>
+                  <button onClick={() => arquivo.current?.click()} disabled={importando} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold text-p-acento hover:bg-p-realce">
+                    {importando ? <Loader2 size={15} className="animate-spin" /> : <FileUp size={15} />} Importar do Word (.docx)
+                  </button>
+                  <input ref={arquivo} type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="hidden" onChange={(e) => importar(e.target.files?.[0])} />
+                </div>
+                <textarea value={f.roteiro ?? ""} onChange={(e) => mudar({ roteiro: e.target.value })} spellCheck rows={18}
+                  className="ef-campo !h-auto min-h-[340px] !rounded-xl !py-3 !text-[14px] leading-[1.6]" placeholder={"## INTRODUÇÃO\n- Primeiro tópico…\n  Outro parágrafo do mesmo tópico.\n\n## I. PRIMEIRO PONTO (v. 3)\n- …\n\n> Transição: …\n\n## APLICAÇÕES\n1. Primeira aplicação.\nTexto da aplicação."} aria-label="Esboço completo" />
+                <div className="grid gap-x-4 gap-y-1 rounded-xl bg-p-realce/60 p-3 text-[12px] text-p-texto-2 sm:grid-cols-2">
+                  {AJUDA.map(([a, b]) => <span key={a}><code className="whitespace-pre rounded bg-white px-1.5 py-0.5 text-[11.5px] font-bold text-p-acento" style={{ fontFamily: "inherit" }}>{a}</code> {b}</span>)}
+                </div>
               </div>
               <div className="grid gap-3 border-t border-p-borda pt-4">
                 <label className="flex items-center gap-3 text-[14px]"><input type="checkbox" checked={f.mostrar} onChange={(e) => mudar({ mostrar: e.target.checked })} className="size-5 accent-[var(--p-acento)]" /> Mostrar no aplicativo</label>
@@ -122,13 +167,8 @@ export function EditorSermao({ data: dataInicial, aoVoltar }: { data: string; ao
                   {f.pregador && <p className="mt-2 flex items-center gap-1.5 text-[12px]"><Mic size={12} />{f.pregador}</p>}
                   {!!f.referencias.length && <div className="mt-2.5 flex flex-wrap gap-1">{f.referencias.map((r) => <span key={r} className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-bold text-[#00436f]">{r}</span>)}</div>}
                 </div>
-                <div className="mt-2.5 grid gap-1.5">
-                  {f.esboco.filter((p) => p.texto).map((p, i) => (
-                    <div key={p.id} className="flex items-start gap-2 rounded-[14px] bg-white p-2.5 text-[12px] font-semibold text-[#1d2b36]">
-                      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#00436f] text-[10px] font-bold text-white">{i + 1}</span>
-                      <span>{p.texto}{p.ref && <span className="mt-1 block text-[10.5px] text-[#00436f]">{p.ref}</span>}</span>
-                    </div>
-                  ))}
+                <div className="mt-2.5 grid max-h-[520px] gap-1.5 overflow-y-auto">
+                  <Previa roteiro={f.roteiro ?? ""} />
                   <div className="rounded-[14px] bg-white p-2.5 text-[11.5px] text-[#5b7f99]">Minhas anotações…</div>
                 </div>
               </div>

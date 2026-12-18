@@ -1,6 +1,8 @@
 /**
- * Sermão de domingo: título, quem prega, texto base, esboço (cada referência
- * abre na Bíblia) e as anotações da pessoa, guardadas só no aparelho.
+ * Sermão de domingo: título, quem prega, texto base, o esboço completo no
+ * formato do documento do pastor (seções, tópicos, transições e aplicações;
+ * cada referência bíblica abre na Bíblia) e as anotações da pessoa, guardadas
+ * só no aparelho.
  */
 import { router, useLocalSearchParams } from "expo-router";
 import { BookOpen, Lock, Mic } from "lucide-react-native";
@@ -9,7 +11,8 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Aviso, Carregando, Tela } from "@/componentes/ui";
 import { Degrade, DEG_PROX, M, Ondas, sombra1 } from "@/componentes/escalas/Pecas";
 import { gravarCache, lerCache } from "@/lib/cache";
-import { carregarSermoes, gravarNotas, lerNotas, refParaBiblia, type SermaoApp } from "@/lib/sermao";
+import { carregarSermoes, comReferencias, gravarNotas, lerNotas, livroCapitulo, refParaBiblia, type SermaoApp } from "@/lib/sermao";
+import { lerRoteiro, trechos, type BlocoRoteiro } from "@/lib/roteiro-sermao";
 import { F, useTema } from "@/lib/tema";
 import { dataBR } from "@/lib/util";
 
@@ -24,6 +27,74 @@ function Ref({ r }: { r: string }) {
       <BookOpen size={12} color={M.azul} />
       <Text style={{ fontFamily: F.negrito, fontSize: 11.5, color: M.azul }}>{r}</Text>
     </Pressable>
+  );
+}
+
+/** Texto corrido: **negrito** e referências bíblicas que abrem na Bíblia. */
+function Corrido({ t, base, s = 15, f = F.regular, cor }: { t: string; base?: string; s?: number; f?: string; cor?: string }) {
+  const { letra } = useTema();
+  return (
+    <Text style={{ fontFamily: f, fontSize: s * letra, lineHeight: s * letra * 1.55, color: cor ?? M.grafite }}>
+      {trechos(t).map((x, i) => comReferencias(x.texto, base).map((p, k) => p.ref ? (
+        <Text key={`${i}-${k}`} onPress={() => router.push(`/biblia?ref=${p.ref}`)} accessibilityRole="link" style={{ fontFamily: F.negrito, color: M.azul, textDecorationLine: "underline" }}>{p.texto}</Text>
+      ) : <Text key={`${i}-${k}`} style={x.negrito ? { fontFamily: F.negrito } : undefined}>{p.texto}</Text>))}
+    </Text>
+  );
+}
+
+type Grupo = { titulo?: string; blocos: BlocoRoteiro[] };
+function agrupar(bs: BlocoRoteiro[]): Grupo[] {
+  const g: Grupo[] = [];
+  for (const b of bs) {
+    if (b.t === "secao") g.push({ titulo: b.texto.replace(/:\s*$/, ""), blocos: [] });
+    else { if (!g.length) g.push({ blocos: [] }); g[g.length - 1]!.blocos.push(b); }
+  }
+  return g.filter((x) => x.titulo || x.blocos.length);
+}
+
+function Secao({ g, base }: { g: Grupo; base?: string }) {
+  // "I. NÃO PENSE DE SI MESMO… (v. 3)" → numeral, título e o versículo como atalho
+  const m = g.titulo?.match(/^([IVXL]+)\.\s*(.+)$/);
+  const resto = m ? m[2]! : g.titulo ?? "";
+  const v = resto.match(/^(.*?)\s*\(((?:vv?\.)\s*[\d–-]+)\)\s*$/);
+  const titulo = v ? v[1]! : resto;
+  const lc = livroCapitulo(base);
+  const refV = v && lc ? `${lc}.${v[2]!.replace(/^vv?\.\s*/, "")}` : null;
+  return (
+    <View style={{ gap: 10 }}>
+      {g.titulo ? (
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginTop: 6 }}>
+          {m ? <View style={{ minWidth: 30, height: 30, paddingHorizontal: 6, borderRadius: 15, backgroundColor: M.acao, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.extra, fontSize: 12.5, color: "#fff" }}>{m[1]}</Text></View> : null}
+          <View style={{ flex: 1, gap: 6, paddingTop: m ? 4 : 0 }}>
+            <Text accessibilityRole="header" style={{ fontFamily: F.extra, fontSize: 13.5, lineHeight: 19, letterSpacing: 0.6, color: M.azul }}>{titulo.replace(/\*\*/g, "")}</Text>
+            {refV ? <Ref r={refV} /> : null}
+          </View>
+        </View>
+      ) : null}
+      {g.blocos.length ? (
+        <View style={{ backgroundColor: M.branco, borderRadius: M.rL, padding: 16, gap: 14, ...sombra1 }}>
+          {g.blocos.map((b, i) => b.t === "item" ? (
+            <View key={i} style={{ flexDirection: "row", gap: 11 }}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: M.azul, marginTop: 9 }} />
+              <View style={{ flex: 1, gap: 10 }}>{b.partes.map((x, k) => <Corrido key={k} t={x} base={base} />)}</View>
+            </View>
+          ) : b.t === "num" ? (
+            <View key={i} style={{ flexDirection: "row", gap: 11, marginTop: i ? 4 : 0 }}>
+              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: M.acao, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.extra, fontSize: 12, color: "#fff" }}>{b.n}</Text></View>
+              <View style={{ flex: 1, paddingTop: 2 }}><Corrido t={b.texto} base={base} f={F.negrito} s={15.5} /></View>
+            </View>
+          ) : b.t === "trans" ? (
+            <View key={i} style={{ backgroundColor: M.nevoa, borderRadius: M.r, padding: 12, gap: 4, borderLeftWidth: 3, borderLeftColor: M.azul }}>
+              <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.6, textTransform: "uppercase", color: M.azul }}>Transição</Text>
+              <Corrido t={b.texto} base={base} s={14} f={F.leitura} />
+            </View>
+          ) : b.t === "par" ? (
+            // o texto de uma aplicação fica alinhado embaixo do título dela
+            <View key={i} style={{ paddingLeft: g.blocos.slice(0, i).some((x) => x.t === "num") ? 37 : 0 }}><Corrido t={b.texto} base={base} /></View>
+          ) : null)}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -88,7 +159,11 @@ export default function Sermao() {
             ) : null}
           </View>
 
-          {s.esboco.length ? (
+          {s.roteiro ? (
+            <View style={{ gap: 14 }}>
+              {agrupar(lerRoteiro(s.roteiro)).map((g, i) => <Secao key={i} g={g} base={s.referencias[0]} />)}
+            </View>
+          ) : s.esboco.length ? (
             <>
               <Text style={{ fontFamily: F.negrito, fontSize: 14, color: M.grafite, marginTop: 4 }}>Esboço</Text>
               <View style={{ backgroundColor: M.branco, borderRadius: M.rL, overflow: "hidden", ...sombra1 }}>
