@@ -11,9 +11,9 @@ function iniciais(n: string) {
 }
 
 /** Sem foto: as iniciais sobre o azul da marca, com o símbolo da igreja ao fundo. */
-function Iniciais({ nome }: { nome: string }) {
+function Iniciais({ nome, alta }: { nome: string; alta?: boolean }) {
   return (
-    <div className="relative grid aspect-[4/4.2] h-full w-full place-items-center overflow-hidden bg-gradient-to-br from-marca to-marca-funda">
+    <div className={`relative grid w-full place-items-center overflow-hidden bg-gradient-to-br from-marca to-marca-funda ${alta ? "aspect-[4/4.4] sm:aspect-auto sm:h-full" : "aspect-[4/4.2]"}`}>
       <img src="/simbolo-negativo.svg" alt="" aria-hidden className="absolute -bottom-[8%] -right-[12%] w-[70%] opacity-[0.08]" />
       <span className="text-[clamp(1.8rem,4vw,2.6rem)] font-bold tracking-[0.06em] text-white/85">{iniciais(nome)}</span>
     </div>
@@ -37,7 +37,7 @@ function Lideranca() {
                   {g.membros.map((m) => (
                     <article key={m.id} className="group flex flex-col overflow-hidden border border-linha bg-white hover:border-marca-media/60 sm:flex-row">
                       <div className="relative shrink-0 overflow-hidden sm:w-[42%]">
-                        {m.foto ? <img src={m.foto} alt={m.nome} className="zoom-foto aspect-[4/4.4] h-full w-full object-cover object-top" loading="lazy" /> : <Iniciais nome={m.nome} />}
+                        {m.foto ? <img src={m.foto} alt={m.nome} className="zoom-foto aspect-[4/4.4] h-full w-full object-cover object-top" loading="lazy" /> : <Iniciais nome={m.nome} alta />}
                       </div>
                       <div className="flex flex-col p-6 sm:p-7">
                         <h3 className="filete text-[1.15rem] font-bold leading-snug text-marca">{m.nome}</h3>
