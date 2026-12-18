@@ -131,12 +131,17 @@
     margin-top: 1rem;
   }
 }
-/* Descrições e parágrafos: justificados, com hifenização em português. */
+/* Descrições e parágrafos: justificados, com hifenização em português.
+   No celular as linhas são curtas e o justificado abre buracos entre as
+   palavras, então lá o texto fica alinhado à esquerda. */
 @utility texto-justificado {
-  text-align: justify;
-  text-justify: inter-word;
+  text-align: left;
   hyphens: auto;
   -webkit-hyphens: auto;
+  @media (min-width: 40rem) {
+    text-align: justify;
+    text-justify: inter-word;
+  }
 }
 /* Versículos e citações: Lora Itálico. */
 @utility escritura {

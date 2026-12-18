@@ -42,9 +42,9 @@ function Hinario() {
           </Link>
         )}
         <p className="mt-4 text-[13px] text-tinta-suave">{lista.length} {lista.length === 1 ? "hino" : "hinos"}</p>
-        <ul className="mt-5 grid gap-px border border-linha bg-linha sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-5 grid grid-cols-1 gap-px border border-linha bg-linha sm:grid-cols-2 lg:grid-cols-3">
           {lista.map((h) => (
-            <li key={h.numero} className="bg-white">
+            <li key={h.numero} className="min-w-0 bg-white">
               <Link to="/hinario/$numero" params={{ numero: String(h.numero) }} className="group flex h-full items-start gap-4 p-5 transition-colors hover:bg-papel">
                 <span className="w-12 flex-none text-[24px] font-extrabold leading-none tracking-[-0.02em] text-marca tabular-nums">{h.numero}</span>
                 <span className="min-w-0">

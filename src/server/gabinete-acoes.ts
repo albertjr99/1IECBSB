@@ -53,7 +53,8 @@ export const appGabinete = async () => {
   const comigo = pedidos.filter((p) => p.acompanhantes?.some((a) => a.id === eu.id) && ["aguardando", "confirmado", "sugerido"].includes(p.situacao) && Date.parse(p.fim) > Date.now())
     .sort((a, b) => a.inicio.localeCompare(b.inicio)).map(({ lembretes: _l, ...p }) => p);
   return {
-    pastores: pastores.map(pastorPublico),
+    // o pastor não aparece na própria lista: com ele mesmo não se marca conversa
+    pastores: pastores.filter((p) => p.membroId !== eu.id).map(pastorPublico),
     meus,
     comigo,
     pastor: souPastor ? { id: souPastor.id, pendentes: pedidos.filter((p) => p.pastorId === souPastor.id && p.situacao === "aguardando" && Date.parse(p.inicio) > Date.now()).length } : null,
@@ -99,6 +100,7 @@ export const appGabinetePedir = comValidacao((d: { pastorId: string; assunto: As
   const eu = await exigirMembro();
   const p = (await lerPastoresGabinete()).find((x) => x.id === data.pastorId);
   if (!p) throw new Error("Pastor não encontrado.");
+  if (p.membroId === eu.id) throw new Error("Este é o seu próprio gabinete. Escolha outro pastor.");
   const pedidos = await lerPedidosGabinete();
   if (pedidos.some((x) => x.membroId === eu.id && x.situacao === "aguardando" && Date.parse(x.inicio) > Date.now()))
     throw new Error("Você já tem um pedido aguardando resposta. Espere o pastor responder ou cancele o pedido.");
@@ -275,3 +277,25 @@ export async function lembretesGabinete() {
   if (n) await gravarPedidosGabinete(l);
   return n;
 }
+
+/** O pastor fecha (ou reabre) dias na própria agenda pelo app: viagem, compromisso, férias. */
+export const appGabineteBloqueio = comValidacao((d: { acao: "fechar" | "reabrir"; de?: string; ate?: string; motivo?: string; id?: string }) => {
+  if (d?.acao === "fechar") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.de ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(d.ate ?? "") || d.ate! < d.de!) throw new Error("Escolha o dia (ou o primeiro e o último dia).");
+  } else if (d?.acao !== "reabrir" || !d.id) throw new Error("Pedido inválido.");
+  return d;
+}, async ({ data }) => {
+  const { exigirMembro } = await import("./membros");
+  const { lerPastoresGabinete, gravarConfigPastor } = await import("./gabinete");
+  const { registrar } = await import("./armazem");
+  const eu = await exigirMembro();
+  const pastor = (await lerPastoresGabinete()).find((p) => p.membroId === eu.id);
+  if (!pastor) throw new Error("Esta área é dos pastores.");
+  let bloqueios = pastor.bloqueios;
+  if (data.acao === "fechar") {
+    bloqueios = [...bloqueios, { id: `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, de: data.de!, ate: data.ate!, ...(data.motivo?.trim() ? { motivo: data.motivo.trim().slice(0, 60) } : {}) }];
+  } else bloqueios = bloqueios.filter((b) => b.id !== data.id);
+  await gravarConfigPastor(pastor.id, { bloqueios });
+  await registrar(eu.nome, data.acao === "fechar" ? "Fechou dias na agenda do gabinete" : "Reabriu dias na agenda do gabinete", data.acao === "fechar" ? `${data.de} a ${data.ate}` : "");
+  return { ok: true as const, bloqueios };
+});

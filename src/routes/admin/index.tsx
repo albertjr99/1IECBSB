@@ -661,6 +661,7 @@ function ItemMenu({ it, ativo, livre, recolhida, alterada, ir, selo }: { it: Ite
       disabled={!livre}
       aria-disabled={!livre}
       title={breve ? `${it.rotulo} — em breve` : !livre ? `${it.rotulo} — fora do seu perfil de acesso` : recolhida ? it.rotulo : undefined}
+      aria-label={recolhida ? it.rotulo : undefined}
       className={cn(
         "relative flex h-[30px] w-full items-center gap-2.5 rounded-md text-[13px] transition-colors [@media(max-height:800px)]:h-[26px]",
         recolhida ? "justify-center" : "px-2",

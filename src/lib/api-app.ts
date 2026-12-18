@@ -207,8 +207,6 @@ export const appAoVivo = sem(async () => {
   return { ...situacao, recentes, canal: c.geral.redes.youtube || `https://www.youtube.com/@${handle.replace(/^@/, "")}` };
 });
 
-/** Sermão do domingo mais recente (até 6 dias depois), para o cartão do Início. */
-
 /** O que o Início mostra do gabinete pastoral: sugestão a responder, próxima conversa, pedidos para o pastor. */
 async function resumoGabinete(euId: string) {
   try {
@@ -225,6 +223,14 @@ async function resumoGabinete(euId: string) {
       sugestao: sug ? { pastor: nome(sug.pastorId), inicio: sug.sugestao!.inicio } : null,
       proximo: prox ? { pastor: nome(prox.pastorId), inicio: prox.inicio } : null,
       pastorPendentes: souPastor ? pedidos.filter((p) => p.pastorId === souPastor.id && p.situacao === "aguardando" && Date.parse(p.inicio) > agora).length : null,
+      // o dia do pastor: conversas confirmadas de hoje e a próxima delas
+      pastorHoje: souPastor ? (() => {
+        const hoje = new Date(agora - 3 * 3600e3).toISOString().slice(0, 10);
+        const doDia = pedidos.filter((p) => p.pastorId === souPastor.id && p.situacao === "confirmado" && new Date(Date.parse(p.inicio) - 3 * 3600e3).toISOString().slice(0, 10) === hoje)
+          .sort((a, b) => a.inicio.localeCompare(b.inicio));
+        const prox = doDia.find((p) => Date.parse(p.fim) > agora);
+        return { total: doDia.length, proxima: prox ? { nome: prox.membroNome, inicio: prox.inicio } : null };
+      })() : null,
     };
   } catch { return null; }
 }

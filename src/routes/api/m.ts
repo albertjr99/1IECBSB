@@ -78,6 +78,7 @@ const ACOES: Record<string, Acao> = {
   async gabineteCancelar(d) { const { appGabineteCancelar } = await import("@/server/gabinete-acoes"); return appGabineteCancelar({ data: d }); },
   async gabineteSugestao(d) { const { appGabineteSugestao } = await import("@/server/gabinete-acoes"); return appGabineteSugestao({ data: d }); },
   async gabinetePastor() { const { appGabinetePastor } = await import("@/server/gabinete-acoes"); return appGabinetePastor(); },
+  async gabineteBloqueio(d) { const { appGabineteBloqueio } = await import("@/server/gabinete-acoes"); return appGabineteBloqueio({ data: d as { acao: "fechar" | "reabrir" } }); },
   async gabineteResponder(d) { const { appGabineteResponder } = await import("@/server/gabinete-acoes"); return appGabineteResponder({ data: d }); },
   // escalas dos ministérios
   async escalas() { const { escInicio } = await import("@/lib/api-escalas"); return escInicio(); },

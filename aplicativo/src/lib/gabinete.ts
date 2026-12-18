@@ -18,7 +18,7 @@ export type DadosGabinete = { pastores: PastorApp[]; meus: PedidoGabinete[]; com
 export type MembroBusca = { id: string; nome: string; foto?: string };
 export const buscarMembros = (q: string) => chamar<{ membros: MembroBusca[] }>("membrosBusca", { q });
 export type DadosPastor = {
-  pastor: PastorApp & { faixas: { dia: number; inicio: string; fim: string }[] };
+  pastor: PastorApp & { faixas: { dia: number; inicio: string; fim: string }[]; bloqueios?: BloqueioApp[] };
   pendentes: PedidoGabinete[]; sugeridos: PedidoGabinete[]; proximos: PedidoGabinete[]; agenda: DiaAtendimento[];
 };
 
@@ -27,6 +27,9 @@ export const carregarAgendaPastor = (pastorId: string) => chamar<{ dias: DiaAten
 export const pedirGabinete = (pastorId: string, assunto: Assunto, inicio: string, acompanhantes: string[] = []) => chamar<{ ok: true; id: string }>("gabinetePedir", { pastorId, assunto, inicio, ...(acompanhantes.length ? { acompanhantes } : {}) });
 export const cancelarGabinete = (id: string) => chamar<{ ok: true }>("gabineteCancelar", { id });
 export const responderSugestao = (id: string, aceitar: boolean) => chamar<{ ok: true }>("gabineteSugestao", { id, aceitar });
+export type BloqueioApp = { id: string; de: string; ate: string; motivo?: string };
+export const fecharDias = (de: string, ate: string, motivo: string) => chamar<{ ok: true; bloqueios: BloqueioApp[] }>("gabineteBloqueio", { acao: "fechar", de, ate, motivo });
+export const reabrirDias = (id: string) => chamar<{ ok: true; bloqueios: BloqueioApp[] }>("gabineteBloqueio", { acao: "reabrir", id });
 export const carregarGabinetePastor = () => chamar<DadosPastor>("gabinetePastor");
 export const responderPedido = (id: string, acao: "confirmar" | "sugerir" | "recusar" | "cancelar", extra: { inicio?: string; mensagem?: string } = {}) =>
   chamar<{ ok: true }>("gabineteResponder", { id, acao, ...extra });

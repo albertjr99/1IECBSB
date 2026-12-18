@@ -90,6 +90,9 @@ function FormAtendimento() {
       <div className="mt-7 grid gap-4 sm:grid-cols-2">
         <Campo rotulo="Seu nome"><input required minLength={2} maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} className="campo" autoComplete="name" /></Campo>
         <Campo rotulo="Celular ou e-mail"><input required maxLength={120} value={contato} onChange={(e) => setContato(e.target.value)} className="campo" autoComplete="tel" placeholder="(61) 9…" /></Campo>
+      </div>
+      {/* as opções são longas: cada lista ocupa a linha inteira para não cortar o texto */}
+      <div className="mt-4 grid gap-4">
         <Campo rotulo="Com quem quer falar?">
           <select value={para} onChange={(e) => setPara(e.target.value)} className="campo">{DESTINOS_ATENDIMENTO.map((d) => <option key={d}>{d}</option>)}</select>
         </Campo>

@@ -161,7 +161,7 @@ export function ModuloSuporte() {
           {sincronizando ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
         </button>
       </div>
-      {dados.ligacao?.erro && <p className="-mt-3 text-[12.5px] text-amber-700 dark:text-amber-400">{dados.ligacao.erro}</p>}
+      {/* o detalhe técnico da ligação fica no título do botão acima (passe o mouse), sem poluir a tela */}
 
       {vista === "geral" && <VisaoGeral lista={lista} usados={usados} abrir={setAberto} novo={() => setAssistente(true)} />}
       {vista === "lista" && <Tabela lista={lista} abrir={setAberto} />}

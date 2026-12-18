@@ -103,7 +103,7 @@ export default function Gabinete() {
             <Pressable onPress={() => router.push("/gabinete/pastor")} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: M.rL, backgroundColor: M.branco, borderWidth: 1.5, borderColor: M.azul, ...sombra1 }}>
               <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: M.acao, alignItems: "center", justifyContent: "center" }}><Inbox size={21} color="#fff" /></View>
               <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: F.negrito, fontSize: 15.5, color: M.grafite }}>Pedidos para o senhor</Text>
+                <Text style={{ fontFamily: F.negrito, fontSize: 15.5, color: M.grafite }}>Meu gabinete</Text>
                 <Text style={{ fontFamily: F.regular, fontSize: 12.5, color: M.medio }}>{d.pastor.pendentes ? `${d.pastor.pendentes} aguardando resposta` : "Agenda e próximas conversas"}</Text>
               </View>
               {d.pastor.pendentes ? <View style={{ minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: M.cruz, alignItems: "center", justifyContent: "center" }}><Text style={{ fontFamily: F.negrito, fontSize: 12, color: "#fff" }}>{d.pastor.pendentes}</Text></View> : null}
@@ -116,9 +116,9 @@ export default function Gabinete() {
             <Ondas opacidade={0.1} />
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Briefcase size={15} color="#D9E6EF" />
-              <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2, color: "#D9E6EF" }}>CONVERSA COM O PASTOR</Text>
+              <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2, color: "#D9E6EF" }}>{d.pastor ? "CONVERSA COM OUTRO PASTOR" : "CONVERSA COM O PASTOR"}</Text>
             </View>
-            <Text style={{ fontFamily: F.negrito, fontSize: 21, lineHeight: 27, color: "#fff" }}>Marque um horário no gabinete</Text>
+            <Text style={{ fontFamily: F.negrito, fontSize: 21, lineHeight: 27, color: "#fff" }}>{d.pastor ? "Marque um horário com um colega" : "Marque um horário no gabinete"}</Text>
             <Text style={{ fontFamily: F.regular, fontSize: 13.5, lineHeight: 20, color: "#D9E6EFE6" }}>Escolha o pastor, o assunto e um horário livre. Ele confirma ou sugere outro, e você é avisado aqui.</Text>
             <Btn tipo="claro" icone={<CalendarPlus size={17} color={M.noite} />} onPress={() => router.push("/gabinete/marcar")} style={{ alignSelf: "flex-start", marginTop: 4 }}>Marcar gabinete</Btn>
           </View>

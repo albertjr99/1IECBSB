@@ -15,7 +15,7 @@ import { gravarCache, lerCache } from "@/lib/cache";
 import { useMembro } from "@/lib/sessao";
 import { AZUL, F, NOITE, useTema } from "@/lib/tema";
 import type { Inicio } from "@/lib/tipos";
-import { quandoGab } from "@/lib/gabinete";
+import { horaDe, quandoGab } from "@/lib/gabinete";
 import { hojeBR, situacao, textoDoDia, usePlanoLeitura } from "@/lib/leitura";
 import { dataBR, hojeBrasilia, primeiroNome, quando, saudacao } from "@/lib/util";
 import { CartaoAniversario, FestaAniversario } from "@/componentes/Aniversario";
@@ -140,7 +140,7 @@ export default function TelaInicio() {
         { id: "agenda", rotulo: "Agenda", Icone: CalendarDays, ir: () => router.push("/calendario") },
         { id: "ofertar", rotulo: "Ofertar", Icone: HandHeart, ir: () => router.push("/ofertar") },
         { id: "aovivo", rotulo: "Ao vivo", Icone: Radio, ir: () => router.push("/ao-vivo"), aceso: !!d?.aoVivo, aviso: !!d?.aoVivo, descricao: d?.aoVivo ? "transmissão agora" : undefined },
-        { id: "gabinete", rotulo: "Gabinete", Icone: Briefcase, ir: () => router.push(d?.gabinete?.pastorPendentes ? "/gabinete/pastor" : "/gabinete"),
+        { id: "gabinete", rotulo: "Gabinete", Icone: Briefcase, ir: () => router.push(d?.gabinete?.pastorPendentes != null ? "/gabinete/pastor" : "/gabinete"),
           aceso: !!d?.gabinete?.proximo, aviso: !!(d?.gabinete?.pastorPendentes || d?.gabinete?.sugestao), descricao: d?.gabinete?.proximo ? "conversa marcada" : undefined },
         { id: "leitura", rotulo: "Leitura", Icone: BookOpenCheck, ir: () => router.push("/leitura"), aceso: !!plano && !plano.terminou, descricao: plano && !plano.terminou ? (plano.hojeFeito ? "leitura de hoje feita" : "plano em andamento") : undefined },
         { id: "votacoes", rotulo: "Votações", Icone: Vote, ir: () => router.push("/votacoes"), aceso: abertas.length > 0, aviso: abertas.length > 0, descricao: abertas.length ? "votação aberta" : undefined },
@@ -223,8 +223,10 @@ function CartaoReuniao({ r }: { r: NonNullable<Inicio["reuniao"]> }) {
 function CartaoGabinete({ g }: { g: Inicio["gabinete"] }) {
   const { c } = useTema();
   if (!g) return null;
+  const hoje = g.pastorHoje;
   const item = g.pastorPendentes
-    ? { t: `${g.pastorPendentes} ${g.pastorPendentes === 1 ? "pedido espera" : "pedidos esperam"} o senhor`, s: "Gabinete pastoral", ir: "/gabinete/pastor" as const, destaque: true }
+    ? { t: `${g.pastorPendentes} ${g.pastorPendentes === 1 ? "pedido espera" : "pedidos esperam"} o senhor`, s: hoje?.total ? `Gabinete pastoral · ${hoje.total} ${hoje.total === 1 ? "conversa" : "conversas"} hoje` : "Gabinete pastoral", ir: "/gabinete/pastor" as const, destaque: true }
+    : hoje?.proxima ? { t: `Hoje no gabinete: ${hoje.total} ${hoje.total === 1 ? "conversa" : "conversas"}`, s: `Próxima às ${horaDe(hoje.proxima.inicio)} · ${hoje.proxima.nome}`, ir: "/gabinete/pastor" as const, destaque: true }
     : g.sugestao ? { t: "O pastor sugeriu outro horário", s: `${g.sugestao.pastor} · ${quandoGab(g.sugestao.inicio)}`, ir: "/gabinete" as const, destaque: true }
     : g.proximo ? { t: "Gabinete confirmado", s: `${g.proximo.pastor} · ${quandoGab(g.proximo.inicio)}`, ir: "/gabinete" as const, destaque: false }
     : null;
