@@ -41,16 +41,26 @@ async function navegador(): Promise<{ executablePath: string; args: string[] }> 
   const chromium = (await import("@sparticuz/chromium")).default;
   return { executablePath: await chromium.executablePath(), args: chromium.args };
 }
-export async function gerarPdf(url: string, seletor = ".bol-pagina"): Promise<Uint8Array> {
-  const { executablePath, args } = await navegador();
-  const puppeteer = (await import("puppeteer-core")).default;
-  const browser = await puppeteer.launch({ executablePath, args, headless: true });
+/** Dá nome à etapa que falhou (para o diagnóstico do PDF). */
+async function etapa<T>(nome: string, fn: () => Promise<T>): Promise<T> {
   try {
-    const page = await browser.newPage();
-    await page.goto(url, { waitUntil: "networkidle0", timeout: 45_000 });
-    await page.evaluate(() => document.fonts.ready.then(() => true));
-    await page.waitForSelector(seletor, { timeout: 15_000 });
-    return await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    return await fn();
+  } catch (e) {
+    if (e instanceof Error) { e.message = `${nome}: ${e.message}`; throw e; }
+    const o = e as { constructor?: { name?: string }; type?: string; message?: string; error?: unknown } | null;
+    throw new Error(`${nome}: ${o?.constructor?.name ?? typeof e} ${o?.type ?? ""} ${o?.message ?? ""} ${String(o?.error ?? "")}`.trim());
+  }
+}
+export async function gerarPdf(url: string, seletor = ".bol-pagina"): Promise<Uint8Array> {
+  const { executablePath, args } = await etapa("preparar", navegador);
+  const puppeteer = (await import("puppeteer-core")).default;
+  const browser = await etapa("abrir navegador", () => puppeteer.launch({ executablePath, args, headless: true }));
+  try {
+    const page = await etapa("nova aba", () => browser.newPage());
+    await etapa("carregar página", () => page.goto(url, { waitUntil: "networkidle0", timeout: 45_000 }));
+    await etapa("fontes", () => page.evaluate(() => document.fonts.ready.then(() => true)));
+    await etapa("esperar boletim", () => page.waitForSelector(seletor, { timeout: 15_000 }));
+    return await etapa("gerar pdf", () => page.pdf({ preferCSSPageSize: true, printBackground: true }));
   } finally {
     await browser.close();
   }
