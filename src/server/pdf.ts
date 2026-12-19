@@ -54,7 +54,7 @@ async function etapa<T>(nome: string, fn: () => Promise<T>): Promise<T> {
 export async function gerarPdf(url: string, seletor = ".bol-pagina"): Promise<Uint8Array> {
   const { executablePath, args } = await etapa("preparar", navegador);
   const puppeteer = (await import("puppeteer-core")).default;
-  const browser = await etapa("abrir navegador", () => puppeteer.launch({ executablePath, args, headless: true }));
+  const browser = await etapa("abrir navegador", () => puppeteer.launch({ executablePath, args, headless: true, pipe: true }));
   try {
     const page = await etapa("nova aba", () => browser.newPage());
     await etapa("carregar página", () => page.goto(url, { waitUntil: "networkidle0", timeout: 45_000 }));
@@ -70,7 +70,7 @@ export async function gerarPdf(url: string, seletor = ".bol-pagina"): Promise<Ui
 export async function gerarImagem(url: string, seletor: string, largura: number, altura: number): Promise<Uint8Array> {
   const { executablePath, args } = await navegador();
   const puppeteer = (await import("puppeteer-core")).default;
-  const browser = await puppeteer.launch({ executablePath, args, headless: true });
+  const browser = await puppeteer.launch({ executablePath, args, headless: true, pipe: true });
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: largura, height: altura, deviceScaleFactor: 1 });

@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/boletim/$id/pdf")({
           console.error("[pdf]", e);
           // Sem o gerador, cai para a página de impressão do próprio navegador.
           const motivo = (e instanceof Error ? String(e.stack).split("\n").slice(0, 6).join(" | ") : (() => { try { return JSON.stringify(e, Object.getOwnPropertyNames(e ?? {})); } catch { return String(e); } })()).replace(/[^\x20-\x7e]/g, " ").slice(0, 1500);
-          return new Response(null, { status: 302, headers: { location: `${url}&imprimir=1`, "x-pdf-erro": motivo, "x-pdf-versao": "7" } });
+          return new Response(null, { status: 302, headers: { location: `${url}&imprimir=1`, "x-pdf-erro": motivo, "x-pdf-versao": "8" } });
         }
       },
     },
