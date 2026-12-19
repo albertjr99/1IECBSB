@@ -46,6 +46,7 @@ import { Route as ApiFotoIdRouteImport } from './routes/api/foto.$id'
 import { Route as ApiHubRetornoRouteImport } from './routes/api/hub.retorno'
 import { Route as ApiHubSincronizarRouteImport } from './routes/api/hub.sincronizar'
 import { Route as ApiLiderancaFotoIdRouteImport } from './routes/api/lideranca-foto.$id'
+import { Route as ApiMigracaoEnvRouteImport } from './routes/api/migracao.env'
 import { Route as ApiSecretariaRelatorioRouteImport } from './routes/api/secretaria.relatorio'
 import { Route as ImpressaoBoletimOgDataRouteImport } from './routes/impressao.boletim-og.$data'
 import { Route as ImpressaoBoletimIdRouteImport } from './routes/impressao.boletim.$id'
@@ -237,6 +238,11 @@ const ApiLiderancaFotoIdRoute = ApiLiderancaFotoIdRouteImport.update({
   path: '/api/lideranca-foto/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMigracaoEnvRoute = ApiMigracaoEnvRouteImport.update({
+  id: '/env',
+  path: '/env',
+  getParentRoute: () => ApiMigracaoRoute,
+} as any)
 const ApiSecretariaRelatorioRoute = ApiSecretariaRelatorioRouteImport.update({
   id: '/api/secretaria/relatorio',
   path: '/api/secretaria/relatorio',
@@ -284,7 +290,7 @@ export interface FileRoutesByFullPath {
   '/visitante': typeof SiteVisitanteRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
-  '/api/migracao': typeof ApiMigracaoRoute
+  '/api/migracao': typeof ApiMigracaoRouteWithChildren
   '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
@@ -302,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
   '/api/lideranca-foto/$id': typeof ApiLiderancaFotoIdRoute
+  '/api/migracao/env': typeof ApiMigracaoEnvRoute
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
@@ -327,7 +334,7 @@ export interface FileRoutesByTo {
   '/visitante': typeof SiteVisitanteRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
-  '/api/migracao': typeof ApiMigracaoRoute
+  '/api/migracao': typeof ApiMigracaoRouteWithChildren
   '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
@@ -346,6 +353,7 @@ export interface FileRoutesByTo {
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
   '/api/lideranca-foto/$id': typeof ApiLiderancaFotoIdRoute
+  '/api/migracao/env': typeof ApiMigracaoEnvRoute
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
@@ -373,7 +381,7 @@ export interface FileRoutesById {
   '/_site/visitante': typeof SiteVisitanteRoute
   '/admin/entrar': typeof AdminEntrarRoute
   '/api/m': typeof ApiMRoute
-  '/api/migracao': typeof ApiMigracaoRoute
+  '/api/migracao': typeof ApiMigracaoRouteWithChildren
   '/api/recepcao': typeof ApiRecepcaoRoute
   '/app/$': typeof AppSplatRoute
   '/ficha/$token': typeof FichaTokenRoute
@@ -392,6 +400,7 @@ export interface FileRoutesById {
   '/api/hub/retorno': typeof ApiHubRetornoRoute
   '/api/hub/sincronizar': typeof ApiHubSincronizarRoute
   '/api/lideranca-foto/$id': typeof ApiLiderancaFotoIdRoute
+  '/api/migracao/env': typeof ApiMigracaoEnvRoute
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
@@ -438,6 +447,7 @@ export interface FileRouteTypes {
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
     | '/api/lideranca-foto/$id'
+    | '/api/migracao/env'
     | '/api/secretaria/relatorio'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
@@ -482,6 +492,7 @@ export interface FileRouteTypes {
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
     | '/api/lideranca-foto/$id'
+    | '/api/migracao/env'
     | '/api/secretaria/relatorio'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
@@ -527,6 +538,7 @@ export interface FileRouteTypes {
     | '/api/hub/retorno'
     | '/api/hub/sincronizar'
     | '/api/lideranca-foto/$id'
+    | '/api/migracao/env'
     | '/api/secretaria/relatorio'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
@@ -543,7 +555,7 @@ export interface RootRouteChildren {
   EbdRoute: typeof EbdRoute
   AdminEntrarRoute: typeof AdminEntrarRoute
   ApiMRoute: typeof ApiMRoute
-  ApiMigracaoRoute: typeof ApiMigracaoRoute
+  ApiMigracaoRoute: typeof ApiMigracaoRouteWithChildren
   ApiRecepcaoRoute: typeof ApiRecepcaoRoute
   AppSplatRoute: typeof AppSplatRoute
   FichaTokenRoute: typeof FichaTokenRoute
@@ -826,6 +838,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLiderancaFotoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/migracao/env': {
+      id: '/api/migracao/env'
+      path: '/env'
+      fullPath: '/api/migracao/env'
+      preLoaderRoute: typeof ApiMigracaoEnvRouteImport
+      parentRoute: typeof ApiMigracaoRoute
+    }
     '/api/secretaria/relatorio': {
       id: '/api/secretaria/relatorio'
       path: '/api/secretaria/relatorio'
@@ -917,12 +936,24 @@ const SiteRouteChildren: SiteRouteChildren = {
 
 const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 
+interface ApiMigracaoRouteChildren {
+  ApiMigracaoEnvRoute: typeof ApiMigracaoEnvRoute
+}
+
+const ApiMigracaoRouteChildren: ApiMigracaoRouteChildren = {
+  ApiMigracaoEnvRoute: ApiMigracaoEnvRoute,
+}
+
+const ApiMigracaoRouteWithChildren = ApiMigracaoRoute._addFileChildren(
+  ApiMigracaoRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   EbdRoute: EbdRoute,
   AdminEntrarRoute: AdminEntrarRoute,
   ApiMRoute: ApiMRoute,
-  ApiMigracaoRoute: ApiMigracaoRoute,
+  ApiMigracaoRoute: ApiMigracaoRouteWithChildren,
   ApiRecepcaoRoute: ApiRecepcaoRoute,
   AppSplatRoute: AppSplatRoute,
   FichaTokenRoute: FichaTokenRoute,
