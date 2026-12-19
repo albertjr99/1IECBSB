@@ -19,6 +19,7 @@ import { horaDe, quandoGab } from "@/lib/gabinete";
 import { hojeBR, situacao, textoDoDia, usePlanoLeitura } from "@/lib/leitura";
 import { dataBR, hojeBrasilia, primeiroNome, quando, saudacao } from "@/lib/util";
 import { CartaoAniversario, FestaAniversario } from "@/componentes/Aniversario";
+import { AvisoNovoEndereco } from "@/componentes/NovoEndereco";
 import { agendarParabens, fazAniversarioEm } from "@/lib/aniversario";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -60,6 +61,7 @@ export default function TelaInicio() {
       <CartaoBiometria nome={membro.nome} />
       <CartaoNotificacoes />
 
+      <AvisoNovoEndereco />
       {aniversario ? (
         <>
           <CartaoAniversario nome={membro.nome} />

@@ -26,6 +26,19 @@ const PAGINA = () => `<!doctype html>
   <div class="cart"><p class="rot">AVISO</p><h1>${MANUTENCAO.titulo}</h1><p class="t">${MANUTENCAO.texto}</p><div class="linha"></div></div>
 </body></html>`;
 
+/**
+ * Mudança de endereço: as páginas do endereço antigo (Vercel) levam ao oficial.
+ * A API, o app web (/app) e os arquivos continuam respondendo no antigo, para
+ * os apps já instalados funcionarem até atualizarem.
+ */
+const enderecoOficial = createMiddleware({ type: "request" }).server(async ({ request, next }) => {
+  const u = new URL(request.url);
+  if (u.hostname.endsWith(".vercel.app") && request.method === "GET" && !/^\/(api|_serverFn|app|assets|_build)(\/|$)/.test(u.pathname) && !/\.[a-z0-9]{2,5}$/i.test(u.pathname)) {
+    return new Response(null, { status: 301, headers: { location: `https://1iecbsb.org${u.pathname}${u.search}` } });
+  }
+  return next();
+});
+
 const manutencao = createMiddleware({ type: "request" }).server(async ({ request, next }) => {
   if (!MANUTENCAO.ativa) return next();
   const caminho = new URL(request.url).pathname;
@@ -43,4 +56,4 @@ const manutencao = createMiddleware({ type: "request" }).server(async ({ request
   return new Response(PAGINA(), { status: 503, headers: { ...cabecalhos, "content-type": "text/html; charset=utf-8" } });
 });
 
-export const startInstance = createStart(() => ({ requestMiddleware: [manutencao] }));
+export const startInstance = createStart(() => ({ requestMiddleware: [enderecoOficial, manutencao] }));

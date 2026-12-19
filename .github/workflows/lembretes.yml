@@ -22,8 +22,9 @@ jobs:
     steps:
       - name: Enviar lembretes que estão na hora
         run: |
-          for i in 1 2 3; do
-            r=$(curl -fsS -X POST --max-time 60 https://1iecbsb.vercel.app/api/escalas/lembretes) && { echo "$r"; exit 0; }
+          # endereço oficial (Hostinger); a Vercel fica de reserva durante a mudança
+          for u in https://1iecbsb.org https://1iecbsb.org https://1iecbsb.vercel.app; do
+            r=$(curl -fsS -X POST --max-time 60 $u/api/escalas/lembretes) && { echo "$r"; exit 0; }
             sleep 15
           done
           exit 1

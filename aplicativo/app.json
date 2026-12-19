@@ -3,7 +3,7 @@
     "name": "1ª IEC Brasília",
     "slug": "iecb-membros",
     "scheme": "iecb",
-    "version": "1.35.1",
+    "version": "1.36.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,7 @@
     "description": "Aplicativo dos membros da Primeira Igreja Evangélica Congregacional de Brasília.",
     "ios": {
       "bundleIdentifier": "br.org.iecbrasilia.membros",
-      "buildNumber": "54",
+      "buildNumber": "55",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
@@ -27,7 +27,7 @@
     },
     "android": {
       "package": "br.org.iecbrasilia.membros",
-      "versionCode": 54,
+      "versionCode": 55,
       "adaptiveIcon": {
         "backgroundColor": "#00436F",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -113,7 +113,7 @@
       "typedRoutes": false
     },
     "extra": {
-      "apiUrl": "https://1iecbsb.vercel.app",
+      "apiUrl": "https://1iecbsb.org",
       "eas": {
         "projectId": ""
       }

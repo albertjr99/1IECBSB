@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { WebView } from "react-native-webview";
 
 // o YouTube exige uma origem para o player incorporado: usamos a do site da igreja
-const ORIGEM = "https://1iecbsb.vercel.app";
+const ORIGEM = "https://1iecbsb.org";
 
 export function PlayerYoutube({ id, autoplay = true }: { id: string; autoplay?: boolean }) {
   const html = `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head><body><iframe src="https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=${autoplay ? 1 : 0}&playsinline=1&rel=0&modestbranding=1&origin=${encodeURIComponent(ORIGEM)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></body></html>`;

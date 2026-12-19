@@ -6,7 +6,7 @@ import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-export const API = (process.env.EXPO_PUBLIC_API_URL ?? (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ?? "https://1iecbsb.vercel.app").replace(/\/$/, "");
+export const API = (process.env.EXPO_PUBLIC_API_URL ?? (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl ?? "https://1iecbsb.org").replace(/\/$/, "");
 
 import { definirManutencao } from "./manutencao";
 

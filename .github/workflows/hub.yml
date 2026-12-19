@@ -1,0 +1,25 @@
+name: Sincronizar chamados (GRATIA HUB)
+
+# Antes era um agendamento da Vercel. Roda uma vez por dia (10:17 UTC = 07:17 em Brasília).
+# Só funciona com o segredo CRON_SECRET igual no GitHub (Settings → Secrets → Actions)
+# e nas variáveis do site na Hostinger; sem ele, o passo é pulado.
+on:
+  schedule:
+    - cron: "17 10 * * *"
+  workflow_dispatch:
+
+jobs:
+  sincronizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Reconciliar chamados com o HUB
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET não configurado; nada a fazer."; exit 0; fi
+          for i in 1 2 3; do
+            r=$(curl -fsS -X POST --max-time 60 -H "Authorization: Bearer $CRON_SECRET" https://1iecbsb.org/api/hub/sincronizar) && { echo "$r"; exit 0; }
+            sleep 15
+          done
+          exit 1

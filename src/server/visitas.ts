@@ -69,10 +69,10 @@ export async function novaVisita(d: Partial<Visita>): Promise<Visita> {
     if (ids.length) {
       const quando = v.data ? ` para ${v.data.slice(8, 10)}/${v.data.slice(5, 7)}${v.culto ? ` (${v.culto})` : ""}` : "";
       await enviarPush(ids, v.origem === "qr"
-        ? { titulo: v.primeiraVez ? "Visitante no culto (primeira vez)" : "Visitante no culto", texto: `${v.nome} deixou o contato pelo QR do culto${v.oracao ? " e pediu oração" : ""}.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.vercel.app/admin?ir=visitantes", id: v.id } }
+        ? { titulo: v.primeiraVez ? "Visitante no culto (primeira vez)" : "Visitante no culto", texto: `${v.nome} deixou o contato pelo QR do culto${v.oracao ? " e pediu oração" : ""}.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.org/admin?ir=visitantes", id: v.id } }
         : v.tipo === "visita"
-        ? { titulo: "Nova visita pelo site", texto: `${v.nome} quer visitar a igreja${quando}${v.pessoas > 1 ? `, com ${v.pessoas} pessoas` : ""}.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.vercel.app/admin?ir=visitantes", id: v.id } }
-        : { titulo: v.para ? `Pedido de atendimento: ${v.para}` : "Pedido de contato pelo site", texto: `${v.nome}${v.para ? ` quer falar com: ${v.para}` : " pediu que alguém da igreja entre em contato"}${v.forma ? ` (${v.forma.toLowerCase()})` : ""}${v.assunto ? ` · ${v.assunto}` : ""}.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.vercel.app/admin?ir=visitantes", id: v.id } });
+        ? { titulo: "Nova visita pelo site", texto: `${v.nome} quer visitar a igreja${quando}${v.pessoas > 1 ? `, com ${v.pessoas} pessoas` : ""}.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.org/admin?ir=visitantes", id: v.id } }
+        : { titulo: v.para ? `Pedido de atendimento: ${v.para}` : "Pedido de contato pelo site", texto: `${v.nome}${v.para ? ` quer falar com: ${v.para}` : " pediu que alguém da igreja entre em contato"}${v.forma ? ` (${v.forma.toLowerCase()})` : ""}${v.assunto ? ` · ${v.assunto}` : ""}.`, dados: { tipo: "visita", tela: "painel", url: "https://1iecbsb.org/admin?ir=visitantes", id: v.id } });
     }
   } catch (e) { console.error("[visitas] push", e); }
   return v;

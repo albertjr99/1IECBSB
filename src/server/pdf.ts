@@ -1,20 +1,18 @@
 /**
  * Gera o PDF de uma página do próprio site com um Chrome sem janela.
- * Na Vercel usa o Chromium empacotado (@sparticuz/chromium); localmente, o
- * Chrome instalado (CHROME_PATH) ou o caminho padrão do Linux.
+ * Usa o Chrome indicado em CHROME_PATH ou o instalado no Linux; sem nenhum
+ * (Vercel, Hostinger), o Chromium empacotado (@sparticuz/chromium).
  */
+async function navegador(): Promise<{ executablePath: string; args: string[] }> {
+  const { existsSync } = await import("node:fs");
+  const local = process.env.CHROME_PATH || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : "");
+  if (local && !process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME) return { executablePath: local, args: ["--no-sandbox", "--disable-gpu"] };
+  const chromium = (await import("@sparticuz/chromium")).default;
+  return { executablePath: await chromium.executablePath(), args: chromium.args };
+}
 export async function gerarPdf(url: string, seletor = ".bol-pagina"): Promise<Uint8Array> {
   const puppeteer = (await import("puppeteer-core")).default;
-  let executablePath: string;
-  let args: string[];
-  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
-    const chromium = (await import("@sparticuz/chromium")).default;
-    executablePath = await chromium.executablePath();
-    args = chromium.args;
-  } else {
-    executablePath = process.env.CHROME_PATH || "/usr/bin/google-chrome";
-    args = ["--no-sandbox", "--disable-gpu"];
-  }
+  const { executablePath, args } = await navegador();
   const browser = await puppeteer.launch({ executablePath, args, headless: true });
   try {
     const page = await browser.newPage();
@@ -30,16 +28,7 @@ export async function gerarPdf(url: string, seletor = ".bol-pagina"): Promise<Ui
 /** Foto (PNG) de uma página, no tamanho pedido — prévias de link, por exemplo. */
 export async function gerarImagem(url: string, seletor: string, largura: number, altura: number): Promise<Uint8Array> {
   const puppeteer = (await import("puppeteer-core")).default;
-  let executablePath: string;
-  let args: string[];
-  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
-    const chromium = (await import("@sparticuz/chromium")).default;
-    executablePath = await chromium.executablePath();
-    args = chromium.args;
-  } else {
-    executablePath = process.env.CHROME_PATH || "/usr/bin/google-chrome";
-    args = ["--no-sandbox", "--disable-gpu"];
-  }
+  const { executablePath, args } = await navegador();
   const browser = await puppeteer.launch({ executablePath, args, headless: true });
   try {
     const page = await browser.newPage();

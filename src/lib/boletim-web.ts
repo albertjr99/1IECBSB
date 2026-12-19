@@ -7,7 +7,7 @@ import { juntarContinuacoes } from "./boletim";
 import type { Bloco, BlocoAgenda, BlocoArtigo, BlocoAvisos, BlocoEscala, Boletim, ItemAviso } from "./boletim";
 
 /** Endereço público do site (para o link curto e as prévias no WhatsApp). */
-export const SITE_URL = "https://1iecbsb.vercel.app";
+export const SITE_URL = "https://1iecbsb.org";
 
 export const limpo = (t: string) => t.replace(/\*+/g, "").replace(/\s+/g, " ").trim();
 const blocos = (b: Boletim) => juntarContinuacoes(b.paginas.flatMap((p) => p.blocos));
