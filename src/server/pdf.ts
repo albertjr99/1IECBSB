@@ -4,7 +4,25 @@
  * (Vercel, Hostinger), o Chromium empacotado (@sparticuz/chromium).
  */
 let pastaChromium: string | undefined;
+
+/**
+ * Na Hostinger a entrada padrão (stdin) do processo não abre ("open EEXIST"),
+ * e o primeiro `import "node:process"` das bibliotecas do PDF tenta abri-la.
+ * Troca por uma entrada vazia antes de carregar o gerador.
+ */
+async function protegerStdin() {
+  try {
+    void process.stdin;
+  } catch {
+    const { PassThrough } = await import("node:stream");
+    const vazio = new PassThrough();
+    vazio.end();
+    Object.defineProperty(process, "stdin", { value: vazio, configurable: true, enumerable: true, writable: true });
+  }
+}
+
 async function navegador(): Promise<{ executablePath: string; args: string[] }> {
+  await protegerStdin();
   const { existsSync } = await import("node:fs");
   const local = process.env.CHROME_PATH || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : "");
   if (local && !process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME) return { executablePath: local, args: ["--no-sandbox", "--disable-gpu"] };
@@ -22,8 +40,8 @@ async function navegador(): Promise<{ executablePath: string; args: string[] }> 
   return { executablePath: await chromium.executablePath(), args: chromium.args };
 }
 export async function gerarPdf(url: string, seletor = ".bol-pagina"): Promise<Uint8Array> {
-  const puppeteer = (await import("puppeteer-core")).default;
   const { executablePath, args } = await navegador();
+  const puppeteer = (await import("puppeteer-core")).default;
   const browser = await puppeteer.launch({ executablePath, args, headless: true });
   try {
     const page = await browser.newPage();
@@ -38,8 +56,8 @@ export async function gerarPdf(url: string, seletor = ".bol-pagina"): Promise<Ui
 
 /** Foto (PNG) de uma página, no tamanho pedido — prévias de link, por exemplo. */
 export async function gerarImagem(url: string, seletor: string, largura: number, altura: number): Promise<Uint8Array> {
-  const puppeteer = (await import("puppeteer-core")).default;
   const { executablePath, args } = await navegador();
+  const puppeteer = (await import("puppeteer-core")).default;
   const browser = await puppeteer.launch({ executablePath, args, headless: true });
   try {
     const page = await browser.newPage();
