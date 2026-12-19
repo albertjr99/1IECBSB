@@ -3,10 +3,21 @@
  * Usa o Chrome indicado em CHROME_PATH ou o instalado no Linux; sem nenhum
  * (Vercel, Hostinger), o Chromium empacotado (@sparticuz/chromium).
  */
+let pastaChromium: string | undefined;
 async function navegador(): Promise<{ executablePath: string; args: string[] }> {
   const { existsSync } = await import("node:fs");
   const local = process.env.CHROME_PATH || (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : "");
   if (local && !process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME) return { executablePath: local, args: ["--no-sandbox", "--disable-gpu"] };
+  if (!process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    // Hospedagem compartilhada (Hostinger): o /tmp é dividido com outros sites,
+    // então o Chromium vai para uma pasta só nossa.
+    const { mkdirSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    pastaChromium ??= process.env.IECB_CHROMIUM_DIR || join(tmpdir(), "iecb-chromium-153");
+    mkdirSync(pastaChromium, { recursive: true });
+    process.env.TMPDIR = pastaChromium;
+  }
   const chromium = (await import("@sparticuz/chromium")).default;
   return { executablePath: await chromium.executablePath(), args: chromium.args };
 }
