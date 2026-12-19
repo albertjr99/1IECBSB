@@ -9,7 +9,7 @@ SAIDA="$(mktemp -d)"
 python3 - "$SAIDA/index.html" <<'PY'
 import sys, re
 p = sys.argv[1]; s = open(p, encoding="utf-8").read()
-s = re.sub(r'<meta name="viewport"[^>]*>', '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />', s)
+s = re.sub(r'<meta name="viewport"[^>]*>', '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />', s)
 s = re.sub(r"<title>.*?</title>", "<title>IECB</title>", s).replace('<html lang="en">', '<html lang="pt-BR">')
 cab = """
     <meta name="theme-color" content="#002A47" />

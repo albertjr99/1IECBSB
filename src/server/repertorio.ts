@@ -4,6 +4,7 @@
  * texto de cada cifra é baixado do Drive na primeira vez que alguém abre e
  * fica guardado. Músicas novas da equipe ficam junto, no mesmo repertório.
  */
+import { limparCifra } from "@/lib/cifra-texto";
 import { inflateRawSync } from "node:zlib";
 import { ler, gravar } from "./armazem";
 import { arquivoCifra, montarRepertorio, urlBaixar, type ArquivoRep, type CifraRica, type EstiloRep, type MusicaRep } from "@/lib/repertorio";
@@ -136,7 +137,7 @@ async function baixar(a: ArquivoRep) {
 
 /** Cifra de uma música (Drive: baixa uma vez e guarda, com as cores; igreja: o digitado). */
 export async function cifraDaMusica(m: MusicaRep): Promise<CifraRica | null> {
-  if (m.origem === "igreja") return m.cifra ? { texto: m.cifra } : null;
+  if (m.origem === "igreja") return m.cifra ? { texto: limparCifra(m.cifra) } : null;
   const { texto } = arquivoCifra(m);
   if (!texto) return null;
   const chave = `repertorio-cifra2:${texto.id}`;

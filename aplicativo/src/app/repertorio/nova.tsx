@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Platform, Text, TextInput, View } from "react-native";
 import { Botao, Campo, Tela } from "@/componentes/ui";
+import { limparCifra } from "@/lib/cifra-texto";
 import { carregarCifra, carregarRepertorio, listaGuardada, salvarMusica } from "@/lib/repertorio";
 import { F, RAIO_CAMPO, useTema } from "@/lib/tema";
 
@@ -49,7 +50,7 @@ export default function NovaMusica() {
         <Text style={{ fontFamily: F.semi, fontSize: 13, color: c.suave }}>Cifra (opcional)</Text>
         <TextInput
           value={cifra}
-          onChangeText={setCifra}
+          onChangeText={(t) => setCifra(limparCifra(t))}
           multiline
           autoCapitalize="none"
           autoCorrect={false}

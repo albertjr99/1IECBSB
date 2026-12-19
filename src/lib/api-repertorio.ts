@@ -2,6 +2,7 @@
  * Repertório do Louvor para o aplicativo (POST /api/m): lista, cifra e músicas
  * novas da equipe. Só para quem faz parte de um ministério com repertório.
  */
+import { limparCifra } from "./cifra-texto";
 import { arquivoCifra, chaveTexto, urlBaixar, urlVer, type MusicaRep, type MusicaRepLista } from "./repertorio";
 
 async function acesso() {
@@ -60,7 +61,7 @@ export async function repSalvar(d: Entrada) {
   if (tom && !/^[A-G](#|b)?m?$/.test(tom)) throw new Error("Tom inválido. Use, por exemplo: G, Bb, F#m.");
   const link = (d.link ?? "").trim();
   if (link && !/^https?:\/\/\S+$/i.test(link)) throw new Error("O link precisa começar com https://");
-  const cifra = (d.cifra ?? "").replace(/\r\n?/g, "\n").replace(/\t/g, "    ").trimEnd().slice(0, 20000) || undefined;
+  const cifra = limparCifra(d.cifra ?? "").replace(/\r\n?/g, "\n").replace(/\t/g, "    ").trimEnd().slice(0, 20000) || undefined;
   const { lerRepertorio, gravarRepertorio } = await import("../server/repertorio");
   const { novoId } = await import("../server/membros");
   const { registrar } = await import("../server/armazem");
