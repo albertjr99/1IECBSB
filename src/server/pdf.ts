@@ -12,7 +12,9 @@ let pastaChromium: string | undefined;
  */
 async function protegerStdin() {
   try {
-    void process.stdin;
+    // lido de verdade (o empacotador apagaria um acesso "solto")
+    const entrada = Reflect.get(process, "stdin") as unknown;
+    if (!entrada) throw new Error("sem stdin");
   } catch {
     const { PassThrough } = await import("node:stream");
     const vazio = new PassThrough();
