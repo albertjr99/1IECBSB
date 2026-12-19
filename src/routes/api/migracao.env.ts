@@ -42,7 +42,6 @@ export const Route = createFileRoute("/api/migracao/env")({
         const corpo = [
           "# Variáveis do site da 1ª IEC Brasília para a Hostinger. APAGUE este arquivo depois de importar.",
           "NITRO_PRESET=node-server",
-          "NODE_ENV=production",
           "IECB_LIMPEZA=1",
           ...presentes.map((n) => linha(n, process.env[n]!)),
           "",
