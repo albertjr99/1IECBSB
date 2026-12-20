@@ -8,7 +8,7 @@ import { CampoData } from "@/components/CampoData";
 import { Briefcase, CalendarOff, Check, ChevronLeft, ChevronRight, Clock, Copy, Loader2, Lock, MapPin, Plus, RefreshCw, Settings2, Smartphone, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { gabPainel, gabPainelConfig, gabPainelResponder } from "@/lib/api-gabinete";
-import { ASSUNTO_CURTO, NOMES_DIAS, type Bloqueio, type DiaAtendimento, type FaixaAtendimento, type PedidoGabinete } from "@/lib/gabinete";
+import { ASSUNTO_CURTO, NOMES_DIAS, type Bloqueio, type DataAtendimento, type DiaAtendimento, type FaixaAtendimento, type PedidoGabinete } from "@/lib/gabinete";
 import { emBrasilia, diaBrasilia, dataBR } from "@/lib/datas";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./Avatar";
@@ -330,6 +330,7 @@ const DURACOES = [20, 30, 45, 60, 90];
 /** régua do dia: 7h às 22h */
 const REGUA_DE = 7 * 60, REGUA_ATE = 22 * 60;
 
+const HORA_OK = /^([01]\d|2[0-3]):[0-5]\d$/;
 const minutosDe = (h: string) => { const [a, b] = h.split(":").map(Number); return (a || 0) * 60 + (b || 0); };
 const durTexto = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? p2(m % 60) : ""}` : `${m} min`);
 const faixaValida = (f: FaixaAtendimento) => Boolean(f.inicio && f.fim) && minutosDe(f.fim) > minutosDe(f.inicio);
@@ -356,12 +357,131 @@ function Regua({ faixas }: { faixas: FaixaAtendimento[] }) {
   );
 }
 
+/* ─── Calendário de dias avulsos ──────────────────────────────────────────── */
+
+const SEMANA_INICIAL = ["D", "S", "T", "Q", "Q", "S", "S"];
+const mesTexto = (mes: string) => { const [y, m] = mes.split("-").map(Number); const t = new Date(Date.UTC(y!, m! - 1, 1)).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+const somaMes = (mes: string, n: number) => { const [y, m] = mes.split("-").map(Number); const d = new Date(Date.UTC(y!, m! - 1 + n, 1)); return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}`; };
+const diaSemanaDe = (dia: string) => new Date(`${dia}T12:00:00Z`).getUTCDay();
+const dataCurtaBR = (dia: string) => `${NOMES_DIAS[diaSemanaDe(dia)]!.slice(0, 3)}, ${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+
+function CalendarioDatas({ datas, setDatas, faixas, bloqueios, hoje }: { datas: DataAtendimento[]; setDatas: (f: (l: DataAtendimento[]) => DataAtendimento[]) => void; faixas: FaixaAtendimento[]; bloqueios: Bloqueio[]; hoje: string }) {
+  const [mes, setMes] = useState(hoje.slice(0, 7));
+  const [sel, setSel] = useState<string[]>([]);
+  const [ini, setIni] = useState("14:00");
+  const [fim, setFim] = useState("18:00");
+  const [y, m] = mes.split("-").map(Number) as [number, number];
+  const primeiro = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+  const total = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const dias = [...Array.from({ length: primeiro }, () => ""), ...Array.from({ length: total }, (_, i) => `${mes}-${p2(i + 1)}`)];
+  const ehAusente = (d: string) => bloqueios.some((b) => d >= b.de && d <= b.ate);
+  const passou = (d: string) => d < hoje;
+  const alterna = (d: string) => setSel((l) => (l.includes(d) ? l.filter((x) => x !== d) : [...l, d]));
+  // toca na letra da semana: seleciona todos aqueles dias do mês que ainda valem
+  const colunaInteira = (sem: number) => {
+    const alvo = dias.filter((d) => d && diaSemanaDe(d) === sem && !passou(d) && !ehAusente(d));
+    setSel((l) => (alvo.every((d) => l.includes(d)) ? l.filter((d) => !alvo.includes(d)) : [...new Set([...l, ...alvo])]));
+  };
+  const okHoras = HORA_OK.test(ini) && HORA_OK.test(fim) && minutosDe(fim) > minutosDe(ini);
+  const marcar = () => {
+    if (!sel.length || !okHoras) return;
+    setDatas((l) => {
+      const novos = sel.filter((d) => !l.some((x) => x.data === d && x.inicio === ini && x.fim === fim)).map((data) => ({ data, inicio: ini, fim }));
+      return [...l, ...novos].sort((a, b) => a.data.localeCompare(b.data) || a.inicio.localeCompare(b.inicio));
+    });
+    setSel([]);
+  };
+  const futuras = datas.filter((d) => d.data >= hoje);
+  const porData = new Map<string, DataAtendimento[]>();
+  for (const x of futuras) porData.set(x.data, [...(porData.get(x.data) ?? []), x]);
+
+  return (
+    <div className="grid gap-4">
+      <div className="rounded-2xl border border-p-borda bg-p-superficie p-3 sm:p-4">
+        <div className="mb-2 flex items-center justify-between">
+          <button type="button" onClick={() => setMes(somaMes(mes, -1))} disabled={mes <= hoje.slice(0, 7)} className="grid size-9 place-items-center rounded-full text-p-texto hover:bg-p-realce disabled:opacity-30" aria-label="Mês anterior"><ChevronLeft size={18} /></button>
+          <b className="text-[15px] text-p-texto">{mesTexto(mes)}</b>
+          <button type="button" onClick={() => setMes(somaMes(mes, 1))} className="grid size-9 place-items-center rounded-full text-p-texto hover:bg-p-realce" aria-label="Próximo mês"><ChevronRight size={18} /></button>
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center">
+          {SEMANA_INICIAL.map((l, i) => (
+            <button key={i} type="button" onClick={() => colunaInteira(i)} title={`Escolher todos os dias de ${NOMES_DIAS[i]!.toLowerCase()} deste mês`} className="rounded-md py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-p-suave hover:bg-p-realce hover:text-p-texto">{l}</button>
+          ))}
+          {dias.map((d, i) => {
+            if (!d) return <span key={`v${i}`} />;
+            const marcado = futuras.some((x) => x.data === d);
+            const escolhido = sel.includes(d);
+            const fixo = faixas.some((f) => f.dia === diaSemanaDe(d));
+            const bloq = ehAusente(d) || passou(d);
+            return (
+              <button key={d} type="button" disabled={bloq} onClick={() => alterna(d)} aria-pressed={escolhido}
+                aria-label={`${dataCurtaBR(d)}${marcado ? ", com atendimento marcado" : ""}${ehAusente(d) ? ", ausência" : ""}`}
+                className={cn("relative grid h-11 place-items-center rounded-xl text-[14px] font-semibold tabular-nums transition",
+                  marcado ? "bg-p-acento text-white" : "text-p-texto hover:bg-p-realce",
+                  escolhido && "ring-2 ring-p-acento ring-offset-2 ring-offset-p-superficie",
+                  d === hoje && !marcado && "font-extrabold text-p-acento",
+                  bloq && "cursor-not-allowed opacity-30 hover:bg-transparent", ehAusente(d) && "line-through")}>
+                {Number(d.slice(8))}
+                {fixo && !marcado && !bloq && <span className="absolute bottom-1 size-1 rounded-full bg-p-suave/60" />}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-p-suave">
+          <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-p-acento" /> Com atendimento marcado</span>
+          <span className="inline-flex items-center gap-1.5"><span className="size-1 rounded-full bg-p-suave/60" /> Dia da semana-padrão</span>
+          <span>Toque na letra da semana para escolher todos os dias dela no mês.</span>
+        </p>
+      </div>
+
+      <div className="grid gap-3 rounded-2xl bg-p-realce/60 p-4">
+        <p className="text-[13.5px] font-semibold text-p-texto">{sel.length ? `${sel.length} ${sel.length === 1 ? "dia escolhido" : "dias escolhidos"}` : "Toque nos dias do calendário em que vai atender"}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={cn("flex items-center gap-2 rounded-xl bg-p-superficie px-3 py-1.5 ring-1", ini && fim && !okHoras ? "ring-[rgba(220,80,60,0.6)]" : "ring-p-borda")}>
+            <input type="time" value={ini} onChange={(e) => setIni(e.target.value)} className="w-[84px] bg-transparent text-[14px] font-semibold tabular-nums outline-none" aria-label="Início" />
+            <span className="text-p-suave">até</span>
+            <input type="time" value={fim} onChange={(e) => setFim(e.target.value)} className="w-[84px] bg-transparent text-[14px] font-semibold tabular-nums outline-none" aria-label="Fim" />
+          </span>
+          <span className="flex gap-1">
+            {PERIODOS.map((pr) => <button key={pr.rotulo} type="button" onClick={() => { setIni(pr.inicio); setFim(pr.fim); }} className={cn("rounded-full px-2.5 py-1 text-[12px] font-semibold transition", ini === pr.inicio && fim === pr.fim ? "bg-p-acento text-white" : "text-p-suave ring-1 ring-p-borda hover:text-p-texto")}>{pr.rotulo}</button>)}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={!sel.length || !okHoras} onClick={marcar} className="ef-btn ef-btn-pri !h-10 !rounded-full"><Plus size={15} /> Marcar atendimento</button>
+          {sel.length > 0 && <button type="button" onClick={() => setSel([])} className="ef-btn ef-btn-fantasma !h-10 !rounded-full">Limpar escolha</button>}
+        </div>
+      </div>
+
+      {porData.size > 0 && (
+        <ul className="grid gap-2">
+          {[...porData.entries()].map(([dia, l]) => (
+            <li key={dia} className="flex flex-wrap items-center gap-2 rounded-2xl border border-p-borda bg-p-superficie px-3.5 py-2.5">
+              <b className="w-[88px] text-[14px] text-p-texto">{dataCurtaBR(dia)}</b>
+              <span className="flex flex-1 flex-wrap gap-1.5">
+                {l.map((x) => (
+                  <span key={x.inicio + x.fim} className="inline-flex items-center gap-1 rounded-full bg-p-realce py-1 pl-3 pr-1 text-[13px] font-semibold tabular-nums text-p-texto">
+                    {x.inicio} às {x.fim}
+                    <button type="button" onClick={() => setDatas((d) => d.filter((y) => !(y.data === x.data && y.inicio === x.inicio && y.fim === x.fim)))} className="grid size-6 place-items-center rounded-full text-p-suave hover:bg-p-superficie" aria-label="Tirar horário"><X size={13} /></button>
+                  </span>
+                ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function JanelaHorarios({ ag, membros, aoFechar, aoSalvar }: { ag: Agenda; membros: { id: string; nome: string }[]; aoFechar: () => void; aoSalvar: () => void }) {
   const [faixas, setFaixas] = useState<FaixaAtendimento[]>(ag.pastor.faixas);
   const [duracao, setDuracao] = useState(ag.pastor.duracao);
   const [local, setLocal] = useState(ag.pastor.local);
   const [membroId, setMembroId] = useState(ag.pastor.membroId ?? "");
   const [bloqueios, setBloqueios] = useState<Bloqueio[]>(ag.pastor.bloqueios);
+  const [datas, setDatas] = useState<DataAtendimento[]>(ag.pastor.datas ?? []);
+  const [restrito, setRestrito] = useState(Boolean(ag.pastor.restrito));
+  const hoje = diaBrasilia();
   const [novo, setNovo] = useState({ de: "", ate: "", motivo: "" });
   const [salvando, setSalvando] = useState(false);
   // sugere o cadastro do app pelo nome do pastor
@@ -387,7 +507,7 @@ function JanelaHorarios({ ag, membros, aoFechar, aoSalvar }: { ag: Agenda; membr
     setSalvando(true);
     try {
       const limpas = [...validas].sort((a, b) => ORDEM_DIAS.indexOf(a.dia) - ORDEM_DIAS.indexOf(b.dia) || minutosDe(a.inicio) - minutosDe(b.inicio));
-      await gabPainelConfig({ data: { pastorId: ag.pastor.id, faixas: limpas, duracao, local, membroId: membroId || null, bloqueios } });
+      await gabPainelConfig({ data: { pastorId: ag.pastor.id, faixas: limpas, duracao, local, membroId: membroId || null, bloqueios, datas: datas.filter((x) => x.data >= hoje), restrito } });
       toast.success("Agenda salva. Os horários já aparecem no app.");
       aoSalvar();
     }
@@ -417,9 +537,28 @@ function JanelaHorarios({ ag, membros, aoFechar, aoSalvar }: { ag: Agenda; membr
           </dl>
         </section>
 
+        {/* quem pode pedir */}
+        <section className="grid gap-3">
+          {titulo("Quem pode pedir conversa", "Escolha se os membros veem só os seus horários ou qualquer dia.")}
+          <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Quem pode pedir conversa">
+            {([
+              { v: true, t: "Só nos meus horários", d: "O membro só consegue pedir nos dias e horas que você definir abaixo (semana-padrão e calendário). O app e o servidor recusam qualquer outro." },
+              { v: false, t: "Qualquer dia", d: "O membro escolhe qualquer dia, das 8h às 21h, e você aprova ou não. Os seus horários aparecem apenas destacados." },
+            ]).map((o) => (
+              <button key={String(o.v)} type="button" role="radio" aria-checked={restrito === o.v} onClick={() => setRestrito(o.v)} className={cn("grid gap-1 rounded-2xl border-2 p-4 text-left transition", restrito === o.v ? "border-p-acento bg-p-realce/60" : "border-p-borda hover:border-p-suave")}>
+                <span className="flex items-center gap-2 text-[14.5px] font-bold text-p-texto"><span className={cn("grid size-5 place-items-center rounded-full border-2", restrito === o.v ? "border-p-acento bg-p-acento text-white" : "border-p-borda")}>{restrito === o.v && <Check size={11} strokeWidth={3.5} />}</span>{o.t}</span>
+                <span className="text-[12.5px] leading-snug text-p-suave">{o.d}</span>
+              </button>
+            ))}
+          </div>
+          {restrito && validas.length === 0 && !datas.some((x) => x.data >= hoje) && (
+            <p className="rounded-xl bg-amber-100 px-3.5 py-2.5 text-[13px] font-semibold text-amber-800">Nenhum dia definido ainda: com esta opção, ninguém consegue pedir conversa até você marcar a semana-padrão ou dias no calendário.</p>
+          )}
+        </section>
+
         {/* a semana */}
         <section className="grid gap-3">
-          {titulo("Semana de atendimento", "Ligue os dias em que costuma atender e ajuste as faixas. Os membros podem pedir qualquer dia, das 8h às 21h, e você aprova ou não; estes horários só aparecem destacados para quem marca.")}
+          {titulo("Semana-padrão", "Dias da semana em que costuma atender, todas as semanas. Para dias específicos do mês, use o calendário logo abaixo.")}
           <ul className="grid gap-2.5">
             {ORDEM_DIAS.map((dia) => {
               const linhas = doDia(dia);
@@ -467,6 +606,12 @@ function JanelaHorarios({ ag, membros, aoFechar, aoSalvar }: { ag: Agenda; membr
               );
             })}
           </ul>
+        </section>
+
+        {/* calendário */}
+        <section className="grid gap-3">
+          {titulo("Dias específicos do mês", "Escolha no calendário os dias e a hora em que vai atender: dias avulsos ou um mês inteiro, com a semana-padrão ou sem ela.")}
+          <CalendarioDatas datas={datas} setDatas={setDatas} faixas={faixas} bloqueios={bloqueios} hoje={hoje} />
         </section>
 
         {/* conversa */}

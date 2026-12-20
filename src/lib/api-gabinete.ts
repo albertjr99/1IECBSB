@@ -1,6 +1,6 @@
 /** Gabinete pastoral: funções do painel (a lógica fica em src/server/gabinete-acoes.ts). */
 import { createServerFn } from "@tanstack/react-start";
-import type { FaixaAtendimento, Bloqueio } from "./gabinete";
+import type { FaixaAtendimento, Bloqueio, DataAtendimento } from "./gabinete";
 
 type Resposta = { id: string; acao: "confirmar" | "sugerir" | "recusar" | "cancelar"; inicio?: string; mensagem?: string };
 const validarResposta = (d: Resposta) => {
@@ -35,12 +35,19 @@ export const gabPainelResponder = createServerFn({ method: "POST" }).validator(v
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const gabPainelConfig = createServerFn({ method: "POST" })
-  .validator((d: { pastorId: string; faixas: FaixaAtendimento[]; duracao: number; local: string; membroId?: string | null; bloqueios: Bloqueio[] }) => {
+  .validator((d: { pastorId: string; faixas: FaixaAtendimento[]; duracao: number; local: string; membroId?: string | null; bloqueios: Bloqueio[]; datas?: DataAtendimento[]; restrito?: boolean }) => {
     if (!d?.pastorId) throw new Error("Pastor inválido.");
     if (!Array.isArray(d.faixas) || d.faixas.length > 30) throw new Error("Horários inválidos.");
     for (const f of d.faixas) {
       if (!(Number.isInteger(f.dia) && f.dia >= 0 && f.dia <= 6) || !HORA.test(f.inicio) || !HORA.test(f.fim)) throw new Error("Confira os horários de atendimento.");
       if (f.fim <= f.inicio) throw new Error(`Em ${["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][f.dia]}, o fim precisa ser depois do início.`);
+    }
+    if (d.datas !== undefined) {
+      if (!Array.isArray(d.datas) || d.datas.length > 400) throw new Error("Datas de atendimento inválidas.");
+      for (const x of d.datas) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(x.data) || !HORA.test(x.inicio) || !HORA.test(x.fim)) throw new Error("Confira as datas e horas de atendimento.");
+        if (x.fim <= x.inicio) throw new Error("Nas datas do calendário, o fim precisa ser depois do início.");
+      }
     }
     if (![20, 30, 40, 45, 50, 60, 90].includes(d.duracao)) throw new Error("Duração inválida.");
     if (!Array.isArray(d.bloqueios) || d.bloqueios.some((b) => !/^\d{4}-\d{2}-\d{2}$/.test(b.de) || !/^\d{4}-\d{2}-\d{2}$/.test(b.ate) || b.ate < b.de)) throw new Error("Confira as datas bloqueadas.");
@@ -58,6 +65,8 @@ export const gabPainelConfig = createServerFn({ method: "POST" })
     if (meu && meu.id !== p.id && s.papel !== "admin") throw new Error("Cada pastor configura a própria agenda.");
     await gravarConfigPastor(p.id, {
       faixas: data.faixas.map((f) => ({ dia: f.dia, inicio: f.inicio, fim: f.fim })),
+      datas: (data.datas ?? []).map((x) => ({ data: x.data, inicio: x.inicio, fim: x.fim })).sort((a, b) => a.data.localeCompare(b.data) || a.inicio.localeCompare(b.inicio)),
+      restrito: Boolean(data.restrito),
       duracao: data.duracao, local: (data.local || "Gabinete pastoral").trim().slice(0, 80),
       membroId: data.membroId || undefined,
       bloqueios: data.bloqueios.map((b) => ({ id: b.id || `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, de: b.de, ate: b.ate, ...(b.motivo?.trim() ? { motivo: b.motivo.trim().slice(0, 60) } : {}) })),
