@@ -8,18 +8,18 @@
 export type Papel = "admin" | "pastor" | "secretaria" | "comunicacao" | "ebd" | "editor";
 
 /** Áreas do painel. "site" = todas as seções de edição do site. */
-export type Area = "site" | "boletim" | "deliberacao" | "financas" | "agentes" | "alteracoes" | "usuarios" | "suporte" | "membros" | "escalas" | "secretaria" | "marca" | "atividades" | "gabinete" | "ebd";
+export type Area = "site" | "boletim" | "deliberacao" | "financas" | "agentes" | "alteracoes" | "usuarios" | "suporte" | "membros" | "escalas" | "secretaria" | "marca" | "atividades" | "gabinete" | "ebd" | "cortes";
 
 export const PERMISSOES: Record<Papel, readonly Area[]> = {
-  admin: ["site", "boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "marca", "atividades", "gabinete", "ebd"],
-  pastor: ["boletim", "deliberacao", "alteracoes", "suporte", "membros", "escalas", "secretaria", "gabinete", "ebd"],
+  admin: ["site", "boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "marca", "atividades", "gabinete", "ebd", "cortes"],
+  pastor: ["boletim", "deliberacao", "alteracoes", "suporte", "membros", "escalas", "secretaria", "gabinete", "ebd", "cortes"],
   // a secretaria usa a área dela, a votação online e o suporte de TI
   secretaria: ["secretaria", "deliberacao", "suporte", "ebd"],
   // coordenação da Escola Bíblica Dominical: salas, alunos e chamada
   ebd: ["ebd", "suporte"],
-  comunicacao: ["site", "agentes", "suporte"],
+  comunicacao: ["site", "agentes", "suporte", "cortes"],
   // perfil antigo ("Editor"): equivale à comunicação
-  editor: ["site", "agentes", "suporte"],
+  editor: ["site", "agentes", "suporte", "cortes"],
 };
 
 export const PAPEIS: { valor: Exclude<Papel, "editor">; rotulo: string; descricao: string }[] = [
@@ -42,7 +42,7 @@ export function pode(papel: string | undefined, area: Area) {
 export function areaDoItem(id: string): Area {
   // o menu faz parte da identidade da igreja: só a administração (cores e fontes são fixas)
   if (id === "menu") return "marca";
-  if (["boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "atividades", "gabinete", "ebd"].includes(id)) return id as Area;
+  if (["boletim", "deliberacao", "financas", "agentes", "alteracoes", "usuarios", "suporte", "membros", "escalas", "secretaria", "atividades", "gabinete", "ebd", "cortes"].includes(id)) return id as Area;
   return "site";
 }
 

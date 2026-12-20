@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { Briefcase, GraduationCap,
+import { Briefcase, GraduationCap, Scissors,
   CalendarCheck,
   AlertTriangle, Check, ChevronDown, Sparkles, ChevronsLeft, ChevronsRight, CircleDot, Command, ExternalLink, Eye, EyeOff, Gavel, History, Loader2,
   Activity, BookHeart, BookUser, CalendarHeart, CalendarClock, Building2, House, Images, ImagePlus, Users as UsersIcon, KeyRound, MousePointerClick, LifeBuoy, Lock, LogOut, PenTool, Menu, Monitor, Moon, Newspaper, RotateCw, Search, Smartphone, Sun, Tablet, Undo2, Upload, Users, X, type LucideIcon,
@@ -23,6 +23,7 @@ import { ModuloEbd } from "@/components/painel/ModuloEbd";
 import { ebdSituacao } from "@/lib/api-ebd";
 import { NovaVersao } from "@/components/painel/NovaVersao";
 import { Avatar } from "@/components/painel/Avatar";
+import { ModuloCortes } from "@/components/painel/ModuloCortes";
 import { ModuloBoletim } from "@/components/painel/boletim/ModuloBoletim";
 import { Contorno, ModuloDeliberacao } from "@/components/painel/Modulos";
 import { ModuloSecretaria } from "@/components/painel/secretaria/ModuloSecretaria";
@@ -57,6 +58,7 @@ const MODULOS: ItemNav[] = [
   { id: "escalas", rotulo: "Ministérios e escalas", Icone: CalendarCheck, descricao: "Ministérios, funções, liderança e escalas de serviço." },
   { id: "deliberacao", rotulo: "Votação online", Icone: Gavel, descricao: "Votações da igreja pelo celular." },
   { id: "gabinete", rotulo: "Gabinete pastoral", Icone: Briefcase, descricao: "Pedidos de conversa com os pastores e os horários de atendimento." },
+  { id: "cortes", rotulo: "Cortes das mensagens", Icone: Scissors, descricao: "Marque onde a mensagem começa e termina nos cultos mais novos do YouTube." },
   { id: "ebd", rotulo: "Escola Bíblica (EBD)", Icone: GraduationCap, descricao: "Salas, alunos, chamada de cada domingo, frequência e QR Codes das salas." },
 ];
 const CRIACAO: ItemNav[] = [
@@ -98,7 +100,7 @@ const GRUPOS_MENU: { titulo: string; ids: string[] }[] = [
   { titulo: "Pastoral", ids: ["boletim", "gabinete"] },
   { titulo: "Pessoas", ids: ["secretaria", "membros"] },
   { titulo: "Vida da igreja", ids: ["escalas", "ebd", "deliberacao"] },
-  { titulo: "Site e criação", ids: ["editar-site", "midias", "menu", "agentes"] },
+  { titulo: "Site e criação", ids: ["editar-site", "midias", "cortes", "menu", "agentes"] },
   { titulo: "Sistema", ids: ["suporte", "alteracoes", "usuarios", "atividades"] },
 ];
 const grupoDe = (id: string) => GRUPOS_MENU.find((g) => g.ids.includes(id))?.titulo ?? "Site";
@@ -449,6 +451,7 @@ function Painel() {
               {secao === "ebd" && liberado("ebd") && <ModuloEbd />}
               {secao === "suporte" && liberado("suporte") && <ModuloSuporte />}
               {secao === "boletim" && liberado("boletim") && <ModuloBoletim />}
+              {secao === "cortes" && liberado("cortes") && <ModuloCortes />}
               {secao === "deliberacao" && liberado("deliberacao") && <Contorno><ModuloDeliberacao /></Contorno>}
               {secao === "secretaria" && liberado("secretaria") && <ModuloSecretaria />}
               {secao === "atividades" && liberado("atividades") && <Contorno><PainelAtividades /></Contorno>}
