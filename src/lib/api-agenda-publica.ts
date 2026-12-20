@@ -1,6 +1,6 @@
 /**
  * O calendário da igreja (o que a Secretaria mantém no painel) para o site
- * público: só o que é de todos — nome, data, local e quem organiza. Ações,
+ * público: só o que é de todos — nome, data e horário (sem local nem organização). Ações,
  * equipes de apoio, situação e observações ficam no painel.
  */
 import { createServerFn } from "@tanstack/react-start";
@@ -20,12 +20,8 @@ export const agendaPublica = createServerFn({ method: "GET" }).handler(async ():
       data: e.data,
       dataFim: e.dataFim ?? "",
       horario: e.hora ?? "",
-      local: e.local ?? "",
-      descricao: [
-        e.categoria ?? e.departamento,
-        e.responsavel && `Organização: ${e.responsavel}`,
-        e.dataOficial && e.dataOficial !== e.data && `Data comemorativa: ${dm(e.dataOficial)}`,
-      ].filter(Boolean).join(" · "),
+      local: "",
+      descricao: "",
       imagem: "", rotuloLink: "", link: "", destaque: false, publicado: true,
     }));
 });

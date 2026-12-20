@@ -221,6 +221,12 @@ export function conferir(b: Boletim, ocupacao: Record<string, number>): Conferen
     texto: cheias.length ? `Texto demais na página ${cheias.map((x) => x.n).join(" e ")} — encurte um pouco` : "Tudo cabe nas páginas",
     passo: cheias[0] ? passoDaPagina(b.paginas[cheias[0].n - 1]!) : "publicar",
   });
+  const vazias = b.paginas.map((p, i) => ({ n: i + 1, pct: ocupacao[p.id] ?? 0 })).filter((x) => x.pct > 0 && x.pct < 92);
+  if (vazias.length) l.push({
+    ok: false,
+    texto: `Sobra espaço em branco na página ${vazias.map((x) => x.n).join(" e ")} — acrescente um pouco de texto`,
+    passo: passoDaPagina(b.paginas[vazias[0]!.n - 1]!),
+  });
   return l;
 }
 

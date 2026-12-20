@@ -74,7 +74,7 @@ export async function listarUsuarios(): Promise<Usuario[]> {
   const l = (await ler<(Usuario & { email?: string })[]>("usuarios")) ?? [];
   // contas antigas (por e-mail) passam a usar o nome antes do @
   const lista = l.map((u) => (u.usuario ? u : { ...u, usuario: normalizarUsuario((u.email ?? "").split("@")[0] ?? "") }));
-  return aplicarFotosDaEquipe(await criarContasDaEquipe(lista));
+  return aplicarRostosDosPastores(await aplicarFotosDaEquipe(await criarContasDaEquipe(lista)));
 }
 
 /** Fotos enviadas pelo administrador (uma vez só; não substitui foto que a pessoa já colocou). */
@@ -89,6 +89,25 @@ async function aplicarFotosDaEquipe(lista: Usuario[]): Promise<Usuario[]> {
   if (mudou) await gravar("usuarios", lista);
   await gravar(FOTOS_APLICADAS, true);
   fotosProntas = true;
+  return lista;
+}
+
+/** Rosto dos pastores no painel: entra uma vez por pastor, só se a conta ainda não tem foto. */
+const ROSTOS_APLICADOS = "usuarios:rostos:pastores:v1";
+async function aplicarRostosDosPastores(lista: Usuario[]): Promise<Usuario[]> {
+  if (lista.length === 0) return lista;
+  const { rostoPorUsuario } = await import("./fotos-pastores");
+  const feitos = (await ler<string[]>(ROSTOS_APLICADOS)) ?? [];
+  const novos: string[] = [];
+  let mudou = false;
+  for (const u of lista) {
+    const rosto = rostoPorUsuario(u.usuario);
+    if (!rosto || feitos.includes(u.usuario)) continue;
+    if (!u.foto) { u.foto = rosto; mudou = true; }
+    novos.push(u.usuario);
+  }
+  if (mudou) await gravar("usuarios", lista);
+  if (novos.length) await gravar(ROSTOS_APLICADOS, [...feitos, ...novos]);
   return lista;
 }
 

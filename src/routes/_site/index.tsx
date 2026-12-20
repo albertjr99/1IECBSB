@@ -199,14 +199,6 @@ function Visita() {
   const zap = geral.whatsapp.replace(/\D/g, "");
   const tel = geral.telefone.replace(/\D/g, "");
   const cartoes: { Icone: typeof Clock; titulo: string; corpo: React.ReactNode }[] = [
-    {
-      Icone: Clock, titulo: "Quando",
-      corpo: domingo?.itens.length ? (
-        <ul className="grid gap-1.5">
-          {domingo.itens.map((i) => <li key={i.id} className="flex items-baseline justify-between gap-3"><span>{i.titulo}</span><b className="shrink-0 tabular-nums text-marca">{i.horario}</b></li>)}
-        </ul>
-      ) : "Domingos. Veja a agenda da semana.",
-    },
     { Icone: MapPin, titulo: "Onde", corpo: <>{geral.endereco.linha1}<br />{geral.endereco.linha2}{v.chegada && <span className="mt-2 block text-tinta-suave">{v.chegada}</span>}</> },
     { Icone: Baby, titulo: "Crianças", corpo: v.criancas },
     { Icone: BookOpen, titulo: "Como é o culto", corpo: v.culto },
@@ -215,7 +207,7 @@ function Visita() {
     <section id="visita" className="scroll-mt-28 border-y border-linha bg-papel">
       <div className="container-site grid gap-12 py-20 sm:py-24 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
         <div className="lg:sticky lg:top-36 lg:self-start">
-          <p className="rotulo-secao mb-3">Planeje sua visita</p>
+          <p className="rotulo-secao mb-3">Planeje sua visita · Domingo</p>
           <h2 className="titulo-secao">{v.titulo}</h2>
           {v.texto && <p className="mt-5 max-w-[46ch] text-[17px] leading-relaxed text-tinta">{v.texto}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
@@ -227,15 +219,42 @@ function Visita() {
             <LinkSite para="/contato" className="btn-contorno">Como chegar <ArrowRight size={16} /></LinkSite>
           </div>
         </div>
-        <ul className="grid gap-5 sm:grid-cols-2">
-          {cartoes.map(({ Icone, titulo, corpo }) => (
-            <li key={titulo} className="border border-linha border-t-[3px] border-t-marca bg-white p-6 transition-shadow hover:shadow-[0_24px_50px_-30px_rgba(0,42,71,0.45)] sm:p-7">
-              <span className="grid size-11 place-items-center rounded-full bg-marca text-white"><Icone size={19} /></span>
-              <h3 className="mt-5 text-[1.15rem] font-bold text-marca">{titulo}</h3>
-              <div className="mt-2.5 text-[15px] leading-relaxed text-tinta">{corpo}</div>
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-5">
+          {/* o domingo: o dia que a visita acontece, com a hora de cada momento */}
+          <div className="grafismo-monte-escuro relative overflow-hidden bg-marca-funda p-6 text-white sm:p-8">
+            <div className="flex items-center gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15 ring-1 ring-white/30"><Clock size={19} /></span>
+              <div>
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-white/70">Todo</p>
+                <h3 className="text-[2.2rem] font-bold leading-none tracking-[-0.02em]">Domingo</h3>
+              </div>
+            </div>
+            {domingo?.itens.length ? (
+              <ul className="mt-6 divide-y divide-white/15 border-t border-white/25">
+                {domingo.itens.map((i) => (
+                  <li key={i.id} className="grid grid-cols-[4.75rem_1fr] items-baseline gap-x-4 py-3.5">
+                    <b className="text-[1.5rem] font-bold leading-none tabular-nums">{i.horario}</b>
+                    <span>
+                      <span className="block text-[15.5px] font-semibold leading-snug">{i.titulo}</span>
+                      {i.detalhe && <span className="block text-[13px] text-white/70">{i.detalhe}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-6 text-[15px] text-white/80">Cultos e Escola Bíblica aos domingos. Veja a agenda da semana.</p>
+            )}
+          </div>
+          <ul className="grid gap-5 sm:grid-cols-2">
+            {cartoes.map(({ Icone, titulo, corpo }, n) => (
+              <li key={titulo} className={`border border-linha border-t-[3px] border-t-marca bg-white p-6 transition-shadow hover:shadow-[0_24px_50px_-30px_rgba(0,42,71,0.45)] sm:p-7${n === 0 ? " sm:col-span-2" : ""}`}>
+                <span className="grid size-11 place-items-center rounded-full bg-marca text-white"><Icone size={19} /></span>
+                <h3 className="mt-5 text-[1.15rem] font-bold text-marca">{titulo}</h3>
+                <div className="mt-2.5 text-[15px] leading-relaxed text-tinta">{corpo}</div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

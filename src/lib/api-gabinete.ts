@@ -62,6 +62,7 @@ export const gabPainelConfig = createServerFn({ method: "POST" })
       membroId: data.membroId || undefined,
       bloqueios: data.bloqueios.map((b) => ({ id: b.id || `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, de: b.de, ate: b.ate, ...(b.motivo?.trim() ? { motivo: b.motivo.trim().slice(0, 60) } : {}) })),
     });
+    if (data.membroId) await import("../server/fotos-pastores").then((m) => m.aplicarRostosAosMembros()).catch(() => {});
     await registrar(s.nome, "Alterou a agenda do gabinete", p.nome);
     return { ok: true };
   });

@@ -20,7 +20,7 @@ export const LARGURA_ROTULO: Record<Largura, string> = {
   estreita: "Estreita (≈ 40%)",
 };
 
-type Base = { id: string; largura: Largura; /** % do tamanho padrão das letras (85 a 100) */ ajuste: number };
+type Base = { id: string; largura: Largura; /** % do tamanho padrão das letras (80 a 130; o encaixe automático escolhe) */ ajuste: number };
 
 export type BlocoArtigo = Base & {
   tipo: "artigo";

@@ -202,9 +202,13 @@ export function EditorFacil({ id, lembretes: lembretesIniciais = [], aoVoltar, a
   }, [desfazer, refazer, salvar]);
 
   // ── encaixe automático nas páginas ──
+  // Cada página busca ficar cheia (97 a 100% do espaço): as letras crescem quando
+  // sobra lugar e encolhem quando falta, proporcionalmente (a área do texto varia
+  // com o quadrado do tamanho). Se oscilar, fica no lado que cabe.
   const aoOcupacao = useCallback((pagina: string, pct: number) => {
     setOcupacao((o) => (o[pagina] === pct ? o : { ...o, [pagina]: pct }));
   }, []);
+  const encaixe = useRef<Record<string, { dir: number; viradas: number; texto: string }>>({});
   useEffect(() => {
     const t = setTimeout(() => {
       const atual = bRef.current;
@@ -215,17 +219,24 @@ export function EditorFacil({ id, lembretes: lembretesIniciais = [], aoVoltar, a
         const pct = ocupacao[p.id];
         if (!pct) continue;
         const ajustaveis = p.blocos.filter((x) => x.tipo !== "expediente");
-        if (pct > 100 && ajustaveis.some((x) => (x.ajuste || 100) > 85)) {
-          const passo = pct > 112 ? 3 : 1;
-          for (const x of ajustaveis) x.ajuste = Math.max(85, (x.ajuste || 100) - passo);
-          mudou = true;
-        } else if (pct < 88 && ajustaveis.some((x) => (x.ajuste || 100) < 100)) {
-          for (const x of ajustaveis) x.ajuste = Math.min(100, (x.ajuste || 100) + 1);
-          mudou = true;
+        if (!ajustaveis.length) continue;
+        // o que o texto é, sem o tamanho das letras: se mudar, o encaixe recomeça
+        const texto = JSON.stringify(p.blocos.map((x) => ({ ...x, ajuste: 0 })));
+        const est = (encaixe.current[p.id] ??= { dir: 0, viradas: 0, texto });
+        if (est.texto !== texto) { est.texto = texto; est.dir = 0; est.viradas = 0; }
+        const dir = pct > 100.4 ? -1 : pct < 97 ? 1 : 0;
+        if (!dir) continue;
+        if (est.dir && est.dir !== dir) est.viradas++;
+        est.dir = dir;
+        if (est.viradas >= 3 && dir > 0) continue; // já oscilou: não volta a crescer
+        const fator = Math.sqrt((dir < 0 ? 99 : 98.5) / Math.max(pct, 20));
+        for (const x of ajustaveis) {
+          const v = Math.round(Math.max(80, Math.min(130, (x.ajuste || 100) * fator)) * 2) / 2;
+          if (v !== (x.ajuste || 100)) { x.ajuste = v; mudou = true; }
         }
       }
       if (mudou) { pendente.current = true; definir(novo); }
-    }, 220);
+    }, 260);
     return () => clearTimeout(t);
   }, [ocupacao]);
 

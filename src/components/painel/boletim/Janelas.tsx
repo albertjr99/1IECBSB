@@ -72,21 +72,25 @@ export function JanelaBloco({ boletim, blocoId, mudar, aoFechar }: {
   const m: MudarBloco = (fn, chave) => mudar(b.id, fn, chave ? `${b.id}:${chave}` : undefined);
   const Icone = ICONE_TIPO[b.tipo];
 
-  /** Reduz as letras aos poucos até a página caber (ou chegar a 85%). */
+  /** Ajusta as letras (para menos ou para mais) até a página ficar cheia, sem passar do fim. */
   const encaixar = () => {
     setEncaixando(true);
     let tentativas = 0;
     const passo = () => {
       const oc = ocupRef.current ?? 0;
       const aj = blRef.current?.ajuste || 100;
-      if (oc <= 100 || aj <= 85 || tentativas++ > 20) {
+      const cheia = oc >= 97 && oc <= 100.4;
+      const limite = (oc > 100.4 && aj <= 80) || (oc < 97 && aj >= 130);
+      if (cheia || limite || tentativas++ > 24) {
         setEncaixando(false);
-        if (oc <= 100) toast.success(`Pronto: a página ${pi + 1} ficou com ${oc}% de ocupação (letras em ${aj}%).`);
-        else toast.warning("Mesmo com as letras no menor tamanho a página não coube. Reduza o texto ou mova uma seção.");
+        if (cheia) toast.success(`Pronto: a página ${pi + 1} ficou cheia (${Math.round(oc)}% do espaço, letras em ${Math.round(aj)}%).`);
+        else if (oc > 100.4) toast.warning("Mesmo com as letras no menor tamanho a página não coube. Reduza o texto ou mova uma seção.");
+        else toast.warning("Mesmo com as letras no maior tamanho ainda sobra espaço na página. Acrescente texto ou outra seção.");
         return;
       }
-      m((x) => { x.ajuste = Math.max(85, (x.ajuste || 100) - 1); }, "ajuste");
-      setTimeout(passo, 220);
+      const f = Math.sqrt((oc > 100.4 ? 99 : 98.5) / Math.max(oc, 20));
+      m((x) => { x.ajuste = Math.round(Math.max(80, Math.min(130, (x.ajuste || 100) * f)) * 2) / 2; }, "ajuste");
+      setTimeout(passo, 260);
     };
     passo();
   };
@@ -214,8 +218,8 @@ function PainelLayout({ b, m, encaixar, encaixando, cheio }: { b: Bloco; m: Muda
       <div className="grid gap-2">
         <Legenda acao={<span className="text-[12px] font-semibold tabular-nums text-p-texto">{b.ajuste || 100}%</span>}>Tamanho das letras</Legenda>
         <div className="flex items-center gap-3">
-          <input type="range" min={85} max={100} step={1} value={b.ajuste || 100} onChange={(e) => m((x) => { x.ajuste = Number(e.target.value); }, "ajuste")} className="flex-1 accent-[var(--p-acento)]" />
-          <button type="button" title="Reduz as letras só o necessário para a página caber (100% = tamanho do modelo)" disabled={encaixando} onClick={encaixar} className={cn("inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold transition disabled:opacity-60", cheio ? "bg-p-acento text-white hover:opacity-90" : "border border-p-borda text-p-texto-2 hover:bg-p-hover")}>
+          <input type="range" min={80} max={130} step={1} value={b.ajuste || 100} onChange={(e) => m((x) => { x.ajuste = Number(e.target.value); }, "ajuste")} className="flex-1 accent-[var(--p-acento)]" />
+          <button type="button" title="Ajusta o tamanho das letras para a página ficar cheia, sem sobrar espaço nem passar do fim (100% = tamanho do modelo)" disabled={encaixando} onClick={encaixar} className={cn("inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold transition disabled:opacity-60", cheio ? "bg-p-acento text-white hover:opacity-90" : "border border-p-borda text-p-texto-2 hover:bg-p-hover")}>
             <Wand2 size={14} className={encaixando ? "animate-pulse" : ""} aria-hidden /> {encaixando ? "Encaixando…" : "Encaixar na página"}
           </button>
         </div>

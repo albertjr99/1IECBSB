@@ -17,12 +17,16 @@ export const novoId = (p = "m") => `${p}-${Math.random().toString(36).slice(2, 9
 // limpeza única das pessoas fictícias (ver limpeza.ts): roda antes da primeira leitura
 const limpezaCtx = new AsyncLocalStorage<boolean>();
 let limpeza: Promise<void> | null = null;
+let rostos: Promise<void> | null = null;
 export const emLimpeza = (f: () => Promise<void>) => limpezaCtx.run(true, f);
 
 export async function lerMembros(): Promise<Membro[]> {
   if (!limpezaCtx.getStore()) {
     limpeza ??= import("./limpeza").then((m) => m.limparFicticiosUmaVez()).catch((e) => console.error("limpeza", e));
     await limpeza;
+    // rosto dos pastores no cadastro do app (uma vez, se ainda não têm foto)
+    rostos ??= import("./fotos-pastores").then((m) => m.aplicarRostosAosMembros()).catch((e) => { console.error("rostos", e); rostos = null; });
+    await rostos;
   }
   const l = (await ler<Membro[]>("membros")) ?? [];
   return l.map((m) => ({ ...m, prefs: { ...PREFS_PADRAO, ...m.prefs }, favoritos: m.favoritos ?? { versos: [], hinos: [] } }));

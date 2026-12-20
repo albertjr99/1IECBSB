@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarDays, MapPin, X } from "lucide-react";
+import { ArrowRight, CalendarDays, X } from "lucide-react";
 import { useConteudo } from "@/lib/contexto";
 import { cn, hojeISO, periodo } from "@/lib/utils";
 import { LinkSite } from "./Link";
@@ -57,9 +57,7 @@ export function AvisoEvento() {
               <h2 className="pr-10 text-2xl font-bold text-marca">{ev.titulo}</h2>
               <div className="mt-3 grid gap-1.5 text-[15px] text-tinta-suave">
                 <span className="inline-flex items-center gap-2"><CalendarDays size={16} className="text-marca" />{quando}</span>
-                {ev.local && <span className="inline-flex items-center gap-2"><MapPin size={16} className="text-marca" />{ev.local}</span>}
               </div>
-              {ev.descricao && <p className="mt-4 text-[15.5px] leading-relaxed text-tinta">{ev.descricao}</p>}
               <div className="mt-6 flex flex-wrap gap-3">
                 <LinkSite para="/programacao#eventos" className="btn-primario" onClick={() => setDetalhes(false)}>Ver na agenda</LinkSite>
               </div>
