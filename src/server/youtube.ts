@@ -180,3 +180,9 @@ export async function situacaoAoVivo(handle: string): Promise<SituacaoAoVivo> {
     return { aoVivo, agendado, verificadoEm: new Date().toISOString() };
   }, false);
 }
+
+/** Descrição de um vídeo (1 unidade da cota): usada para achar os capítulos com a mensagem. */
+export async function descricaoDoVideo(id: string): Promise<string> {
+  const d = await api<{ items?: { snippet: { description?: string } }[] }>("videos", { part: "snippet", id });
+  return d.items?.[0]?.snippet.description ?? "";
+}

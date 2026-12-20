@@ -4,6 +4,7 @@ import { ConteudoExterno } from "./AvisoCookies";
 import { ExternalLink, MapPin, Navigation, Play, X } from "lucide-react";
 import type { Evento } from "@/lib/conteudo";
 import type { Video } from "@/server/youtube";
+import { cortesMensagens } from "@/lib/api-cortes";
 import { cn, dataCurta, diaMes, duracaoTexto, periodo } from "@/lib/utils";
 import { LinkSite } from "./Link";
 
@@ -131,7 +132,16 @@ export function seriesDosVideos(videos: Video[], max = 8) {
   return ordem.filter((r) => (conta.get(r) ?? 0) >= 2).slice(0, max);
 }
 
+/** Cortes (início/fim da mensagem de cada culto): buscados uma vez e guardados. */
+let cortesCache: Promise<Record<string, { inicio: number; fim: number }>> | null = null;
+const carregarCortes = () => (cortesCache ??= cortesMensagens().catch((): Record<string, { inicio: number; fim: number }> => { cortesCache = null; return {}; }));
+const minutos = (s: number) => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : `${m} min`; };
+
 export function PlayerVideo({ v, onFechar }: { v: Video | null; onFechar: () => void }) {
+  const [corte, setCorte] = useState<{ inicio: number; fim: number } | null>(null);
+  // null = ainda escolhendo; "completo" ou "mensagem" = tocando
+  const [modo, setModo] = useState<"completo" | "mensagem" | null>("completo");
+
   useEffect(() => {
     if (!v) return;
     const f = (e: KeyboardEvent) => e.key === "Escape" && onFechar();
@@ -139,7 +149,24 @@ export function PlayerVideo({ v, onFechar }: { v: Video | null; onFechar: () => 
     document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", f); document.body.style.overflow = ""; };
   }, [v, onFechar]);
+
+  // se o culto tem a mensagem marcada, oferece as duas opções antes de tocar
+  useEffect(() => {
+    setCorte(null);
+    if (!v) return;
+    setModo(null);
+    let ativo = true;
+    carregarCortes().then((m) => {
+      if (!ativo) return;
+      const c = m[v.id];
+      if (c) setCorte(c); else setModo("completo");
+    });
+    return () => { ativo = false; };
+  }, [v?.id]);
+
   if (!v) return null;
+  const trecho = modo === "mensagem" && corte ? `&start=${corte.inicio}&end=${corte.fim}` : "";
+  const opcao = "flex flex-1 flex-col items-start gap-1 rounded-md border border-white/20 bg-white/10 p-5 text-left text-white transition hover:border-white/50 hover:bg-white/20";
   return (
     <div className="fundo-vidro fixed inset-0 z-50 grid place-items-center bg-[#001626]/80 p-3 sm:p-8" onClick={onFechar} role="dialog" aria-modal="true" aria-label={v.titulo}>
       <div className="modal-3d w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
@@ -148,19 +175,46 @@ export function PlayerVideo({ v, onFechar }: { v: Video | null; onFechar: () => 
           <button onClick={onFechar} className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Fechar"><X size={20} /></button>
         </div>
         <div className="relative aspect-video overflow-hidden rounded-md bg-black shadow-2xl">
-          <ConteudoExterno tipo="video" link={`https://www.youtube.com/watch?v=${v.id}`}>
-            <iframe
-              src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0`}
-              title={v.titulo}
-              className="size-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
-          </ConteudoExterno>
+          {modo === null ? (
+            corte && (
+              <div className="absolute inset-0 grid place-items-center p-4 sm:p-8">
+                <div className="grid w-full max-w-2xl gap-3 sm:grid-cols-2">
+                  <button type="button" onClick={() => setModo("mensagem")} className={opcao}>
+                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Só a mensagem</span>
+                    <span className="text-xl font-bold leading-tight">Assistir à mensagem</span>
+                    <span className="text-[13px] text-white/70">{minutos(corte.fim - corte.inicio)} de pregação</span>
+                  </button>
+                  <button type="button" onClick={() => setModo("completo")} className={opcao}>
+                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Do começo ao fim</span>
+                    <span className="text-xl font-bold leading-tight">Assistir ao culto completo</span>
+                    {v.duracao > 0 && <span className="text-[13px] text-white/70">{minutos(v.duracao)} de culto</span>}
+                  </button>
+                </div>
+              </div>
+            )
+          ) : (
+            <ConteudoExterno tipo="video" link={`https://www.youtube.com/watch?v=${v.id}`}>
+              <iframe
+                key={`${v.id}-${modo}`}
+                src={`https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0${trecho}`}
+                title={v.titulo}
+                className="size-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </ConteudoExterno>
+          )}
         </div>
-        <a href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm text-white/70 hover:text-white">
-          Abrir no YouTube <ExternalLink size={14} />
-        </a>
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/70">
+          {corte && modo !== null && (
+            <button type="button" onClick={() => setModo(modo === "mensagem" ? "completo" : "mensagem")} className="font-semibold text-white underline underline-offset-4 hover:text-white/80">
+              {modo === "mensagem" ? "Ver o culto completo" : "Ver só a mensagem"}
+            </button>
+          )}
+          <a href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-white">
+            Abrir no YouTube <ExternalLink size={14} />
+          </a>
+        </div>
       </div>
     </div>
   );
