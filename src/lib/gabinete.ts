@@ -10,6 +10,8 @@ export const ASSUNTO_CURTO: Record<Assunto, string> = { pessoal: "Pessoais", adm
 
 /** Faixa semanal de atendimento: dia da semana (0 = domingo) e horas "HH:MM". */
 export type FaixaAtendimento = { dia: number; inicio: string; fim: string };
+/** Dia específico do calendário em que o pastor atende ("AAAA-MM-DD") e a faixa de horas. */
+export type DataAtendimento = { data: string; inicio: string; fim: string };
 export type Bloqueio = { id: string; de: string; ate: string; motivo?: string };
 
 export type PastorGabinete = {
@@ -22,6 +24,10 @@ export type PastorGabinete = {
   /** cadastro do pastor no aplicativo (recebe os pedidos e responde pelo app) */
   membroId?: string;
   faixas: FaixaAtendimento[];
+  /** dias avulsos do calendário (valem além da semana-padrão) */
+  datas?: DataAtendimento[];
+  /** true: o membro só pode pedir nos dias e horas definidos pelo pastor (semana-padrão + datas) */
+  restrito?: boolean;
   /** minutos de cada conversa */
   duracao: number;
   local: string;
@@ -92,28 +98,41 @@ export const PRIMEIRA_HORA = 8 * 60;
 export const ULTIMA_HORA = 21 * 60;
 export const PASSO_MIN = 30;
 
+/** Faixas de atendimento de um dia: as da semana-padrão e as marcadas nesta data do calendário. */
+export const faixasDoDia = (p: PastorGabinete, dia: string) => [
+  ...p.faixas.filter((f) => f.dia === semanaDe(dia)),
+  ...(p.datas ?? []).filter((d) => d.data === dia),
+];
+
 /**
- * Agenda aberta do pastor (dez/2026): o membro escolhe qualquer dia e horário,
- * e o pastor aprova ou não. Só fica indisponível o que já está pedido ou
- * marcado com ele, e o que já passou ou falta menos de `antecedencia` horas.
- * Os horários de atendimento cadastrados no painel viram só uma indicação
- * (`preferido`).
+ * Agenda do pastor. Por padrão é aberta: o membro escolhe qualquer dia e horário
+ * e o pastor aprova ou não; os horários cadastrados só aparecem destacados
+ * (`preferido`). Com `p.restrito` e `restringir` ligado (pedidos de membros),
+ * só existem os horários que o pastor definiu: a semana-padrão e as datas
+ * marcadas no calendário. O pastor, ao sugerir outro horário ou ver a própria
+ * agenda, não é limitado (`restringir` desligado).
+ * Fica indisponível o que já está pedido ou marcado, o que já passou e o que
+ * falta menos de `antecedencia` horas.
  */
-export function agendaDoPastor(p: PastorGabinete, pedidos: PedidoGabinete[], hoje: string, agora = Date.now(), dias = 60, antecedencia = 3, ignorar?: string): DiaAtendimento[] {
+export function agendaDoPastor(p: PastorGabinete, pedidos: PedidoGabinete[], hoje: string, agora = Date.now(), dias = 60, antecedencia = 3, ignorar?: string, restringir = false): DiaAtendimento[] {
   const ocup = ocupacoes(pedidos, p.id, ignorar);
   const dur = Math.max(15, p.duracao || 45);
+  const fechada = restringir && Boolean(p.restrito);
   const r: DiaAtendimento[] = [];
   for (let i = 0; i < dias; i++) {
     const dia = diaMais(hoje, i);
-    const faixas = p.faixas.filter((f) => f.dia === semanaDe(dia));
+    if (restringir && bloqueado(p, dia)) continue; // ausência do pastor: ninguém pede
+    const faixas = faixasDoDia(p, dia);
+    if (fechada && !faixas.length) continue;
     const horas: HorarioLivre[] = [];
     for (let m = PRIMEIRA_HORA; m <= ULTIMA_HORA; m += PASSO_MIN) {
+      const preferido = faixas.some((f) => m >= minutos(f.inicio) && m + dur <= minutos(f.fim));
+      if (fechada && !preferido) continue;
       const inicio = instante(dia, hhmm(m));
       const t = Date.parse(inicio);
       if (t < agora + antecedencia * 3600e3) continue;
       const fim = new Date(t + dur * 60e3).toISOString();
       const livre = !ocup.some((o) => t < o.fim && o.inicio < t + dur * 60e3);
-      const preferido = faixas.some((f) => m >= minutos(f.inicio) && m + dur <= minutos(f.fim));
       horas.push({ inicio, fim, hora: hhmm(m), livre, ...(preferido ? { preferido } : {}) });
     }
     if (horas.length) r.push({ dia, horas });

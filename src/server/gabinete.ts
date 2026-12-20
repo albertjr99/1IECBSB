@@ -32,7 +32,7 @@ export async function lerPastoresGabinete(): Promise<PastorGabinete[]> {
       id: m.id, nome: m.nome.replace(/\s+(Bispo|da|de|dos|das)\b.*$/i, "").trim() || m.nome, cargo: m.cargo, foto: fotoDoGabinete(m.id, m.foto),
       usuarioPainel: x.usuarioPainel ?? USUARIOS[m.id],
       ...(x.membroId ? { membroId: x.membroId } : {}),
-      faixas: x.faixas ?? [], duracao: x.duracao ?? 45, local: x.local ?? "Gabinete pastoral", bloqueios: x.bloqueios ?? [],
+      faixas: x.faixas ?? [], datas: x.datas ?? [], restrito: x.restrito ?? false, duracao: x.duracao ?? 45, local: x.local ?? "Gabinete pastoral", bloqueios: x.bloqueios ?? [],
     };
   });
 }

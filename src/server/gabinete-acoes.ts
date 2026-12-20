@@ -22,8 +22,8 @@ function fotoLeve(id: string, foto: string) {
   for (let i = 0; i < foto.length; i += 97) h = (h * 31 + foto.charCodeAt(i)) | 0;
   return `/api/lideranca-foto/${encodeURIComponent(id)}?v=${(h >>> 0).toString(36)}`;
 }
-function pastorPublico(p: PastorGabinete) {
-  return { id: p.id, nome: p.nome, cargo: p.cargo, foto: fotoLeve(p.id, p.foto), local: p.local, duracao: p.duracao, atende: true };
+function pastorPublico(p: PastorGabinete, atende = true) {
+  return { id: p.id, nome: p.nome, cargo: p.cargo, foto: fotoLeve(p.id, p.foto), local: p.local, duracao: p.duracao, atende };
 }
 /** Quem recebe os avisos do membro: quem pediu e quem vai junto. */
 const doMembro = (p: PedidoGabinete) => [p.membroId, ...(p.acompanhantes ?? []).map((a) => a.id)];
@@ -49,12 +49,16 @@ export const appGabinete = async () => {
     return ativo(a) - ativo(b) || a.inicio.localeCompare(b.inicio);
   }).map(({ lembretes: _l, ...p }) => p);
   const souPastor = pastores.find((p) => p.membroId === eu.id);
+  const { agendaDoPastor } = await import("@/lib/gabinete");
+  const { diaBrasilia } = await import("@/lib/datas");
+  // com a agenda restrita, o pastor só "atende" se tiver algum horário livre nas datas que definiu
+  const atende = (p: PastorGabinete) => !p.restrito || agendaDoPastor(p, pedidos, diaBrasilia(), Date.now(), 90, 3, undefined, true).some((d) => d.horas.some((h) => h.livre));
   // conversas em que alguém incluiu esta pessoa
   const comigo = pedidos.filter((p) => p.acompanhantes?.some((a) => a.id === eu.id) && ["aguardando", "confirmado", "sugerido"].includes(p.situacao) && Date.parse(p.fim) > Date.now())
     .sort((a, b) => a.inicio.localeCompare(b.inicio)).map(({ lembretes: _l, ...p }) => p);
   return {
     // o pastor não aparece na própria lista: com ele mesmo não se marca conversa
-    pastores: pastores.filter((p) => p.membroId !== eu.id).map(pastorPublico),
+    pastores: pastores.filter((p) => p.membroId !== eu.id).map((p) => pastorPublico(p, atende(p))),
     meus,
     comigo,
     pastor: souPastor ? { id: souPastor.id, pendentes: pedidos.filter((p) => p.pastorId === souPastor.id && p.situacao === "aguardando" && Date.parse(p.inicio) > Date.now()).length } : null,
@@ -69,7 +73,7 @@ export const appGabineteAgenda = comValidacao((d: { pastorId: string }) => d, as
   await exigirMembro();
   const p = (await lerPastoresGabinete()).find((x) => x.id === data.pastorId);
   if (!p) throw new Error("Pastor não encontrado.");
-  return { dias: agendaDoPastor(p, await lerPedidosGabinete(), diaBrasilia()) };
+  return { dias: agendaDoPastor(p, await lerPedidosGabinete(), diaBrasilia(), Date.now(), p.restrito ? 90 : 60, 3, undefined, true) };
 });
 
 /** Busca no rol de membros do app (para incluir quem vai junto): nome e foto, de 2 letras em diante. */
@@ -104,8 +108,9 @@ export const appGabinetePedir = comValidacao((d: { pastorId: string; assunto: As
   const pedidos = await lerPedidosGabinete();
   if (pedidos.some((x) => x.membroId === eu.id && x.situacao === "aguardando" && Date.parse(x.inicio) > Date.now()))
     throw new Error("Você já tem um pedido aguardando resposta. Espere o pastor responder ou cancele o pedido.");
-  const h = agendaDoPastor(p, pedidos, diaBrasilia()).flatMap((x) => x.horas).find((x) => x.inicio === new Date(data.inicio).toISOString());
-  if (!h) throw new Error("Escolha um horário a partir de 3 horas de agora, das 8h às 21h.");
+  // a trava é aqui, no servidor: quem tentar um dia ou hora fora do que o pastor definiu é recusado
+  const h = agendaDoPastor(p, pedidos, diaBrasilia(), Date.now(), p.restrito ? 90 : 60, 3, undefined, true).flatMap((x) => x.horas).find((x) => x.inicio === new Date(data.inicio).toISOString());
+  if (!h) throw new Error(p.restrito ? "Este pastor atende só nos dias e horários que ele definiu. Escolha um dos horários disponíveis." : "Escolha um horário a partir de 3 horas de agora, das 8h às 21h.");
   if (!h.livre) throw new Error("O pastor já tem uma conversa neste horário. Escolha outro.");
   let acompanhantes: { id: string; nome: string }[] = [];
   if (data.acompanhantes?.length) {
@@ -234,7 +239,7 @@ export const appGabinetePastor = async () => {
   const eu = await exigirMembro();
   const pastor = (await lerPastoresGabinete()).find((p) => p.membroId === eu.id);
   if (!pastor) throw new Error("Esta área é dos pastores.");
-  return { pastor: { ...pastorPublico(pastor), faixas: pastor.faixas, bloqueios: pastor.bloqueios }, ...(await dadosDoPastor(pastor, await lerPedidosGabinete())) };
+  return { pastor: { ...pastorPublico(pastor), faixas: pastor.faixas, bloqueios: pastor.bloqueios, datas: pastor.datas ?? [], restrito: Boolean(pastor.restrito) }, ...(await dadosDoPastor(pastor, await lerPedidosGabinete())) };
 };
 
 export const appGabineteResponder = comValidacao(validarResposta, async ({ data }) => {
