@@ -330,7 +330,7 @@ export function EstudioBoletim({ id, aoVoltar }: { id: string; aoVoltar: () => v
               subir={() => passo(-1)} descer={() => passo(1)}
               paraPagina={(pi) => { moverBloco(loc, { pi, bi: b.paginas[pi]!.blocos.length }); requestAnimationFrame(() => irPara(selBloco.id)); }}
               largura={(l) => mudarBloco(selBloco.id, (x) => { x.largura = l; })}
-              letras={(d) => mudarBloco(selBloco.id, (x) => { x.ajuste = Math.max(85, Math.min(100, (x.ajuste || 100) + d)); }, `aj:${selBloco.id}`)}
+              letras={(d) => mudarBloco(selBloco.id, (x) => { x.ajuste = Math.max(80, Math.min(130, (x.ajuste || 100) + d)); }, `aj:${selBloco.id}`)}
               inserir={() => setNovaSecao({ pagina: b.paginas[loc.pi]!.id, depoisDe: selBloco.id })}
               duplicar={() => duplicar(selBloco.id)}
               excluir={() => excluir(selBloco.id)}
@@ -496,9 +496,9 @@ function BarraFlutuante({ canvas, bloco, versao, escala, paginas, pi, abrir, sub
       <select value={bloco.largura} onChange={(e) => largura(e.target.value as Largura)} title="Largura na página" className="h-8 cursor-pointer rounded-md bg-transparent px-1.5 text-[12.5px] text-white/85 outline-none hover:bg-white/12 [&>option]:text-black">
         {LARGURAS.map((l) => <option key={l} value={l}>{LARGURA_ROTULO[l]}</option>)}
       </select>
-      <button className={bt} title="Letras menores" disabled={(bloco.ajuste || 100) <= 85} onClick={() => letras(-1)}><span className="text-[11px] font-bold">A−</span></button>
+      <button className={bt} title="Letras menores" disabled={(bloco.ajuste || 100) <= 80} onClick={() => letras(-1)}><span className="text-[11px] font-bold">A−</span></button>
       <span className="w-9 text-center text-[11.5px] tabular-nums text-white/70">{bloco.ajuste || 100}%</span>
-      <button className={bt} title="Letras maiores" disabled={(bloco.ajuste || 100) >= 100} onClick={() => letras(1)}><span className="text-[13px] font-bold">A+</span></button>
+      <button className={bt} title="Letras maiores" disabled={(bloco.ajuste || 100) >= 130} onClick={() => letras(1)}><span className="text-[13px] font-bold">A+</span></button>
       {sep}
       <button className={bt} title="Nova seção abaixo" onClick={inserir}><Plus size={15} /></button>
       <button className={bt} title="Duplicar" onClick={duplicar}><Copy size={14} /></button>

@@ -90,6 +90,19 @@ const TAREFAS: { rotulo: string; texto: string; Icone: LucideIcon; bloco?: strin
   { rotulo: "Todas as fotos", texto: "Álbuns e fotos do site, num lugar só", Icone: Images, ir: "midias", claro: true },
 ];
 
+/**
+ * Seções do menu lateral. "Pastoral" reúne o que é exclusivo do pastor (Boletim e
+ * Gabinete pastoral); o resto fica agrupado por assunto.
+ */
+const GRUPOS_MENU: { titulo: string; ids: string[] }[] = [
+  { titulo: "Pastoral", ids: ["boletim", "gabinete"] },
+  { titulo: "Pessoas", ids: ["secretaria", "membros"] },
+  { titulo: "Vida da igreja", ids: ["escalas", "ebd", "deliberacao"] },
+  { titulo: "Site e criação", ids: ["editar-site", "midias", "menu", "agentes"] },
+  { titulo: "Sistema", ids: ["suporte", "alteracoes", "usuarios", "atividades"] },
+];
+const grupoDe = (id: string) => GRUPOS_MENU.find((g) => g.ids.includes(id))?.titulo ?? "Site";
+
 /** Itens que aparecem no menu, apagados, para todos: ainda não abrem. */
 const EM_BREVE = new Set(["agentes"]);
 const SISTEMA: ItemNav[] = [
@@ -274,7 +287,7 @@ function Painel() {
 
   const def = SECOES.find((s) => s.id === secao);
   const itemAtual: ItemNav | undefined = def ?? [EDITAR_SITE, MIDIAS, ...MODULOS, ...CRIACAO, ...SISTEMA].find((m) => m.id === secao);
-  const grupoAtual = def || secao === "editar-site" || secao === "midias" ? "Site" : MODULOS.some((m) => m.id === secao) ? "Igreja" : CRIACAO.some((m) => m.id === secao) ? "Criação" : "Sistema";
+  const grupoAtual = def ? "Site e criação" : grupoDe(secao);
   const caminhoPrevia = def?.previa ?? "/";
   const [base, ancora] = caminhoPrevia.split("#");
   const srcPrevia = `${base}?previa=1${ancora ? `#${ancora}` : ""}`;
@@ -547,13 +560,11 @@ function Lateral({
   sessao: { nome: string; papel: string; foto?: string }; tema: "claro" | "escuro"; aoTema: () => void; aoSair: () => void; aoBuscar: () => void;
   liberado: (id: string) => boolean; aoMinhaSenha: () => void; selos?: Record<string, number>;
 }) {
-  const grupos: { titulo: string; itens: ItemNav[] }[] = [
-    { titulo: "Igreja", itens: MODULOS },
-    { titulo: "Criação", itens: CRIACAO },
-    // uma entrada só para o conteúdo; cores e menu (só administração) à parte
-    { titulo: "Site", itens: [EDITAR_SITE, MIDIAS, ...SECOES.filter((x) => x.id === "menu")] },
-    { titulo: "Sistema", itens: SISTEMA },
-  ];
+  const todosItens = [...MODULOS, ...CRIACAO, EDITAR_SITE, MIDIAS, ...SECOES.filter((x) => x.id === "menu"), ...SISTEMA];
+  const grupos: { titulo: string; itens: ItemNav[] }[] = GRUPOS_MENU.map((g) => ({
+    titulo: g.titulo,
+    itens: g.ids.map((id) => todosItens.find((it) => it.id === id)).filter((it): it is ItemNav => Boolean(it)),
+  }));
   // "em breve" aparece no grupo para quem teria acesso; o resto fora do perfil vai para "Outras áreas"
   const podeVer = (id: string) => pode(sessao.papel, areaDoItem(id));
   // ferramentas só da administração nem aparecem para os outros perfis
@@ -734,12 +745,12 @@ function PaletaBusca({ aoFechar, ir, alteradas, liberado }: { aoFechar: () => vo
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const todos: (ItemNav & { grupo: string })[] = [
-    ...MODULOS.map((m) => ({ ...m, grupo: "Igreja" })),
-    ...CRIACAO.map((m) => ({ ...m, grupo: "Criação" })),
-    { ...EDITAR_SITE, grupo: "Site" },
-    { ...MIDIAS, grupo: "Site" },
-    ...SECOES.map((s) => ({ ...s, grupo: "Site" })),
-    ...SISTEMA.map((s) => ({ ...s, grupo: "Sistema" })),
+    ...MODULOS.map((m) => ({ ...m, grupo: grupoDe(m.id) })),
+    ...CRIACAO.map((m) => ({ ...m, grupo: grupoDe(m.id) })),
+    { ...EDITAR_SITE, grupo: grupoDe("editar-site") },
+    { ...MIDIAS, grupo: grupoDe("midias") },
+    ...SECOES.map((s) => ({ ...s, grupo: "Site e criação" })),
+    ...SISTEMA.map((s) => ({ ...s, grupo: grupoDe(s.id) })),
   ];
   const norm = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const lista = todos.filter((t) => liberado(t.id) && (!q || norm(`${t.rotulo} ${t.descricao ?? ""}`).includes(norm(q))));

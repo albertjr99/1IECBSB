@@ -518,16 +518,42 @@ function PaginaView({ boletim, pagina, n, marcarTransbordo = false, aoSelecionar
     if (!el) return;
     const medir = () => {
       const blocos = el.querySelector<HTMLElement>(".bol-blocos");
-      // altura real do conteúdo (offsetHeight ignora molduras de seleção do editor)
-      const usado = blocos ? blocos.offsetTop + blocos.offsetHeight : el.scrollHeight;
+      // altura natural do conteúdo: soma das linhas de blocos (não muda quando o
+      // CSS reparte a sobra entre elas) e, nas colunas da pastoral, só o que o
+      // texto de fato ocupa nas duas colunas.
+      let usado = el.scrollHeight;
+      if (blocos) {
+        const linhas = new Map<number, number>();
+        Array.from(blocos.children).forEach((c) => {
+          const h = c as HTMLElement;
+          const k = Math.round(h.offsetTop);
+          linhas.set(k, Math.max(linhas.get(k) ?? 0, h.offsetHeight));
+        });
+        const gap = parseFloat(getComputedStyle(blocos).rowGap) || 0;
+        let natural = Array.from(linhas.values()).reduce((a, b) => a + b, 0) + gap * Math.max(0, linhas.size - 1);
+        const fluxo = blocos.querySelector<HTMLElement>(".bol-fluxo");
+        const cols = fluxo ? (Array.from(fluxo.children) as HTMLElement[]) : [];
+        if (fluxo && cols.length === 2) {
+          let topo = 0;
+          for (let n: HTMLElement | null = fluxo; n && n !== el; n = n.offsetParent as HTMLElement | null) topo += n.offsetTop;
+          const alt = el.clientHeight - topo - 2;
+          if (fluxo.offsetHeight <= alt + 1) {
+            const area = (c: HTMLElement) => c.offsetWidth * c.offsetHeight;
+            const total = (cols[0]!.offsetWidth + cols[1]!.offsetWidth) * alt;
+            const f = total > 0 ? Math.min(1, (area(cols[0]!) + area(cols[1]!)) / total) : 1;
+            natural -= Math.max(0, fluxo.offsetHeight - f * alt);
+          }
+        }
+        usado = blocos.offsetTop + natural;
+      }
       const pct = el.clientHeight ? (usado / el.clientHeight) * 100 : 0;
-      setTransborda(Math.round(pct) > 100);
-      ocupacaoRef.current?.(pagina.id, Math.round(pct));
+      setTransborda(pct > 100.4);
+      ocupacaoRef.current?.(pagina.id, Math.round(pct * 10) / 10);
     };
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
-    Array.from(el.querySelectorAll(".bol-blocos > *, .bol-pilha > *")).forEach((c) => ro.observe(c));
+    Array.from(el.querySelectorAll(".bol-blocos > *, .bol-pilha > *, .bol-fluxo > .bol-col")).forEach((c) => ro.observe(c));
     document.fonts?.ready.then(medir);
     const t = setTimeout(medir, 120);
     return () => { ro.disconnect(); clearTimeout(t); };
@@ -562,7 +588,7 @@ function PaginaView({ boletim, pagina, n, marcarTransbordo = false, aoSelecionar
   const primeiraComAvisos = boletim.paginas.find((p) => p.blocos.some((b) => b.tipo === "avisos"))?.id === pagina.id;
 
   return (
-    <section className={`bol-pagina ${ehPaginaDeTabelas(pagina) ? "bol-pg-tabelas" : ""} ${faixa ? "bol-com-faixa" : ""}`} data-pagina={n} data-pagina-id={pagina.id}>
+    <section className={`bol-pagina ${ehPaginaDeTabelas(pagina) ? "bol-pg-tabelas" : ""} ${faixa ? "bol-com-faixa" : ""} ${blocos.some((b) => b.tipo === "artigo" && b.colunas === 2) ? "" : "bol-reparte"}`} data-pagina={n} data-pagina-id={pagina.id}>
       {n === 1 && <Capa boletim={boletim} />}
       <div className="bol-corpo" ref={corpo} style={{ overflow: "hidden" }}>
         {n > 1 && (

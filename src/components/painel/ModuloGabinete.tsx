@@ -5,12 +5,13 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CampoData } from "@/components/CampoData";
-import { Briefcase, CalendarOff, Check, ChevronLeft, ChevronRight, Clock, Loader2, Lock, Plus, RefreshCw, Settings2, Smartphone, Trash2, X } from "lucide-react";
+import { Briefcase, CalendarOff, Check, ChevronLeft, ChevronRight, Clock, Copy, Loader2, Lock, MapPin, Plus, RefreshCw, Settings2, Smartphone, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { gabPainel, gabPainelConfig, gabPainelResponder } from "@/lib/api-gabinete";
 import { ASSUNTO_CURTO, NOMES_DIAS, type Bloqueio, type DiaAtendimento, type FaixaAtendimento, type PedidoGabinete } from "@/lib/gabinete";
 import { emBrasilia, diaBrasilia, dataBR } from "@/lib/datas";
 import { cn } from "@/lib/utils";
+import { Avatar } from "./Avatar";
 import { Camada } from "./Camada";
 import "./secretaria/secretaria.css";
 
@@ -316,6 +317,45 @@ function Semana({ ag }: { ag: Agenda }) {
   );
 }
 
+/* ─── Horários de atendimento ─────────────────────────────────────────────── */
+
+const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0];
+const DIAS_UTEIS = [1, 2, 3, 4, 5];
+const PERIODOS = [
+  { rotulo: "Manhã", inicio: "08:00", fim: "12:00" },
+  { rotulo: "Tarde", inicio: "14:00", fim: "18:00" },
+  { rotulo: "Noite", inicio: "19:00", fim: "21:00" },
+];
+const DURACOES = [20, 30, 45, 60, 90];
+/** régua do dia: 7h às 22h */
+const REGUA_DE = 7 * 60, REGUA_ATE = 22 * 60;
+
+const minutosDe = (h: string) => { const [a, b] = h.split(":").map(Number); return (a || 0) * 60 + (b || 0); };
+const durTexto = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? p2(m % 60) : ""}` : `${m} min`);
+const faixaValida = (f: FaixaAtendimento) => Boolean(f.inicio && f.fim) && minutosDe(f.fim) > minutosDe(f.inicio);
+const sobrepoe = (a: FaixaAtendimento, b: FaixaAtendimento) => minutosDe(a.inicio) < minutosDe(b.fim) && minutosDe(b.inicio) < minutosDe(a.fim);
+
+function Chave({ ligada, aoMudar, rotulo }: { ligada: boolean; aoMudar: (v: boolean) => void; rotulo: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={ligada} aria-label={rotulo} onClick={() => aoMudar(!ligada)} className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", ligada ? "bg-p-acento" : "bg-p-borda")}>
+      <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", ligada ? "left-[22px]" : "left-0.5")} />
+    </button>
+  );
+}
+
+/** Régua de 7h às 22h com as faixas do dia desenhadas. */
+function Regua({ faixas }: { faixas: FaixaAtendimento[] }) {
+  const total = REGUA_ATE - REGUA_DE;
+  return (
+    <div className="relative h-2 overflow-hidden rounded-full bg-p-borda/60" aria-hidden>
+      {faixas.filter(faixaValida).map((f, i) => {
+        const de = Math.max(REGUA_DE, minutosDe(f.inicio)), ate = Math.min(REGUA_ATE, minutosDe(f.fim));
+        return <span key={i} className="absolute inset-y-0 rounded-full bg-p-acento" style={{ left: `${((de - REGUA_DE) / total) * 100}%`, width: `${Math.max(1.5, ((ate - de) / total) * 100)}%` }} />;
+      })}
+    </div>
+  );
+}
+
 function JanelaHorarios({ ag, membros, aoFechar, aoSalvar }: { ag: Agenda; membros: { id: string; nome: string }[]; aoFechar: () => void; aoSalvar: () => void }) {
   const [faixas, setFaixas] = useState<FaixaAtendimento[]>(ag.pastor.faixas);
   const [duracao, setDuracao] = useState(ag.pastor.duracao);
@@ -327,66 +367,151 @@ function JanelaHorarios({ ag, membros, aoFechar, aoSalvar }: { ag: Agenda; membr
   // sugere o cadastro do app pelo nome do pastor
   const palavras = ag.pastor.nome.replace(/^Pr\.?\s*/i, "").toLowerCase().split(" ").filter((w) => w.length > 2);
   const sugestao = !membroId ? membros.find((m) => palavras.every((w) => m.nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(w.normalize("NFD").replace(/[̀-ͯ]/g, "")))) : undefined;
+
   const mudar = (i: number, x: Partial<FaixaAtendimento>) => setFaixas((l) => l.map((f, k) => (k === i ? { ...f, ...x } : f)));
+  const doDia = (dia: number) => faixas.map((f, i) => ({ f, i })).filter((x) => x.f.dia === dia).sort((a, b) => minutosDe(a.f.inicio) - minutosDe(b.f.inicio));
+  const ligarDia = (dia: number, ligar: boolean) => setFaixas((l) => (ligar ? [...l, { dia, inicio: PERIODOS[1]!.inicio, fim: PERIODOS[1]!.fim }] : l.filter((f) => f.dia !== dia)));
+  const copiar = (dia: number, destinos: number[]) => setFaixas((l) => {
+    const origem = l.filter((f) => f.dia === dia);
+    return [...l.filter((f) => !destinos.includes(f.dia) || f.dia === dia), ...destinos.filter((d) => d !== dia).flatMap((d) => origem.map((f) => ({ ...f, dia: d })))];
+  });
+
+  const invalidas = faixas.filter((f) => !faixaValida(f)).length;
+  const conflito = ORDEM_DIAS.some((dia) => { const l = faixas.filter((f) => f.dia === dia && faixaValida(f)); return l.some((a, i) => l.some((b, k) => k > i && sobrepoe(a, b))); });
+  const validas = faixas.filter(faixaValida);
+  const minutosSemana = validas.reduce((t, f) => t + (minutosDe(f.fim) - minutosDe(f.inicio)), 0);
+  const conversas = validas.reduce((t, f) => t + Math.floor((minutosDe(f.fim) - minutosDe(f.inicio)) / duracao), 0);
+  const diasAtende = new Set(validas.map((f) => f.dia)).size;
+
   const salvar = async () => {
     setSalvando(true);
-    try { await gabPainelConfig({ data: { pastorId: ag.pastor.id, faixas, duracao, local, membroId: membroId || null, bloqueios } }); toast.success("Agenda salva. Os horários já aparecem no app."); aoSalvar(); }
+    try {
+      const limpas = [...validas].sort((a, b) => ORDEM_DIAS.indexOf(a.dia) - ORDEM_DIAS.indexOf(b.dia) || minutosDe(a.inicio) - minutosDe(b.inicio));
+      await gabPainelConfig({ data: { pastorId: ag.pastor.id, faixas: limpas, duracao, local, membroId: membroId || null, bloqueios } });
+      toast.success("Agenda salva. Os horários já aparecem no app.");
+      aoSalvar();
+    }
     catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setSalvando(false); }
   };
+
+  const titulo = (t: string, dica?: string) => (
+    <div>
+      <h3 className="text-[15px] font-bold text-p-texto">{t}</h3>
+      {dica && <p className="mt-0.5 text-[13px] leading-snug text-p-suave">{dica}</p>}
+    </div>
+  );
+
   return (
-    <Janela titulo={`Horários de atendimento · ${ag.pastor.nome}`} aoFechar={aoFechar} largura="max-w-[760px]">
-      <div className="grid gap-6">
-        <section className="grid gap-2.5">
-          <h3 className="text-[14px] font-bold text-p-texto">Horários de preferência <span className="font-normal text-p-suave">(opcional)</span></h3>
-          <p className="-mt-1 text-[13px] text-p-suave">Os membros podem pedir qualquer dia, das 8h às 21h, e o pastor aprova ou não. Os horários daqui só aparecem destacados para quem marca.</p>
-          {[1, 2, 3, 4, 5, 6, 0].map((dia) => {
-            const doDia = faixas.map((f, i) => ({ f, i })).filter((x) => x.f.dia === dia);
-            return (
-              <div key={dia} className="flex flex-wrap items-center gap-2 rounded-2xl bg-p-realce/60 px-3 py-2">
-                <span className="w-[78px] text-[13.5px] font-semibold text-p-texto">{NOMES_DIAS[dia]}</span>
-                {!doDia.length && <span className="text-[13px] text-p-suave">sem preferência</span>}
-                {doDia.map(({ f, i }) => (
-                  <span key={i} className="flex items-center gap-1.5 rounded-full bg-p-superficie px-2 py-1 ring-1 ring-p-borda">
-                    <input type="time" value={f.inicio} onChange={(e) => mudar(i, { inicio: e.target.value })} className="w-[92px] bg-transparent text-[13.5px] outline-none" aria-label={`Início de ${NOMES_DIAS[dia]}`} />
-                    <span className="text-p-suave">às</span>
-                    <input type="time" value={f.fim} onChange={(e) => mudar(i, { fim: e.target.value })} className="w-[92px] bg-transparent text-[13.5px] outline-none" aria-label={`Fim de ${NOMES_DIAS[dia]}`} />
-                    <button onClick={() => setFaixas((l) => l.filter((_, k) => k !== i))} className="grid size-7 place-items-center rounded-full text-p-suave hover:bg-p-realce" aria-label="Tirar faixa"><X size={14} /></button>
-                  </span>
+    <Janela titulo="Horários de atendimento" aoFechar={aoFechar} largura="max-w-[860px]">
+      <div className="grid gap-7">
+        {/* quem é, e o resumo da semana */}
+        <section className="flex flex-wrap items-center gap-4 rounded-2xl bg-p-realce/60 p-4">
+          <Avatar nome={ag.pastor.nome} foto={ag.pastor.foto} tamanho={56} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[17px] font-bold text-p-texto">{ag.pastor.nome}</p>
+            <p className="text-[13px] text-p-suave">{validas.length ? `Atende em ${diasAtende} ${diasAtende === 1 ? "dia" : "dias"} da semana` : "Nenhum horário de preferência marcado"}</p>
+          </div>
+          <dl className="flex gap-5 text-right">
+            <div><dt className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-p-suave">Por semana</dt><dd className="ef-num text-[20px] font-bold text-p-texto">{durTexto(minutosSemana)}</dd></div>
+            <div><dt className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-p-suave">Conversas</dt><dd className="ef-num text-[20px] font-bold text-p-texto">{conversas}</dd></div>
+          </dl>
+        </section>
+
+        {/* a semana */}
+        <section className="grid gap-3">
+          {titulo("Semana de atendimento", "Ligue os dias em que costuma atender e ajuste as faixas. Os membros podem pedir qualquer dia, das 8h às 21h, e você aprova ou não; estes horários só aparecem destacados para quem marca.")}
+          <ul className="grid gap-2.5">
+            {ORDEM_DIAS.map((dia) => {
+              const linhas = doDia(dia);
+              const ligado = linhas.length > 0;
+              return (
+                <li key={dia} className={cn("rounded-2xl border p-3.5 transition-colors sm:p-4", ligado ? "border-p-borda bg-p-superficie" : "border-transparent bg-p-realce/50")}>
+                  <div className="flex items-center gap-3">
+                    <Chave ligada={ligado} aoMudar={(v) => ligarDia(dia, v)} rotulo={`Atender ${NOMES_DIAS[dia]}`} />
+                    <span className={cn("w-[84px] text-[14.5px] font-semibold", ligado ? "text-p-texto" : "text-p-suave")}>{NOMES_DIAS[dia]}</span>
+                    {!ligado && <span className="text-[13px] text-p-suave">Sem horário de preferência</span>}
+                    {ligado && (
+                      <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+                        {DIAS_UTEIS.includes(dia) && <button onClick={() => copiar(dia, DIAS_UTEIS)} className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold text-p-acento hover:bg-p-realce" title="Repete estas faixas de segunda a sexta"><Copy size={13} /> Copiar para seg–sex</button>}
+                        <button onClick={() => setFaixas((l) => [...l, { dia, inicio: "19:00", fim: "21:00" }])} className="flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold text-p-acento hover:bg-p-realce"><Plus size={13} /> Outra faixa</button>
+                      </div>
+                    )}
+                  </div>
+                  {ligado && (
+                    <div className="mt-3 grid gap-2.5 sm:pl-14">
+                      {linhas.map(({ f, i }) => {
+                        const ruim = !faixaValida(f);
+                        const choca = !ruim && linhas.some((o) => o.i !== i && faixaValida(o.f) && sobrepoe(f, o.f));
+                        return (
+                          <div key={i} className="flex flex-wrap items-center gap-2">
+                            <span className={cn("flex items-center gap-2 rounded-xl bg-p-realce/70 px-3 py-1.5 ring-1", ruim || choca ? "ring-[rgba(220,80,60,0.6)]" : "ring-p-borda")}>
+                              <input type="time" value={f.inicio} onChange={(e) => mudar(i, { inicio: e.target.value })} className="w-[84px] bg-transparent text-[14px] font-semibold tabular-nums outline-none" aria-label={`Início, ${NOMES_DIAS[dia]}`} />
+                              <span className="text-p-suave">até</span>
+                              <input type="time" value={f.fim} onChange={(e) => mudar(i, { fim: e.target.value })} className="w-[84px] bg-transparent text-[14px] font-semibold tabular-nums outline-none" aria-label={`Fim, ${NOMES_DIAS[dia]}`} />
+                            </span>
+                            <span className="hidden gap-1 sm:flex">
+                              {PERIODOS.map((pr) => <button key={pr.rotulo} onClick={() => mudar(i, { inicio: pr.inicio, fim: pr.fim })} className={cn("rounded-full px-2.5 py-1 text-[12px] font-semibold transition", f.inicio === pr.inicio && f.fim === pr.fim ? "bg-p-acento text-white" : "text-p-suave ring-1 ring-p-borda hover:text-p-texto")}>{pr.rotulo}</button>)}
+                            </span>
+                            {(ruim || choca) && <span className="text-[12px] font-semibold text-[rgb(200,70,50)]">{ruim ? "O fim precisa ser depois do início" : "Cruza com outra faixa"}</span>}
+                            <button onClick={() => setFaixas((l) => l.filter((_, k) => k !== i))} className="ml-auto grid size-8 place-items-center rounded-full text-p-suave hover:bg-p-realce" aria-label="Tirar faixa"><X size={15} /></button>
+                          </div>
+                        );
+                      })}
+                      <div>
+                        <Regua faixas={linhas.map((x) => x.f)} />
+                        <div className="mt-1 flex justify-between text-[10.5px] tabular-nums text-p-suave"><span>7h</span><span>10h</span><span>13h</span><span>16h</span><span>19h</span><span>22h</span></div>
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        {/* conversa */}
+        <section className="grid gap-4">
+          {titulo("Cada conversa")}
+          <div className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-end">
+            <div>
+              <span className="mb-1.5 block text-[13px] font-semibold text-p-texto">Duração</span>
+              <div className="inline-flex flex-wrap gap-1.5 rounded-full bg-p-realce/70 p-1" role="radiogroup" aria-label="Duração de cada conversa">
+                {DURACOES.concat(DURACOES.includes(duracao) ? [] : [duracao]).sort((a, b) => a - b).map((m) => (
+                  <button key={m} role="radio" aria-checked={duracao === m} onClick={() => setDuracao(m)} className={cn("h-9 rounded-full px-3.5 text-[13.5px] font-semibold transition", duracao === m ? "bg-p-acento text-white shadow" : "text-p-texto-2 hover:bg-p-superficie")}>{durTexto(m)}</button>
                 ))}
-                <button onClick={() => setFaixas((l) => [...l, { dia, inicio: "14:00", fim: "18:00" }])} className="ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-semibold text-p-acento hover:bg-p-superficie"><Plus size={14} /> {doDia.length ? "Outra faixa" : "Atender"}</button>
               </div>
-            );
-          })}
-        </section>
-        <section className="grid gap-4 sm:grid-cols-2">
-          <label className="grid gap-1.5 text-[13px] font-semibold text-p-texto">Cada conversa
-            <select value={duracao} onChange={(e) => setDuracao(Number(e.target.value))} className="ef-campo !rounded-xl">
-              {[20, 30, 40, 45, 50, 60, 90].map((m) => <option key={m} value={m}>{m} minutos</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1.5 text-[13px] font-semibold text-p-texto">Onde
-            <input value={local} onChange={(e) => setLocal(e.target.value)} className="ef-campo !rounded-xl" placeholder="Gabinete pastoral" />
-          </label>
-        </section>
-        <section className="grid gap-2.5">
-          <h3 className="text-[14px] font-bold text-p-texto">Datas bloqueadas</h3>
-          <p className="text-[12.5px] text-p-suave">Viagens, férias ou compromissos: nesses dias não aparece horário no app.</p>
-          {bloqueios.map((b) => (
-            <div key={b.id} className="flex items-center gap-3 rounded-2xl bg-p-realce/60 px-3 py-2 text-[13.5px]">
-              <CalendarOff size={16} className="text-p-suave" />
-              <span className="flex-1">{dataBR(b.de)}{b.ate !== b.de ? ` a ${dataBR(b.ate)}` : ""}{b.motivo ? ` · ${b.motivo}` : ""}</span>
-              <button onClick={() => setBloqueios((l) => l.filter((x) => x.id !== b.id))} className="grid size-8 place-items-center rounded-full text-p-suave hover:bg-p-superficie" aria-label="Tirar bloqueio"><Trash2 size={15} /></button>
             </div>
-          ))}
-          <div className="flex flex-wrap items-end gap-2">
+            <label className="grid gap-1.5 text-[13px] font-semibold text-p-texto">Onde
+              <span className="relative"><MapPin size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-p-suave" /><input value={local} onChange={(e) => setLocal(e.target.value)} className="ef-campo !rounded-xl !pl-10" placeholder="Gabinete pastoral" /></span>
+            </label>
+          </div>
+        </section>
+
+        {/* ausências */}
+        <section className="grid gap-3">
+          {titulo("Ausências", "Viagens, férias ou compromissos: nesses dias não aparece horário no app.")}
+          {bloqueios.length > 0 && (
+            <ul className="grid gap-2">
+              {bloqueios.map((b) => (
+                <li key={b.id} className="flex items-center gap-3 rounded-2xl bg-p-realce/60 px-3.5 py-2.5 text-[14px]">
+                  <CalendarOff size={16} className="shrink-0 text-p-suave" />
+                  <span className="min-w-0 flex-1"><b className="font-semibold text-p-texto">{dataBR(b.de)}{b.ate !== b.de ? ` a ${dataBR(b.ate)}` : ""}</b>{b.motivo && <span className="text-p-suave"> · {b.motivo}</span>}</span>
+                  <button onClick={() => setBloqueios((l) => l.filter((x) => x.id !== b.id))} className="grid size-8 place-items-center rounded-full text-p-suave hover:bg-p-superficie" aria-label="Tirar ausência"><Trash2 size={15} /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-dashed border-p-borda p-3">
             <label className="grid gap-1 text-[12px] font-semibold text-p-suave">De<CampoData value={novo.de} onChange={(v) => setNovo({ ...novo, de: v, ate: novo.ate || v })} className="ef-campo !h-10 !rounded-xl" /></label>
             <label className="grid gap-1 text-[12px] font-semibold text-p-suave">Até<CampoData value={novo.ate} min={novo.de} onChange={(v) => setNovo({ ...novo, ate: v })} className="ef-campo !h-10 !rounded-xl" /></label>
             <label className="grid min-w-[160px] flex-1 gap-1 text-[12px] font-semibold text-p-suave">Motivo (opcional)<input value={novo.motivo} onChange={(e) => setNovo({ ...novo, motivo: e.target.value })} className="ef-campo !h-10 !rounded-xl" placeholder="Férias" /></label>
-            <button disabled={!novo.de} onClick={() => { setBloqueios((l) => [...l, { id: `n${Date.now()}`, de: novo.de, ate: novo.ate || novo.de, motivo: novo.motivo }]); setNovo({ de: "", ate: "", motivo: "" }); }} className="ef-btn ef-btn-sec !h-10 !rounded-full"><Plus size={15} /> Bloquear</button>
+            <button disabled={!novo.de} onClick={() => { setBloqueios((l) => [...l, { id: `n${Date.now()}`, de: novo.de, ate: novo.ate || novo.de, motivo: novo.motivo }]); setNovo({ de: "", ate: "", motivo: "" }); }} className="ef-btn ef-btn-sec !h-10 !rounded-full"><Plus size={15} /> Adicionar</button>
           </div>
         </section>
+
+        {/* app */}
         <section className="grid gap-2 rounded-2xl bg-p-realce/60 p-4">
-          <h3 className="flex items-center gap-2 text-[14px] font-bold text-p-texto"><Smartphone size={16} /> Login do pastor no aplicativo</h3>
+          <h3 className="flex items-center gap-2 text-[14.5px] font-bold text-p-texto"><Smartphone size={16} /> Login do pastor no aplicativo</h3>
           <p className="text-[12.5px] text-p-suave">Com o login ligado, o pastor recebe os pedidos no celular e responde pelo app também.</p>
           <select value={membroId} onChange={(e) => setMembroId(e.target.value)} className="ef-campo !rounded-xl">
             <option value="">Sem login no app (responde só pelo painel)</option>
@@ -394,7 +519,9 @@ function JanelaHorarios({ ag, membros, aoFechar, aoSalvar }: { ag: Agenda; membr
           </select>
           {sugestao && <button onClick={() => setMembroId(sugestao.id)} className="justify-self-start text-[12.5px] font-semibold text-p-acento underline underline-offset-2">Usar {sugestao.nome}?</button>}
         </section>
-        <div className="flex justify-end gap-2 border-t border-p-borda pt-4">
+
+        <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-3 border-t border-p-borda bg-p-superficie px-6 py-4">
+          {(invalidas > 0 || conflito) && <span className="mr-auto text-[12.5px] font-semibold text-[rgb(200,70,50)]">{invalidas > 0 ? "Há faixa com o fim antes do início; ela não será salva." : "Há faixas que se cruzam no mesmo dia."}</span>}
           <button onClick={aoFechar} className="ef-btn ef-btn-fantasma !h-11 !rounded-full">Cancelar</button>
           <button disabled={salvando} onClick={salvar} className="ef-btn ef-btn-pri !h-11 !rounded-full">{salvando ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Salvar agenda</button>
         </div>

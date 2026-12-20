@@ -1,6 +1,6 @@
 import { dataComDia } from "@/lib/datas";
 import { useMemo, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Clock, MapPin } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import type { Evento } from "@/lib/conteudo";
 import { cn, hojeISO, periodo } from "@/lib/utils";
 import { LinkSite } from "./Link";
@@ -215,9 +215,7 @@ export function CalendarioEventos({ eventos }: { eventos: Evento[] }) {
                 <h4 className="text-[1.35rem] font-bold leading-snug tracking-[-0.01em] text-marca">{ev.titulo}</h4>
                 <ul className="mt-4 grid gap-2 border-l-2 border-marca-suave pl-3 text-[14px] text-tinta">
                   <li className="flex gap-2.5"><Clock size={16} className="mt-[3px] shrink-0 text-marca" />{periodo(ev.data, ev.dataFim)}{ev.horario && ` · ${ev.horario}`}</li>
-                  {ev.local && <li className="flex gap-2.5"><MapPin size={16} className="mt-[3px] shrink-0 text-marca" />{ev.local}</li>}
                 </ul>
-                {ev.descricao && <p className="texto-justificado mt-4 line-clamp-6 whitespace-pre-line text-[14.5px] leading-relaxed text-tinta">{ev.descricao}</p>}
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <a href={linkAgenda(ev)} target="_blank" rel="noopener noreferrer" className="btn-primario !h-10 !px-4"><CalendarPlus size={15} /> Salvar na agenda</a>
                   {ev.link && <LinkSite para={ev.link} className="text-[12px] font-bold uppercase tracking-[0.14em] text-marca hover:text-marca-funda">{ev.rotuloLink || "Saiba mais"} →</LinkSite>}

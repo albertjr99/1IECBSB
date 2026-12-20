@@ -66,6 +66,8 @@
 .bol-pilha-dir { flex: 1; }
 .bol-pilha > * { width: 100% !important; }
 .bol-pg-tabelas .bol-blocos { row-gap: 8pt; }
+/* páginas sem colunas corridas: a pequena sobra vira respiro entre as seções, nunca um vazio no pé */
+.bol-reparte .bol-blocos { flex: 1 1 auto; align-content: space-between; }
 .bol-pagina.bol-com-faixa { padding-bottom: 104pt; }
 
 /* ─── Topo da primeira página ─── */
