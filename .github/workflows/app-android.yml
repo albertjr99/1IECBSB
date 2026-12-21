@@ -10,8 +10,17 @@
 # instalar a nova ao abrir o app.
 name: App Android
 
+# Google Play: rode manualmente (Actions → App Android → Run workflow) com canal = play.
+# Gera só o AAB (sem a atualização por APK, que a Play não permite), sem mexer em
+# public/app/versao-android.json.
 on:
   workflow_dispatch:
+    inputs:
+      canal:
+        description: "apk = arquivo instalado direto (padrão) | play = pacote AAB para a Google Play"
+        type: choice
+        options: [apk, play]
+        default: apk
   push:
     branches: [main]
     paths:
@@ -29,6 +38,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      IECB_CANAL: ${{ inputs.canal || 'apk' }}
     defaults:
       run:
         working-directory: aplicativo
@@ -75,7 +86,7 @@ jobs:
           IECB_UPLOAD_STORE_PASSWORD: ${{ secrets.IECB_UPLOAD_STORE_PASSWORD }}
           IECB_UPLOAD_KEY_ALIAS: ${{ secrets.IECB_UPLOAD_KEY_ALIAS }}
           IECB_UPLOAD_KEY_PASSWORD: ${{ secrets.IECB_UPLOAD_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease bundleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
+        run: ./gradlew $([ "$IECB_CANAL" = play ] && echo "bundleRelease" || echo "assembleRelease bundleRelease") --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64
 
       - name: Juntar os arquivos
         run: |
@@ -83,13 +94,13 @@ jobs:
           CODIGO=$(node -p "require('./app.json').expo.android.versionCode")
           mkdir -p ../saida
           SUF=$([ "$ASSINADO" = 1 ] && echo "" || echo "-sem-assinatura")
-          cp android/app/build/outputs/apk/release/*.apk "../saida/iecb-membros-$VERSAO$SUF.apk"
+          [ "$IECB_CANAL" = play ] || cp android/app/build/outputs/apk/release/*.apk "../saida/iecb-membros-$VERSAO$SUF.apk"
           cp android/app/build/outputs/bundle/release/*.aab "../saida/iecb-membros-$VERSAO$SUF.aab"
           if [ "$ASSINADO" = 0 ]; then
             BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
             cp "$BT/lib/apksigner.jar" ../saida/apksigner.jar
           fi
-          echo "TAG=app-android-v$VERSAO-$CODIGO-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "TAG=app-android-$IECB_CANAL-v$VERSAO-$CODIGO-${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
           echo "VERSAO=$VERSAO" >> "$GITHUB_ENV"
           echo "CODIGO=$CODIGO" >> "$GITHUB_ENV"
           ls -la ../saida
@@ -103,7 +114,7 @@ jobs:
           gh release create "$TAG" ../saida/* --title "App Android $VERSAO (build ${GITHUB_RUN_NUMBER})" --notes "$NOTA" --prerelease
 
       - name: Avisar os aparelhos (atualização obrigatória)
-        if: env.ASSINADO == '1'
+        if: env.ASSINADO == '1' && env.IECB_CANAL != 'play'
         working-directory: .
         run: |
           export URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/iecb-membros-$VERSAO.apk"

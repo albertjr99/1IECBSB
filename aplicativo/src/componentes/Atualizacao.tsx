@@ -1,6 +1,7 @@
 /**
  * Atualização obrigatória.
- * - Android (APK fora da loja): ao abrir e ao voltar para o app, consulta
+ * - Android (APK fora da loja; não vale na versão da Google Play, que se atualiza
+ *   só pela loja): ao abrir e ao voltar para o app, consulta
  *   /app/versao-android.json no site. Se houver versão mais nova marcada como
  *   obrigatória, mostra uma tela que bloqueia o app até instalar a nova.
  * - iPhone (tela de início): a página é sempre a do site; quando sai versão
@@ -18,13 +19,15 @@ import { Botao, Logo } from "./ui";
 type Versao = { versionCode: number; versao: string; url: string; obrigatoria?: boolean; novidades?: string };
 
 const meuCodigo = () => Number((Constants.expoConfig?.android as { versionCode?: number } | undefined)?.versionCode ?? 0);
+/** "play" na versão da Google Play; "apk" no arquivo instalado direto. */
+const canal = () => (Constants.expoConfig?.extra as { canal?: string } | undefined)?.canal ?? "apk";
 const base = () => (API || (typeof location !== "undefined" ? location.origin : ""));
 
 /** No Android: a versão que precisa ser instalada (ou null). */
 export function useAtualizacaoObrigatoria() {
   const [nova, setNova] = useState<Versao | null>(null);
   useEffect(() => {
-    if (Platform.OS !== "android") return;
+    if (Platform.OS !== "android" || canal() === "play") return;
     const conferir = () =>
       fetch(`${base()}/app/versao-android.json?t=${Date.now()}`, { cache: "no-store" })
         .then((r) => (r.ok ? (r.json() as Promise<Versao>) : null))
