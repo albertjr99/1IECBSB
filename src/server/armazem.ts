@@ -37,7 +37,7 @@ export const urlMysql = () => urlMysqlDe(prefixoAtivo());
  * MYSQL_NOVO_DATABASE. Com "novo", o site passa a usar esses; o antigo (MYSQL_*)
  * fica só como origem da cópia em /api/migracao, até ser desligado.
  */
-export const BANCO_MYSQL = "antigo" as "antigo" | "novo";
+export const BANCO_MYSQL = "novo" as "antigo" | "novo";
 export type PrefixoMysql = "MYSQL_" | "MYSQL_NOVO_";
 const prefixoAtivo = (): PrefixoMysql => (BANCO_MYSQL === "novo" ? "MYSQL_NOVO_" : "MYSQL_");
 /** A hospedagem às vezes guarda as aspas junto do valor. */
