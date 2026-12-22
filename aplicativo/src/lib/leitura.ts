@@ -24,6 +24,9 @@ export const PLANOS: Plano[] = [
   { id: "sp31", nome: "Salmos e Provérbios em 31 dias", descricao: "Uns 5 salmos e 1 capítulo de Provérbios por dia", dias: 31, trilhas: [["PSA"], ["PRO"]] },
 ];
 
+/** A leitura anual da igreja começa para todos em 01/01/2027. */
+export const INICIO_ANUAL = "2027-01-01";
+
 export type Cap = { livro: string; cap: number };
 export const chaveCap = (c: Cap) => `${c.livro}.${c.cap}`;
 
@@ -67,6 +70,9 @@ export function situacao(pr: Progresso | null, hoje: string) {
   const completos = dias.map((d) => d.every((c) => lidos.has(chaveCap(c))));
   // o dia de hoje no calendário do plano (antes do início: dia 1; depois do fim: o último)
   const idx = Math.min(dias.length - 1, Math.max(0, entre(pr.inicio, hoje)));
+  // inscrito, esperando o dia de começar (leitura anual da igreja)
+  const aguardando = hoje < pr.inicio;
+  const faltam = aguardando ? entre(hoje, pr.inicio) : 0;
   const terminou = completos.every(Boolean);
   const perdidos = completos.slice(0, idx).map((ok, i) => (ok ? -1 : i)).filter((i) => i >= 0);
   const feitosDias = completos.filter(Boolean).length;
@@ -76,7 +82,7 @@ export function situacao(pr: Progresso | null, hoje: string) {
   let d = datas.has(hoje) ? hoje : diaAntes(hoje);
   while (datas.has(d)) { seguidos++; d = diaAntes(d); }
   return {
-    plano, dias, completos, idx, dia: idx + 1, caps: dias[idx]!, terminou, hojeFeito: completos[idx]!, perdidos, seguidos,
+    plano, dias, completos, idx, dia: idx + 1, aguardando, faltam, caps: dias[idx]!, terminou, hojeFeito: completos[idx]!, perdidos, seguidos,
     lidos, pct: Math.round((feitosDias / dias.length) * 100), feitosDias,
     /** data (yyyy-mm-dd) de um dia do plano (0 = primeiro dia) */
     dataDoDia: (i: number) => somarDias(pr.inicio, i),
@@ -107,8 +113,13 @@ async function salvar(p: Progresso | null) {
   await chamar("leituraSalvar", { progresso: p, ...(s ? { resumo: { plano: s.plano.nome, dia: s.dia, texto: textoDoDia(s.caps), data: hoje, hojeFeito: s.hojeFeito } } : {}) }).catch(() => {});
 }
 
+/** Leitura anual: todos começam juntos em 01/01/2027 (quem entra depois segue o calendário da igreja ao longo de 2027). */
+export function inicioDoPlano(planoId: string, hoje = hojeBR()) {
+  if (planoId !== "ano") return hoje;
+  return hoje < somarDias(INICIO_ANUAL, 365) ? INICIO_ANUAL : hoje;
+}
 export async function comecarPlano(planoId: string) {
-  await salvar({ planoId, inicio: hojeBR(), lidos: [], diasFeitos: [], lembrete: atual?.lembrete ?? "07:00" });
+  await salvar({ planoId, inicio: inicioDoPlano(planoId), lidos: [], diasFeitos: [], lembrete: atual?.lembrete ?? "07:00" });
 }
 export const pararPlano = () => salvar(null);
 

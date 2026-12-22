@@ -77,7 +77,9 @@ export default function Biblia() {
   }, [params.ref]);
 
   // plano de leitura: o capítulo aberto é de qual dia do plano? (o dia escolhido no plano, o de hoje ou um dia perdido)
-  const plano = situacao(usePlanoLeitura(), hojeBR());
+  const planoBruto = situacao(usePlanoLeitura(), hojeBR());
+  // inscrito na leitura anual que ainda não começou: a Bíblia fica livre, sem o plano
+  const plano = planoBruto?.aguardando ? null : planoBruto;
   const diaPedido = params.dia ? Number(params.dia) - 1 : -1;
   const ehDoDia = (i: number) => !!plano?.dias[i]?.some((x) => x.livro === livro && x.cap === cap);
   const diaDoCap = !plano || plano.terminou ? -1

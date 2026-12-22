@@ -324,6 +324,9 @@ type ResumoLeitura = { plano: string; dia: number; texto: string; data?: string;
 type LeituraGuardada = ProgressoLeitura & { resumo?: ResumoLeitura; avisadoEm?: string };
 const CHAVE_LEITURA = "leitura-planos";
 
+/** Início da leitura anual com a igreja (todos começam juntos). */
+const INICIO_LEITURA_ANUAL = "2027-01-01";
+
 export const appLeitura = sem(async () => {
   const { exigirMembro } = await import("../server/membros");
   const { ler } = await import("../server/armazem");
@@ -331,6 +334,9 @@ export const appLeitura = sem(async () => {
   const g = ((await ler<Record<string, LeituraGuardada>>(CHAVE_LEITURA)) ?? {})[eu.id];
   if (!g) return { progresso: null };
   const { resumo: _r, avisadoEm: _a, ...progresso } = g;
+  // a leitura anual da igreja começa em 01/01/2027: quem entrou antes fica inscrito para essa data
+  const { diaBrasilia } = await import("./datas");
+  if (progresso.planoId === "ano" && progresso.inicio < INICIO_LEITURA_ANUAL && diaBrasilia() < INICIO_LEITURA_ANUAL) progresso.inicio = INICIO_LEITURA_ANUAL;
   return { progresso };
 });
 
@@ -397,13 +403,16 @@ export async function lembretesLeitura() {
   let n = 0;
   for (const [id, p] of Object.entries(todos)) {
     if (!p.lembrete || p.avisadoEm === hoje) continue;
+    // inscrito, mas a leitura ainda não começou
+    if (p.inicio > hoje || (p.planoId === "ano" && hoje < INICIO_LEITURA_ANUAL)) continue;
     // app novo: sabe se a leitura do dia de hoje foi feita; app antigo: qualquer dia concluído hoje
     if (p.resumo?.data ? p.resumo.data === hoje && p.resumo.hojeFeito : p.diasFeitos.includes(hoje)) continue;
     const [h, m] = p.lembrete.split(":").map(Number);
     const alvo = (h ?? 7) * 60 + (m ?? 0);
     if (agoraMin < alvo || agoraMin > alvo + 45) continue;
     p.avisadoEm = hoje;
-    await enviarPush([id], { titulo: "Leitura de hoje", texto: p.resumo && (!p.resumo.data || p.resumo.data === hoje) ? `${p.resumo.plano} · dia ${p.resumo.dia}: ${p.resumo.texto}` : p.resumo ? `${p.resumo.plano}: a leitura de hoje está esperando você.` : "Seu plano de leitura da Bíblia está esperando você.", dados: { tela: "leitura" } }).catch(() => null);
+    const estreia = p.planoId === "ano" && (hoje === INICIO_LEITURA_ANUAL || hoje === p.inicio);
+    await enviarPush([id], estreia ? { titulo: "Começa hoje a leitura anual!", texto: "A igreja começa hoje a ler a Bíblia inteira junto. O dia 1 está esperando você.", dados: { tela: "leitura" } } : { titulo: "Leitura de hoje", texto: p.resumo && (!p.resumo.data || p.resumo.data === hoje) ? `${p.resumo.plano} · dia ${p.resumo.dia}: ${p.resumo.texto}` : p.resumo ? `${p.resumo.plano}: a leitura de hoje está esperando você.` : "Seu plano de leitura da Bíblia está esperando você.", dados: { tela: "leitura" } }).catch(() => null);
     n++;
   }
   if (n) await gravar(CHAVE_LEITURA, todos);

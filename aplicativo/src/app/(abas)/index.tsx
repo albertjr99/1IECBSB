@@ -16,7 +16,7 @@ import { useMembro } from "@/lib/sessao";
 import { AZUL, F, NOITE, useTema } from "@/lib/tema";
 import type { Inicio } from "@/lib/tipos";
 import { horaDe, quandoGab } from "@/lib/gabinete";
-import { hojeBR, situacao, textoDoDia, usePlanoLeitura } from "@/lib/leitura";
+import { INICIO_ANUAL, hojeBR, situacao, textoDoDia, usePlanoLeitura } from "@/lib/leitura";
 import { dataBR, hojeBrasilia, primeiroNome, quando, saudacao } from "@/lib/util";
 import { CartaoAniversario, FestaAniversario } from "@/componentes/Aniversario";
 import { AvisoNovoEndereco } from "@/componentes/NovoEndereco";
@@ -144,7 +144,7 @@ export default function TelaInicio() {
         { id: "aovivo", rotulo: "Ao vivo", Icone: Radio, ir: () => router.push("/ao-vivo"), aceso: !!d?.aoVivo, aviso: !!d?.aoVivo, descricao: d?.aoVivo ? "transmissão agora" : undefined },
         { id: "gabinete", rotulo: d?.gabinete?.pastorPendentes != null ? "Meu gabinete" : "Gabinete", Icone: Briefcase, ir: () => router.push(d?.gabinete?.pastorPendentes != null ? "/gabinete/pastor" : "/gabinete"),
           aceso: !!d?.gabinete?.proximo, aviso: !!(d?.gabinete?.pastorPendentes || d?.gabinete?.sugestao), descricao: d?.gabinete?.proximo ? "conversa marcada" : undefined },
-        { id: "leitura", rotulo: "Leitura", Icone: BookOpenCheck, ir: () => router.push("/leitura"), aceso: !!plano && !plano.terminou, descricao: plano && !plano.terminou ? (plano.hojeFeito ? "leitura de hoje feita" : "plano em andamento") : undefined },
+        { id: "leitura", rotulo: "Leitura", Icone: BookOpenCheck, ir: () => router.push("/leitura"), aceso: !!plano && !plano.terminou, descricao: plano && !plano.terminou ? (plano.aguardando ? `começa em ${plano.faltam} ${plano.faltam === 1 ? "dia" : "dias"}` : plano.hojeFeito ? "leitura de hoje feita" : "plano em andamento") : undefined },
         { id: "votacoes", rotulo: "Votações", Icone: Vote, ir: () => router.push("/votacoes"), aceso: abertas.length > 0, aviso: abertas.length > 0, descricao: abertas.length ? "votação aberta" : undefined },
         { id: "reunioes", rotulo: "Reuniões", Icone: Video, ir: () => router.push(d?.reuniao ? `/reuniao/${d.reuniao.id}` : "/reunioes"), aceso: !!d?.reuniao, descricao: d?.reuniao ? "reunião marcada" : undefined },
         ...(d?.ebd ? [{ id: "ebd", rotulo: "EBD", Icone: GraduationCap, ir: () => router.push("/ebd"), aceso: new Date(`${hojeBrasilia()}T12:00:00Z`).getUTCDay() === 0, descricao: new Date(`${hojeBrasilia()}T12:00:00Z`).getUTCDay() === 0 ? "marcar presença" : undefined }] : []),
@@ -158,7 +158,19 @@ export default function TelaInicio() {
         </Pressable>
       ) : null}
 
-      {plano && !plano.terminou ? (
+      {hojeBR() < INICIO_ANUAL ? (
+        <Cartao onPress={() => router.push("/leitura")} filete={!plano} style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <BookOpen color={c.azul} size={24} />
+          <View style={{ flex: 1 }}>
+            <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.6, textTransform: "uppercase" }}>{plano?.aguardando ? "Inscrito(a) · leitura anual" : "Leitura anual · 01/01/2027"}</T>
+            <T s={16} f={F.negrito} linhas={2}>{plano?.aguardando ? `Começa em ${plano.faltam} ${plano.faltam === 1 ? "dia" : "dias"}, com toda a igreja` : "Leia a Bíblia inteira com a igreja em 2027"}</T>
+            {!plano ? <T s={12} cor={c.suave}>Toque para se inscrever</T> : null}
+          </View>
+          <ChevronRight color={c.suave} size={20} />
+        </Cartao>
+      ) : null}
+
+      {plano && !plano.terminou && !plano.aguardando ? (
         <Cartao onPress={() => router.push("/leitura")} filete={!plano.hojeFeito} style={{ padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
           <BookOpen color={c.azul} size={24} />
           <View style={{ flex: 1 }}>

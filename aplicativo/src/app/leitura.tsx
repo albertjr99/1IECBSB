@@ -4,13 +4,13 @@
  * ganha o check e, no fim do dia, o dia inteiro.
  */
 import { router } from "expo-router";
-import { BellOff, BellRing, BookOpen, Check, ChevronRight, Flame, PartyPopper, RotateCcw, Users } from "lucide-react-native";
+import { BellOff, BellRing, BookOpen, CalendarClock, Check, ChevronRight, Flame, PartyPopper, RotateCcw, Users } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Alert, FlatList, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Tela } from "@/componentes/ui";
 import { Degrade, DEG_PROX, M, Ondas, Pilha, sombra1, sombra2 } from "@/componentes/escalas/Pecas";
 import { GrupoLeitura, PreviaGrupo, useGrupoLeitura } from "@/componentes/LeituraGrupo";
-import { PLANOS, ajustarCalendario, chaveCap, comecarPlano, definirLembrete, hojeBR, marcarCapitulo, nomeCap, pararPlano, situacao, usePlanoLeitura, type Cap } from "@/lib/leitura";
+import { INICIO_ANUAL, PLANOS, ajustarCalendario, chaveCap, comecarPlano, definirLembrete, diasDoPlano, hojeBR, marcarCapitulo, nomeCap, pararPlano, situacao, textoDoDia, usePlanoLeitura, type Cap } from "@/lib/leitura";
 import { F, useTema } from "@/lib/tema";
 
 const HORAS = ["06:00", "07:00", "12:00", "19:00", "21:00"];
@@ -48,6 +48,7 @@ export default function Leitura() {
     if (largura) lista.current?.scrollToOffset({ offset: Math.max(0, i * (LARG + VAO) - (largura - LARG) / 2), animated: true });
   };
 
+  const antesDoInicio = hoje < INICIO_ANUAL;
   // só existe a leitura anual (os outros planos saíram; quem já estava num deles pode mudar)
   const ANUAL = PLANOS.find((p) => p.id === "ano")!;
   const comecarAnual = async () => {
@@ -77,8 +78,9 @@ export default function Leitura() {
         {!s ? (
           <View style={{ borderRadius: 28, overflow: "hidden", padding: 24, paddingTop: 28, gap: 14 }}>
             <Degrade cores={DEG_PROX} angulo={155} /><Ondas opacidade={0.13} />
-            <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2.2, color: "#D9E6EF" }}>BÍBLIA EM 365 DIAS · COM A IGREJA</Text>
-            <Text style={{ fontFamily: F.negrito, fontSize: 30, lineHeight: 34, letterSpacing: -0.6, color: "#fff" }}>Leia a Bíblia inteira junto com a igreja</Text>
+            <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2.2, color: "#D9E6EF" }}>{antesDoInicio ? "COMEÇA EM 1º DE JANEIRO DE 2027" : "BÍBLIA EM 365 DIAS · COM A IGREJA"}</Text>
+            <Text style={{ fontFamily: F.negrito, fontSize: 30, lineHeight: 34, letterSpacing: -0.6, color: "#fff" }}>{antesDoInicio ? "Em 2027, vamos ler a Bíblia inteira juntos" : "Leia a Bíblia inteira junto com a igreja"}</Text>
+            {antesDoInicio ? <Text style={{ fontFamily: F.regular, fontSize: 14, lineHeight: 20, color: "#D9E6EF" }}>Toda a igreja começa no mesmo dia, 01/01/2027, e lê o mesmo trecho a cada dia. Inscreva-se agora: no dia, o app avisa e a leitura começa valendo.</Text> : null}
             <PreviaGrupo d={grupo.d} />
             <View style={{ gap: 12, marginTop: 6 }}>
               {([[BookOpen, "Um trecho por dia", "Antigo e Novo Testamento, com data marcada"], [Users, "A igreja lendo junto", "Veja quem já leu hoje e incentive quem não leu"], [BellRing, "Lembrete diário", "Na hora que você escolher, só se ainda não leu"]] as const).map(([I, t, d]) => (
@@ -94,7 +96,7 @@ export default function Leitura() {
             <Pressable onPress={() => void comecarAnual()} disabled={ocupado} accessibilityRole="button"
               style={({ pressed }) => ({ marginTop: 10, height: 56, borderRadius: 18, backgroundColor: "#fff", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, opacity: ocupado ? 0.7 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
               <BookOpen size={19} color={M.noite} />
-              <Text style={{ fontFamily: F.negrito, fontSize: 16, color: M.noite }}>{ocupado ? "Preparando…" : "Começar a leitura com a igreja"}</Text>
+              <Text style={{ fontFamily: F.negrito, fontSize: 16, color: M.noite }}>{ocupado ? "Preparando…" : antesDoInicio ? "Quero participar" : "Começar a leitura com a igreja"}</Text>
             </Pressable>
             <Text style={{ fontFamily: F.regular, fontSize: 11.5, lineHeight: 16, color: "#D9E6EFCC", textAlign: "center" }}>Seu nome, foto e se já leu no dia aparecem para quem está lendo junto. Dá para sair do grupo quando quiser.</Text>
           </View>
@@ -110,6 +112,59 @@ export default function Leitura() {
             </Pressable>
           </>
         )}
+      </Tela>
+    );
+  }
+
+  if (s.aguardando) {
+    const primeiro = textoDoDia(diasDoPlano(s.plano)[0]!);
+    const [a, m, dd] = s.dataDoDia(0).split("-");
+    return (
+      <Tela titulo="Leitura anual" voltar>
+        <View style={{ borderRadius: 28, overflow: "hidden", padding: 24, paddingTop: 26, gap: 14 }}>
+          <Degrade cores={DEG_PROX} angulo={155} /><Ondas opacidade={0.13} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Check size={15} color="#fff" />
+            <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2.2, color: "#D9E6EF" }}>VOCÊ ESTÁ INSCRITO(A)</Text>
+          </View>
+          <Text style={{ fontFamily: F.negrito, fontSize: 28, lineHeight: 32, letterSpacing: -0.5, color: "#fff" }}>A leitura com a igreja começa em {dd}/{m}/{a}</Text>
+          <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10, marginTop: 4 }}>
+            <Text style={{ fontFamily: F.extra, fontSize: 64, lineHeight: 66, letterSpacing: -2, color: "#fff" }}>{s.faltam}</Text>
+            <Text style={{ fontFamily: F.semi, fontSize: 16, lineHeight: 22, color: "#D9E6EF", marginBottom: 10 }}>{s.faltam === 1 ? "dia para começar" : "dias para começar"}</Text>
+          </View>
+          <PreviaGrupo d={grupo.d} />
+          <View style={{ gap: 6, padding: 14, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.12)" }}>
+            <Text style={{ fontFamily: F.negrito, fontSize: 10, letterSpacing: 1.6, color: "#D9E6EF" }}>DIA 1 · {dd}/{m}</Text>
+            <Text style={{ fontFamily: F.negrito, fontSize: 16, color: "#fff" }}>{primeiro}</Text>
+            <Text style={{ fontFamily: F.regular, fontSize: 12.5, lineHeight: 17, color: "#D9E6EF" }}>Antigo e Novo Testamento todos os dias, com data marcada. No dia, o app avisa e a leitura começa valendo.</Text>
+          </View>
+        </View>
+
+        <View style={{ gap: 10 }}>
+          <Text style={{ fontFamily: F.negrito, fontSize: 15, color: M.noite, marginLeft: 4 }}>Lembrete diário</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {[null, ...HORAS].map((h) => {
+              const on = pr!.lembrete === h;
+              return (
+                <Pressable key={h ?? "off"} onPress={() => definirLembrete(h)} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, height: 38, borderRadius: 999, backgroundColor: on ? M.acao : M.branco, borderWidth: on ? 0 : 1.5, borderColor: M.linha }}>
+                  {h === null ? <BellOff size={14} color={on ? "#fff" : M.medio} /> : null}
+                  <Text style={{ fontFamily: F.negrito, fontSize: 13, color: on ? "#fff" : M.grafite }}>{h ?? "Sem lembrete"}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <Text style={{ fontFamily: F.regular, fontSize: 12, color: M.medio, marginLeft: 4 }}>A partir de 01/01, o aviso chega nessa hora, só nos dias em que a leitura ainda não foi feita.</Text>
+        </View>
+
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderRadius: M.rL, backgroundColor: M.branco, ...sombra1 }}>
+          <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: M.nevoa, alignItems: "center", justifyContent: "center" }}><CalendarClock size={20} color={M.azul} /></View>
+          <Text style={{ flex: 1, fontFamily: F.regular, fontSize: 13, lineHeight: 18, color: M.medio }}>Convide sua família e amigos da igreja: quanto mais gente lendo junto, mais um incentiva o outro.</Text>
+        </View>
+
+        <Pressable onPress={() => (Platform.OS === "web" ? void pararPlano() : Alert.alert("Cancelar a inscrição?", "Você pode se inscrever de novo quando quiser.", [{ text: "Voltar", style: "cancel" }, { text: "Cancelar inscrição", style: "destructive", onPress: () => pararPlano() }]))} style={{ alignSelf: "center", padding: 10 }}>
+          <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.medio, textDecorationLine: "underline" }}>Cancelar inscrição</Text>
+        </Pressable>
       </Tela>
     );
   }
