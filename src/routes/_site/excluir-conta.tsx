@@ -5,17 +5,17 @@ import { CapaPagina } from "@/components/site/Layout";
 /** Como excluir a conta do aplicativo, também sem o app (exigência do Google Play). */
 export const Route = createFileRoute("/_site/excluir-conta")({
   component: ExcluirConta,
-  head: () => ({ meta: [{ title: "Excluir conta do aplicativo" }, { name: "description", content: "Como excluir a sua conta do aplicativo 1ª IEC Brasília e quais dados são apagados." }] }),
+  head: () => ({ meta: [{ title: "Excluir conta do aplicativo" }, { name: "description", content: "Como excluir a sua conta do aplicativo IEC de Brasília e quais dados são apagados." }] }),
 });
 
 function ExcluirConta() {
   const { geral: g } = useConteudo();
   const zap = g.whatsapp.replace(/\D/g, "");
   const assunto = encodeURIComponent("Excluir minha conta do aplicativo");
-  const corpo = encodeURIComponent("Olá! Quero excluir a minha conta do aplicativo 1ª IEC Brasília.\nNome:\nCelular ou e-mail da conta:");
+  const corpo = encodeURIComponent("Olá! Quero excluir a minha conta do aplicativo IEC de Brasília.\nNome:\nCelular ou e-mail da conta:");
   return (
     <>
-      <CapaPagina rotulo="Aplicativo" titulo="Excluir sua conta" texto="Como apagar a sua conta do aplicativo 1ª IEC Brasília e o que acontece com os seus dados." />
+      <CapaPagina rotulo="Aplicativo" titulo="Excluir sua conta" texto="Como apagar a sua conta do aplicativo IEC de Brasília e o que acontece com os seus dados." />
       <div className="container-site grid max-w-3xl gap-10 py-16 text-[15.5px] leading-relaxed text-tinta">
         <section className="border-t border-linha pt-8">
           <h2 className="text-[1.3rem] font-bold text-marca">Pelo aplicativo (na hora)</h2>

@@ -7,7 +7,13 @@
 default_platform(:ios)
 
 APP_ID = "br.org.iecbrasilia.membros"
-ESQUEMA = "1aIECBrasilia"
+# nome do projeto que o Expo gera a partir do nome do app (ex.: IECdeBrasilia)
+def esquema
+  pastas = ["../ios", "ios", "../../aplicativo/ios"].map { |p| File.expand_path(p) }
+  ws = pastas.flat_map { |p| Dir[File.join(p, "*.xcworkspace")] }.first
+  UI.user_error!("Projeto iOS não encontrado (rode o expo prebuild antes).") unless ws
+  File.basename(ws, ".xcworkspace")
+end
 CHAVEIRO = "iecb-ci"
 
 platform :ios do
@@ -61,16 +67,16 @@ platform :ios do
       cert_id = lane_context[SharedValues::CERT_CERTIFICATE_ID]
       get_provisioning_profile(api_key: chave, app_identifier: APP_ID, force: true, cert_id: cert_id)
       update_code_signing_settings(
-        path: "../ios/#{ESQUEMA}.xcodeproj",
+        path: "../ios/#{esquema}.xcodeproj",
         use_automatic_signing: false,
-        targets: [ESQUEMA],
+        targets: [esquema],
         team_id: ENV.fetch("APPLE_TEAM_ID"),
         code_sign_identity: "Apple Distribution",
         profile_name: lane_context[SharedValues::SIGH_NAME]
       )
       build_app(
-        workspace: "../ios/#{ESQUEMA}.xcworkspace",
-        scheme: ESQUEMA,
+        workspace: "../ios/#{esquema}.xcworkspace",
+        scheme: esquema,
         configuration: "Release",
         export_method: "app-store",
         export_options: { provisioningProfiles: { APP_ID => lane_context[SharedValues::SIGH_NAME] } },
