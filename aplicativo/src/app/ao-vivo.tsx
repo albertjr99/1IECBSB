@@ -4,7 +4,7 @@
  */
 import { useLocalSearchParams } from "expo-router";
 import * as Linking from "expo-linking";
-import { CalendarClock, ExternalLink, Play, Radio } from "lucide-react-native";
+import { BookOpen, CalendarClock, ExternalLink, Play, Radio, Tv } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View, type ScrollViewInstance } from "react-native";
 import { PlayerYoutube } from "@/componentes/PlayerYoutube";
@@ -23,6 +23,28 @@ function SeloAoVivo() {
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: CRUZ, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
       <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: "#fff" }} />
       <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.4, color: "#fff" }}>AO VIVO</Text>
+    </View>
+  );
+}
+
+/** Antes de tocar um culto com a mensagem marcada: assistir tudo ou só a mensagem. */
+function EscolhaCorte({ v, corte, escolher }: { v: VideoYt; corte: { inicio: number; fim: number }; escolher: (m: "completo" | "mensagem") => void }) {
+  const opcao = (modo: "completo" | "mensagem", Icone: typeof Tv, sobre: string, titulo: string, sub: string) => (
+    <Pressable onPress={() => escolher(modo)} accessibilityRole="button" accessibilityLabel={`${titulo}, ${sub}`}
+      style={({ pressed }) => ({ flex: 1, gap: 6, padding: 14, borderRadius: 18, backgroundColor: modo === "mensagem" ? "#fff" : "rgba(255,255,255,0.12)", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)", transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      <Icone size={18} color={modo === "mensagem" ? "#00436F" : "#fff"} />
+      <Text style={{ fontFamily: F.negrito, fontSize: 9.5, letterSpacing: 1.6, textTransform: "uppercase", color: modo === "mensagem" ? "#5B7F99" : "#D9E6EF" }}>{sobre}</Text>
+      <Text style={{ fontFamily: F.negrito, fontSize: 15, lineHeight: 19, color: modo === "mensagem" ? "#00436F" : "#fff" }}>{titulo}</Text>
+      <Text style={{ fontFamily: F.regular, fontSize: 12, color: modo === "mensagem" ? "#5B7F99" : "#D9E6EF" }}>{sub}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ width: "100%", aspectRatio: 16 / 9, minHeight: 210, backgroundColor: "#002A47" }}>
+      {v.thumb ? <Image source={{ uri: v.thumb }} style={{ position: "absolute", width: "100%", height: "100%", opacity: 0.28 }} resizeMode="cover" /> : null}
+      <View style={{ flex: 1, flexDirection: "row", gap: 10, padding: 14, alignItems: "stretch", justifyContent: "center" }}>
+        {opcao("mensagem", BookOpen, "Só a mensagem", "Assistir à mensagem", `${duracaoTexto(corte.fim - corte.inicio)} de pregação`)}
+        {opcao("completo", Tv, "Culto inteiro", "Assistir tudo", v.duracao ? `${duracaoTexto(v.duracao)} de culto` : "Do começo ao fim")}
+      </View>
     </View>
   );
 }
@@ -68,7 +90,10 @@ export default function AoVivo() {
   const tocando: VideoYt | null = (escolhido ? (d?.recentes.find((x) => x.id === escolhido) ?? (d?.aoVivo?.id === escolhido ? d.aoVivo : null)) : null) ?? d?.aoVivo ?? null;
   const tocandoId = escolhido ?? d?.aoVivo?.id ?? null;
   const ehAoVivo = !!d?.aoVivo && tocandoId === d.aoVivo.id;
-  const tocar = (id: string) => { setEscolhido(id); rolagem.current?.scrollTo({ y: 0, animated: true }); };
+  // culto com a mensagem marcada no painel: pergunta antes de tocar (null = escolhendo)
+  const [modo, setModo] = useState<"completo" | "mensagem" | null>(null);
+  const corte = !ehAoVivo && tocandoId ? d?.cortes?.[tocandoId] : undefined;
+  const tocar = (id: string) => { setEscolhido(id); setModo(null); rolagem.current?.scrollTo({ y: 0, animated: true }); };
 
   return (
     <Tela titulo="Ao vivo" voltar semRolagem>
@@ -77,10 +102,21 @@ export default function AoVivo() {
           <>
             {tocandoId ? (
               <View style={[{ borderRadius: 22, overflow: "hidden", backgroundColor: M.branco }, sombra1]}>
-                <PlayerYoutube id={tocandoId} />
+                {corte && !modo && tocando ? <EscolhaCorte v={tocando} corte={corte} escolher={setModo} />
+                  : <PlayerYoutube id={tocandoId} {...(corte && modo === "mensagem" ? { inicio: corte.inicio, fim: corte.fim } : {})} />}
                 <View style={{ padding: 16, gap: 8 }}>
                   {ehAoVivo ? <SeloAoVivo /> : <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.6, textTransform: "uppercase", color: M.medio }}>{tocando ? `Culto de ${diaDe(tocando.publicado)}` : "Transmissão"}</Text>}
                   {tocando ? <Text style={{ fontFamily: F.negrito, fontSize: 17, lineHeight: 23, color: M.grafite }}>{tocando.titulo}</Text> : null}
+                  {corte && modo ? (
+                    <View style={{ flexDirection: "row", backgroundColor: M.nevoa, borderRadius: 999, padding: 3, alignSelf: "flex-start" }} accessibilityRole="tablist">
+                      {([["mensagem", "Só a mensagem"], ["completo", "Culto inteiro"]] as const).map(([k, r]) => (
+                        <Pressable key={k} onPress={() => setModo(k)} accessibilityRole="tab" accessibilityState={{ selected: modo === k }}
+                          style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: "center", backgroundColor: modo === k ? M.acao : "transparent" }}>
+                          <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: modo === k ? "#fff" : M.azul }}>{r}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  ) : null}
                   <Pressable onPress={() => Linking.openURL(linkYoutube(tocandoId))} accessibilityRole="link" style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingVertical: 4 }}>
                     <ExternalLink size={14} color={M.azul} />
                     <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: M.azul }}>{ehAoVivo ? "Abrir no YouTube (chat e tela cheia)" : "Abrir no YouTube"}</Text>

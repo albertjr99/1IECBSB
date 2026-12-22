@@ -206,7 +206,12 @@ export const appAoVivo = sem(async () => {
     yt.todosOsVideos(handle).catch(() => [] as import("../server/youtube").Video[]),
   ]);
   const recentes = lista.filter((v) => v.duracao === 0 || v.duracao > 180).slice(0, 12);
-  return { ...situacao, recentes, canal: c.geral.redes.youtube || `https://www.youtube.com/@${handle.replace(/^@/, "")}` };
+  // onde está a mensagem em cada culto (cortes marcados no painel): "culto inteiro" ou "só a mensagem"
+  const { lerCortes, sugerirNovos } = await import("../server/cortes");
+  await sugerirNovos().catch(() => {});
+  const todos = await lerCortes().catch(() => ({}) as Awaited<ReturnType<typeof lerCortes>>);
+  const cortes = Object.fromEntries(recentes.filter((v) => todos[v.id]).map((v) => [v.id, { inicio: todos[v.id]!.inicio, fim: todos[v.id]!.fim }]));
+  return { ...situacao, recentes, cortes, canal: c.geral.redes.youtube || `https://www.youtube.com/@${handle.replace(/^@/, "")}` };
 });
 
 /** O que o Início mostra do gabinete pastoral: sugestão a responder, próxima conversa, pedidos para o pastor. */

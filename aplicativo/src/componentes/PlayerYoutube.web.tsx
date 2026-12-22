@@ -2,12 +2,13 @@
 import { createElement } from "react";
 import { View } from "react-native";
 
-export function PlayerYoutube({ id, autoplay = true }: { id: string; autoplay?: boolean }) {
+export function PlayerYoutube({ id, autoplay = true, inicio, fim }: { id: string; autoplay?: boolean; inicio?: number; fim?: number }) {
+  const trecho = inicio != null && fim != null ? `&start=${Math.floor(inicio)}&end=${Math.floor(fim)}` : "";
   return (
     <View style={{ width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000" }}>
       {createElement("iframe", {
-        key: id,
-        src: `https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=${autoplay ? 1 : 0}&playsinline=1&rel=0&modestbranding=1`,
+        key: `${id}${trecho}`,
+        src: `https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=${autoplay ? 1 : 0}${trecho}&playsinline=1&rel=0&modestbranding=1`,
         allow: "autoplay; encrypted-media; picture-in-picture; fullscreen",
         allowFullScreen: true,
         referrerPolicy: "strict-origin-when-cross-origin",

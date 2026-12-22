@@ -6,6 +6,8 @@ export type AoVivoApp = {
   aoVivo: VideoYt | null;
   agendado: (VideoYt & { inicio: string }) | null;
   recentes: VideoYt[];
+  /** onde começa e termina a mensagem de cada culto (marcado no painel) */
+  cortes?: Record<string, { inicio: number; fim: number }>;
   canal: string;
   verificadoEm: string;
 };
