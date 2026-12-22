@@ -4,6 +4,7 @@
 # cria um certificado de distribuição temporário, gera o perfil, compila,
 # envia a versão para o App Store Connect e apaga o certificado no fim.
 # Apagar o certificado não afeta o app publicado (a Apple só usa ele no envio).
+require "openssl"
 default_platform(:ios)
 
 APP_ID = "br.org.iecbrasilia.membros"
@@ -17,13 +18,30 @@ end
 CHAVEIRO = "iecb-ci"
 
 platform :ios do
+  def limpo(nome)
+    ENV.fetch(nome).to_s.strip.gsub(/\A["']|["']\z/, "").strip
+  end
+
+  # Aceita o .p8 colado de qualquer jeito (quebras de linha, numa linha só, com \n).
+  def chave_p8
+    corpo = ENV.fetch("ASC_KEY_P8").to_s.gsub('\\n', "\n").gsub(/-----(BEGIN|END)[^-]*-----/, "").gsub(/\s+/, "")
+    "-----BEGIN PRIVATE KEY-----\n#{corpo.scan(/.{1,64}/).join("\n")}\n-----END PRIVATE KEY-----\n"
+  end
+
   def chave_api
-    app_store_connect_api_key(
-      key_id: ENV.fetch("ASC_KEY_ID"),
-      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
-      key_content: ENV.fetch("ASC_KEY_P8"),
-      in_house: false
-    )
+    id = limpo("ASC_KEY_ID")
+    emissor = limpo("ASC_ISSUER_ID")
+    p8 = chave_p8
+    # conferência sem mostrar os valores
+    UI.message("ID da chave: #{id.length} caracteres (esperado 10)")
+    UI.message("ID do emissor: #{emissor =~ /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/ ? "formato ok" : "formato inesperado (#{emissor.length} caracteres)"}")
+    begin
+      OpenSSL::PKey.read(p8)
+      UI.message("Chave .p8: lida com sucesso")
+    rescue => e
+      UI.user_error!("A chave .p8 (ASC_KEY_P8) não pôde ser lida: confira se colou o arquivo inteiro. (#{e.class})")
+    end
+    app_store_connect_api_key(key_id: id, issuer_id: emissor, key_content: p8, in_house: false)
   end
 
   # Registra o identificador do app (com notificações) se ainda não existir.
