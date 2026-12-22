@@ -41,6 +41,7 @@ const ACOES: Record<string, Acao> = {
     const r = await appCadastrar({ data: d });
     return { ...r, token: tokenDoMembro(r.membro) };
   },
+  async recuperarPergunta() { const { perguntaRecuperacao } = await import("@/server/recuperar-senha"); return perguntaRecuperacao(); },
   async senha(d) { const { appDefinirSenha } = await import("@/lib/api-app"); return appDefinirSenha({ data: d }); },
   async perfil(d) { const { appAtualizarPerfil } = await import("@/lib/api-app"); return appAtualizarPerfil({ data: d }); },
   async inicio() { const { appInicio } = await import("@/lib/api-app"); return appInicio(); },
@@ -237,6 +238,14 @@ async function membroDoVoto(token: string) {
 async function tratar(request: Request) {
   let corpo: { acao?: string; dados?: unknown };
   try { corpo = await request.json(); } catch { return json({ erro: "Pedido inválido." }, 400); }
+  // esqueci a senha: precisa do IP para limitar tentativas
+  if (corpo.acao === "recuperarSenha") {
+    try {
+      const { recuperarSenha } = await import("@/server/recuperar-senha");
+      const { ipDoPedido } = await import("@/server/origem");
+      return json({ ok: true, dados: await recuperarSenha(corpo.dados as { celular: string; nascimento: string; pastor: string }, ipDoPedido(request) || "sem-ip") });
+    } catch (e) { return json({ erro: e instanceof Error ? e.message : "Erro inesperado." }, 400); }
+  }
   const fn = corpo.acao ? ACOES[corpo.acao] : undefined;
   if (!fn) return json({ erro: "Ação desconhecida." }, 404);
   const { anotarApp } = await import("@/server/atividades-app");

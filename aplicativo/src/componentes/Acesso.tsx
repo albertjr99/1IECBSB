@@ -39,7 +39,24 @@ function Erro({ msg }: { msg: string }) {
 
 export function Entrar({ aoEntrar }: { aoEntrar: Entrou }) {
   const { c } = useTema();
-  const [modo, setModo] = useState<"entrar" | "cadastro">("entrar");
+  const [modo, setModo] = useState<"entrar" | "cadastro" | "recuperar">("entrar");
+  // esqueci a senha: celular + nascimento + pergunta-chave
+  const [pergunta, setPergunta] = useState<{ pergunta: string; opcoes: string[] } | null>(null);
+  const [resposta, setResposta] = useState("");
+  const [provisoria, setProvisoria] = useState<{ senha: string; nome: string; login: string } | null>(null);
+  const abrirRecuperar = async () => {
+    setModo("recuperar"); setErro(""); setResposta(""); setProvisoria(null); setPergunta(null);
+    try { setPergunta(await chamar("recuperarPergunta")); } catch (e) { setErro(e instanceof ErroApi ? e.message : "Sem conexão. Tente de novo."); }
+  };
+  const recuperar = async () => {
+    setErro(""); setIndo(true);
+    try { setProvisoria(await chamar("recuperarSenha", { celular, nascimento: nasc, pastor: resposta })); }
+    catch (e) {
+      setErro(e instanceof ErroApi ? e.message : "Não foi possível confirmar.");
+      // nova pergunta a cada tentativa
+      chamar<{ pergunta: string; opcoes: string[] }>("recuperarPergunta").then(setPergunta).catch(() => {}); setResposta("");
+    } finally { setIndo(false); }
+  };
   const [login, setLogin] = useState("");
   const [senha, setSenha] = useState("");
   const [nome, setNome] = useState("");
@@ -123,6 +140,62 @@ export function Entrar({ aoEntrar }: { aoEntrar: Entrou }) {
     );
   }
 
+  if (modo === "recuperar") {
+    return (
+      <Moldura>
+        {provisoria ? (
+          <>
+            <View style={{ gap: 6 }}>
+              <Titulo>Pronto, {provisoria.nome}!</Titulo>
+              <T cor={c.suave}>Confirmamos os seus dados. Esta é a sua senha provisória: entre com ela e, em seguida, crie uma senha nova.</T>
+            </View>
+            <View style={{ alignItems: "center", gap: 4, paddingVertical: 18, borderRadius: 16, backgroundColor: c.realce, borderWidth: 1, borderColor: AZUL }}>
+              <T s={11} f={F.negrito} cor={c.suave} style={{ letterSpacing: 1.6 }}>SENHA PROVISÓRIA</T>
+              <T s={24} f={F.negrito} cor={c.azul} selecionavel>{provisoria.senha}</T>
+            </View>
+            <Erro msg={erro} />
+            <Botao carregando={indo} onPress={async () => {
+              setErro(""); setIndo(true);
+              try {
+                const r = await chamar<{ membro: Membro; token: string }>("entrar", { login: provisoria.login, senha: provisoria.senha });
+                await definirToken(r.token); await renovarCopia(r.token);
+                aoEntrar(r.membro);
+              } catch (e) { setErro(e instanceof ErroApi ? e.message : "Não foi possível entrar."); } finally { setIndo(false); }
+            }}>Entrar e criar a nova senha</Botao>
+          </>
+        ) : (
+          <>
+            <View style={{ gap: 6 }}>
+              <Titulo>Esqueci a senha</Titulo>
+              <T cor={c.suave}>Confirme seus dados para receber uma senha provisória.</T>
+            </View>
+            <Erro msg={erro} />
+            <Campo rotulo="Celular cadastrado" value={celular} onChangeText={(t) => setCelular(mascaraCelular(t))} keyboardType="phone-pad" autoComplete="tel" placeholder="(61) 99999-9999" />
+            <CampoData rotulo="Data de nascimento" valor={nasc} aoMudar={setNasc} maximo={hojeBrasilia()} anos vazio="Escolher a data" />
+            {pergunta ? (
+              <View style={{ gap: 8 }}>
+                <T f={F.semi} s={13} cor={c.suave}>{pergunta.pergunta}</T>
+                {pergunta.opcoes.map((o) => {
+                  const on = resposta === o;
+                  return (
+                    <Pressable key={o} onPress={() => setResposta(o)} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                      style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 14, borderWidth: 1.5, borderColor: on ? AZUL : c.borda, backgroundColor: on ? c.realce : "transparent" }}>
+                      <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? AZUL : c.borda, alignItems: "center", justifyContent: "center" }}>{on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: AZUL }} /> : null}</View>
+                      <T f={on ? F.negrito : F.regular} s={15}>{o}</T>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+            <Botao onPress={recuperar} carregando={indo} desativado={!celular || !nasc || !resposta}>Confirmar</Botao>
+          </>
+        )}
+        <Botao tipo="sec" onPress={() => { setModo("entrar"); setErro(""); }}>Voltar para entrar</Botao>
+        <T s={12.5} cor={c.suave} centro>Não conseguiu? A secretaria da igreja também gera uma senha provisória.</T>
+      </Moldura>
+    );
+  }
+
   return (
     <Moldura>
       <View style={{ gap: 6 }}>
@@ -155,7 +228,11 @@ export function Entrar({ aoEntrar }: { aoEntrar: Entrou }) {
       )}
       <Botao onPress={enviar} carregando={indo}>{modo === "entrar" ? "Entrar" : "Enviar pedido"}</Botao>
       <Botao tipo="sec" onPress={() => { setModo(modo === "entrar" ? "cadastro" : "entrar"); setErro(""); }}>{modo === "entrar" ? "Ainda não tenho acesso" : "Já tenho acesso"}</Botao>
-      {modo === "entrar" ? <T s={13} cor={c.suave} centro>Esqueceu a senha? Peça à secretaria uma senha provisória.</T> : null}
+      {modo === "entrar" ? (
+        <Pressable onPress={() => void abrirRecuperar()} accessibilityRole="button" style={{ paddingVertical: 6 }}>
+          <T s={14} f={F.negrito} cor={c.azul} centro>Esqueci a senha</T>
+        </Pressable>
+      ) : null}
       <Pressable onPress={() => Linking.openURL(`${API}/privacidade`)}><T s={12} cor={c.suave} centro style={{ textDecorationLine: "underline" }}>Política de privacidade</T></Pressable>
     </Moldura>
   );
