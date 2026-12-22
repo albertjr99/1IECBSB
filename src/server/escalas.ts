@@ -114,11 +114,27 @@ export async function lerEscalas(): Promise<Escala[]> {
 export const ehLider = (m: MinisterioApp, membroId: string) => m.membros.some((x) => x.membroId === membroId && x.lider);
 export const participa = (m: MinisterioApp, membroId: string) => m.membros.some((x) => x.membroId === membroId);
 
-/** Exige que o membro seja líder do ministério (ou devolve erro claro). */
+/**
+ * Administradores do sistema no app (Albert e Renan): fazem a gestão de todos
+ * os ministérios e escalas pelo celular. Lista em "app:administradores"; sem
+ * ela, vale a conta do app do Albert e a do Renan Bonacorso.
+ */
+export async function adminsDoApp(): Promise<string[]> {
+  const guardados = await ler<string[]>("app:administradores");
+  if (guardados?.length) return guardados;
+  const { lerMembros } = await import("./membros");
+  const ativos = (await lerMembros()).filter((m) => m.situacao === "ativo");
+  const nome = (m: { nome: string }) => m.nome.trim();
+  return ativos.filter((m) => /^albert\b/i.test(nome(m)) || (/^renan\b/i.test(nome(m)) && /bonacorso/i.test(nome(m)))).map((m) => m.id);
+}
+export async function ehAdminApp(membroId: string) { return (await adminsDoApp()).includes(membroId); }
+
+/** Exige que o membro seja líder do ministério ou administrador do app (ou devolve erro claro). */
 export async function exigirLider(ministerioId: string, membroId: string) {
   const ms = await lerMinisterios();
   const m = ms.find((x) => x.id === ministerioId);
   if (!m) throw new Error("Ministério não encontrado.");
-  if (!ehLider(m, membroId)) throw new Error("Só a liderança do ministério pode fazer isso.");
-  return { m, ms };
+  const admin = await ehAdminApp(membroId);
+  if (!ehLider(m, membroId) && !admin) throw new Error("Só a liderança do ministério pode fazer isso.");
+  return { m, ms, admin };
 }

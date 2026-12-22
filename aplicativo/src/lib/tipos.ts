@@ -43,6 +43,8 @@ export type Inicio = {
   aoVivo?: { id: string; titulo: string } | null;
   /** só para quem aprova cadastros pelo app: quantos esperam */
   cadastros?: number | null;
+  /** administrador do app (Albert e Renan): gestão de todos os ministérios e escalas */
+  adminApp?: boolean;
   /** EBD visível para esta pessoa (liberada, ou conta de teste) */
   ebd?: boolean;
   gabinete?: { sugestao: { pastor: string; inicio: string } | null; proximo: { pastor: string; inicio: string } | null; pastorPendentes: number | null; pastorHoje?: { total: number; proxima: { nome: string; inicio: string } | null } | null } | null;

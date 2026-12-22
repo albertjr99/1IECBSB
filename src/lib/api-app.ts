@@ -125,6 +125,7 @@ export const appInicio = sem(async () => {
     gabinete: await resumoGabinete(eu.id),
     aoVivo: await aoVivoAgora(),
     cadastros: await cadastrosParaMim(eu.id),
+    adminApp: await import("../server/escalas").then((x) => x.ehAdminApp(eu.id)).catch(() => false),
     // EBD: liberada para todos, ou conta de teste
     ebd: await import("../server/ebd").then((x) => x.podeVerEbd(eu.id)).catch(() => false),
     inscricoes: await inscricoesParaMim(eu.id),

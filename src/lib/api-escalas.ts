@@ -166,7 +166,7 @@ export const escNotificar = createServerFn({ method: "POST" })
     const { registrar } = await import("../server/armazem");
     const eu = await exigirMembro();
     const m = (await lerMinisterios()).find((x) => x.id === data.ministerioId);
-    if (!m || !ehLider(m, eu.id)) throw new Error("Só a liderança do ministério pode mandar mensagens para a equipe.");
+    if (!m || !(ehLider(m, eu.id) || (await (await import("../server/escalas")).ehAdminApp(eu.id)))) throw new Error("Só a liderança do ministério pode mandar mensagens para a equipe.");
     const equipe = new Set(m.membros.map((x) => x.membroId));
     const para = (data.para === "todos" ? [...equipe] : data.para.filter((id) => equipe.has(id))).filter((id) => id !== eu.id);
     if (!para.length) throw new Error("Escolha ao menos uma pessoa da equipe.");
@@ -235,7 +235,8 @@ export const escVer = createServerFn({ method: "GET" })
     if (!e) throw new Error("Esta escala não existe mais.");
     const m = (await lerMinisterios()).find((x) => x.id === e.ministerioId);
     if (!m) throw new Error("Ministério não encontrado.");
-    const lider = ehLider(m, eu.id);
+    const { ehAdminApp } = await import("../server/escalas");
+    const lider = ehLider(m, eu.id) || (await ehAdminApp(eu.id));
     const estou = e.vagas.some((v) => v.membroId === eu.id);
     if (!lider && !(e.situacao === "publicada" && (estou || participa(m, eu.id)))) throw new Error("Você não tem acesso a esta escala.");
     const nomes = await nomesDosMembros();
@@ -357,7 +358,7 @@ export const escMinisterio = createServerFn({ method: "GET" })
     const { exigirMembro, lerMembros } = await import("../server/membros");
     const { lerEscalas, lerSeries, lerIndisponibilidades, exigirLider } = await import("../server/escalas");
     const eu = await exigirMembro();
-    const { m } = await exigirLider(data.id, eu.id);
+    const { m, admin } = await exigirLider(data.id, eu.id);
     const membros = await lerMembros();
     const { exigeCertidao, situacaoCertidoes, somarDias } = await import("./secretaria");
     const exige = exigeCertidao(m);
@@ -390,6 +391,7 @@ export const escMinisterio = createServerFn({ method: "GET" })
     }
     return {
       ministerio: m,
+      souAdmin: admin,
       equipe: m.membros.map((x) => {
         const minhas = passadas.filter((e) => e.vagas.some((v) => v.membroId === x.membroId));
         return {
@@ -598,7 +600,7 @@ export const escSerieExcluir = createServerFn({ method: "POST" })
 
 /** A liderança cuida da equipe: funções do ministério e de cada pessoa. */
 export const escEquipe = createServerFn({ method: "POST" })
-  .validator((d: { ministerioId: string; funcoes?: { id?: string; nome: string }[]; pessoa?: { membroId: string; funcoes: string[]; remover?: boolean } }) => {
+  .validator((d: { ministerioId: string; funcoes?: { id?: string; nome: string }[]; pessoa?: { membroId: string; funcoes: string[]; remover?: boolean; lider?: boolean } }) => {
     if (d.funcoes && (d.funcoes.length > 40 || d.funcoes.some((f) => !f.nome.trim()))) throw new Error("Confira os nomes das funções.");
     return d;
   })
@@ -606,7 +608,7 @@ export const escEquipe = createServerFn({ method: "POST" })
     const { exigirMembro, lerMembros } = await import("../server/membros");
     const { gravarMinisterios, exigirLider, novoId } = await import("../server/escalas");
     const eu = await exigirMembro();
-    const { m, ms } = await exigirLider(data.ministerioId, eu.id);
+    const { m, ms, admin } = await exigirLider(data.ministerioId, eu.id);
     if (data.funcoes) {
       m.funcoes = data.funcoes.map((f) => ({ id: f.id || novoId("f"), nome: f.nome.trim().slice(0, 40) }));
       const ok = new Set(m.funcoes.map((f) => f.id));
@@ -615,19 +617,52 @@ export const escEquipe = createServerFn({ method: "POST" })
     if (data.pessoa) {
       const p = data.pessoa;
       const i = m.membros.findIndex((x) => x.membroId === p.membroId);
+      if (typeof p.lider === "boolean" && !admin) throw new Error("Só a administração muda a liderança do ministério.");
       if (p.remover) {
-        if (i >= 0 && m.membros[i]!.lider) throw new Error("Para tirar alguém da liderança, fale com a secretaria (painel).");
+        if (i >= 0 && m.membros[i]!.lider && !admin) throw new Error("Para tirar alguém da liderança, fale com a secretaria (painel).");
+        if (i >= 0 && m.membros[i]!.lider && m.membros.filter((x) => x.lider).length === 1) throw new Error("O ministério precisa de pelo menos um líder. Escolha outro líder antes.");
         if (i >= 0) m.membros.splice(i, 1);
       } else {
         const ativo = (await lerMembros()).find((x) => x.id === p.membroId && x.situacao === "ativo");
         if (!ativo) throw new Error("Membro não encontrado (ou ainda não aprovado).");
         const fs = p.funcoes.filter((f) => m.funcoes.some((x) => x.id === f));
         if (i >= 0) m.membros[i]!.funcoes = fs; else m.membros.push({ membroId: p.membroId, funcoes: fs });
+        if (typeof p.lider === "boolean") {
+          const x = m.membros.find((y) => y.membroId === p.membroId)!;
+          if (!p.lider && x.lider && m.membros.filter((y) => y.lider).length === 1) throw new Error("O ministério precisa de pelo menos um líder. Escolha outro líder antes.");
+          if (p.lider) x.lider = true; else delete x.lider;
+        }
       }
+      const { registrar } = await import("../server/armazem");
+      if (admin) await registrar(`[app] ${eu.nome}`, "Mudou a equipe do ministério", `${m.nome}: ${(await lerMembros()).find((x) => x.id === p.membroId)?.nome ?? p.membroId}${p.remover ? " (saiu)" : typeof p.lider === "boolean" ? (p.lider ? " (liderança)" : " (saiu da liderança)") : ""}`).catch(() => {});
     }
     await gravarMinisterios(ms);
     return { ok: true };
   });
+
+/** Administração no app (Albert e Renan): todos os ministérios, com equipe, liderança e escalas. */
+export const escAdminMinisterios = createServerFn({ method: "GET" }).handler(async () => {
+  const { exigirMembro } = await import("../server/membros");
+  const { lerMinisterios, lerEscalas, ehAdminApp } = await import("../server/escalas");
+  const eu = await exigirMembro();
+  if (!(await ehAdminApp(eu.id))) throw new Error("A gestão de todos os ministérios é da administração.");
+  const [ms, escalas, nomes] = await Promise.all([lerMinisterios(), lerEscalas(), nomesDosMembros()]);
+  const agora = Date.now();
+  return {
+    ministerios: ms.filter((m) => !m.exemplo).map((m) => {
+      const futuras = escalas.filter((e) => e.ministerioId === m.id && new Date(e.inicio).getTime() > agora);
+      const prox = futuras.filter((e) => e.situacao === "publicada").sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
+      return {
+        id: m.id, nome: m.nome, icone: m.icone, pessoas: m.membros.length, funcoes: m.funcoes.length,
+        lideres: m.membros.filter((x) => x.lider).map((x) => nomes[x.membroId] ?? "").filter(Boolean),
+        semFuncao: m.membros.filter((x) => !x.funcoes.length).length,
+        rascunhos: futuras.filter((e) => e.situacao === "rascunho").length,
+        vagasAbertas: futuras.filter((e) => e.situacao === "publicada").reduce((n, e) => n + e.vagas.filter((v) => !v.membroId || v.resposta === "recusado").length, 0),
+        proxima: prox ? { id: prox.id, titulo: prox.titulo, inicio: prox.inicio } : null,
+      };
+    }).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+  };
+});
 
 // ─── Painel ─────────────────────────────────────────────────────────────────
 

@@ -89,6 +89,7 @@ const ACOES: Record<string, Acao> = {
   async gabineteResponder(d) { const { appGabineteResponder } = await import("@/server/gabinete-acoes"); return appGabineteResponder({ data: d }); },
   // escalas dos ministérios
   async escalas() { const { escInicio } = await import("@/lib/api-escalas"); return escInicio(); },
+  async ministeriosAdmin() { const { escAdminMinisterios } = await import("@/lib/api-escalas"); return escAdminMinisterios(); },
   async escala(d) { const { escVer } = await import("@/lib/api-escalas"); return escVer({ data: d }); },
   async escalaResponder(d) { const { escResponder } = await import("@/lib/api-escalas"); return escResponder({ data: d }); },
   async ausencia(d) { const { escAusencia } = await import("@/lib/api-escalas"); return escAusencia({ data: d }); },

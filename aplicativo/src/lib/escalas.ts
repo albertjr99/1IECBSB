@@ -53,7 +53,11 @@ export type DadosMinisterio = {
   ausencias: (Indisponibilidade & { nome: string })[]; membrosIgreja: { id: string; nome: string; foto?: string }[]; musicasUsadas: (Musica & { vezes: number })[];
   /** ministério com crianças: quem está sem certidão válida a partir de `desde` não pode ser escalado */
   exigeCertidao?: boolean; bloqueios?: { membroId: string; desde: string; motivo: string }[];
+  /** administrador do app (Albert e Renan): também muda a liderança */
+  souAdmin?: boolean;
 };
+export type MinisterioAdmin = { id: string; nome: string; icone: string; pessoas: number; funcoes: number; lideres: string[]; semFuncao: number; rascunhos: number; vagasAbertas: number; proxima: { id: string; titulo: string; inicio: string } | null };
+export const carregarMinisteriosAdmin = () => chamar<{ ministerios: MinisterioAdmin[] }>("ministeriosAdmin");
 
 export const carregarEscalas = () => chamar<InicioEscalas>("escalas");
 export const verEscala = (id: string) => chamar<VerEscala>("escala", { id });

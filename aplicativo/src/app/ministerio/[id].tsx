@@ -31,7 +31,7 @@ export default function Ministerio() {
   const [aba, setAba] = useState<Aba>(() => (["mes", "escalas", "repeticoes", "equipe", "ausencias", "certidoes"].includes(abaInicial ?? "") ? abaInicial as Aba : "mes"));
   const [anteriores, setAnteriores] = useState(false);
   const [serie, setSerie] = useState<SerieForm | null>(null);
-  const [pessoa, setPessoa] = useState<{ membroId: string; nome: string; funcoes: string[]; nova?: boolean } | null>(null);
+  const [pessoa, setPessoa] = useState<{ membroId: string; nome: string; funcoes: string[]; nova?: boolean; lider?: boolean } | null>(null);
   const [incluir, setIncluir] = useState(false);
   const [busca, setBusca] = useState("");
   const [funcoes, setFuncoes] = useState<{ id?: string; nome: string }[] | null>(null);
@@ -118,7 +118,7 @@ export default function Ministerio() {
           </View>
           <Cartao style={{ padding: 0 }}>
             {d.equipe.map((p, i) => (
-              <Pressable key={p.membroId} onPress={() => setPessoa({ membroId: p.membroId, nome: p.nome, funcoes: [...p.funcoes] })} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.borda }}>
+              <Pressable key={p.membroId} onPress={() => setPessoa({ membroId: p.membroId, nome: p.nome, funcoes: [...p.funcoes], lider: p.lider })} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.borda }}>
                 <FotoPessoa id={p.membroId} nome={p.nome} foto={p.foto} tam={44} />
                 <View style={{ flex: 1, gap: 1 }}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><T f={F.semi} s={15}>{nomeCurto(p.nome)}</T>{p.lider ? <Crown size={13} color={VERMELHO} /> : null}</View>
@@ -207,8 +207,18 @@ export default function Ministerio() {
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
               {m.funcoes.map((f) => { const tem = pessoa.funcoes.includes(f.id); return <Pressable key={f.id} onPress={() => setPessoa({ ...pessoa, funcoes: tem ? pessoa.funcoes.filter((x) => x !== f.id) : [...pessoa.funcoes, f.id] })} style={{ borderWidth: 1, borderColor: tem ? AZUL : c.borda, backgroundColor: tem ? AZUL : "transparent", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999 }}><T s={13.5} f={F.semi} cor={tem ? "#fff" : c.suave}>{f.nome}</T></Pressable>; })}
             </View>
-            <Botao carregando={ocupado} onPress={async () => { if (await acao(() => salvarEquipe({ ministerioId: m.id, pessoa: { membroId: pessoa.membroId, funcoes: pessoa.funcoes } }))) setPessoa(null); }}>{pessoa.nova ? "Incluir no ministério" : "Salvar"}</Botao>
-            {!pessoa.nova && !d.equipe.find((p) => p.membroId === pessoa.membroId)?.lider ? (
+            {d.souAdmin ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 4 }}>
+                <Crown size={18} color={pessoa.lider ? AZUL : c.suave} />
+                <View style={{ flex: 1 }}>
+                  <T s={14} f={F.semi} cor={c.texto}>Liderança do ministério</T>
+                  <T s={12} cor={c.suave}>Monta as escalas e cuida da equipe</T>
+                </View>
+                <Switch value={!!pessoa.lider} onValueChange={(v) => setPessoa({ ...pessoa, lider: v })} trackColor={{ true: AZUL, false: c.borda }} thumbColor="#fff" />
+              </View>
+            ) : null}
+            <Botao carregando={ocupado} onPress={async () => { if (await acao(() => salvarEquipe({ ministerioId: m.id, pessoa: { membroId: pessoa.membroId, funcoes: pessoa.funcoes, ...(d.souAdmin ? { lider: !!pessoa.lider } : {}) } }))) setPessoa(null); }}>{pessoa.nova ? "Incluir no ministério" : "Salvar"}</Botao>
+            {!pessoa.nova && (d.souAdmin || !d.equipe.find((p) => p.membroId === pessoa.membroId)?.lider) ? (
               <Pressable onPress={() => Alert.alert("Tirar do ministério", `Tirar ${pessoa.nome} do ministério?`, [{ text: "Voltar", style: "cancel" }, { text: "Tirar", style: "destructive", onPress: async () => { if (await acao(() => salvarEquipe({ ministerioId: m.id, pessoa: { membroId: pessoa.membroId, funcoes: [], remover: true } }))) setPessoa(null); } }])} style={{ flexDirection: "row", justifyContent: "center", gap: 6 }}><Trash2 size={15} color={VERMELHO} /><T s={12.5} f={F.semi} cor={VERMELHO}>Tirar do ministério</T></Pressable>
             ) : null}
           </>
