@@ -142,3 +142,16 @@ export async function enviarApns(tokens: string[], msg: MsgNativa, invalidos: Se
     sessao.close();
   }
 }
+
+/** Conferência das chaves (sem enviar notificação): o Google aceita a conta? a chave da Apple está completa? */
+export async function conferirChaves() {
+  const c = contaFirebase();
+  let firebase = "não configurado";
+  if (c) {
+    try { await acessoGoogle(c); firebase = `ok (${c.projectId})`; }
+    catch (e) { firebase = `erro: ${e instanceof Error ? e.message : String(e)}`; }
+  }
+  let apple = "não configurada";
+  try { if (acessoApple()) apple = "ok (chave lida)"; } catch (e) { apple = `erro: ${e instanceof Error ? e.message : String(e)}`; }
+  return { firebase, apple };
+}

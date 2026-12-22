@@ -29,30 +29,51 @@ export const BANCO_ATIVO: "neon" | "mysql" = "mysql";
  * Hostinger mostra (MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE e,
  * se precisar, MYSQL_PORT) — assim a senha com símbolos não atrapalha.
  */
-export const urlMysql = () =>
-  process.env.MYSQL_URL || (process.env.MYSQL_HOST && process.env.MYSQL_USER && process.env.MYSQL_PASSWORD && process.env.MYSQL_DATABASE ? "campos" : null);
+export const urlMysql = () => urlMysqlDe(prefixoAtivo());
 
-let poolCache: Pool | null = null;
-let tabelasMysql: Promise<void> | null = null;
-/** Conexão com o MySQL (mesmo antes da troca: a cópia usa esta função). */
-export async function conexaoMysql(): Promise<Pool | null> {
-  const url = urlMysql();
+/**
+ * Troca de banco (do MySQL da conta ACIP para o da conta da igreja): os dados do
+ * banco novo ficam em MYSQL_NOVO_HOST, MYSQL_NOVO_USER, MYSQL_NOVO_PASSWORD e
+ * MYSQL_NOVO_DATABASE. Com "novo", o site passa a usar esses; o antigo (MYSQL_*)
+ * fica só como origem da cópia em /api/migracao, até ser desligado.
+ */
+export const BANCO_MYSQL = "antigo" as "antigo" | "novo";
+export type PrefixoMysql = "MYSQL_" | "MYSQL_NOVO_";
+const prefixoAtivo = (): PrefixoMysql => (BANCO_MYSQL === "novo" ? "MYSQL_NOVO_" : "MYSQL_");
+/** A hospedagem às vezes guarda as aspas junto do valor. */
+const semAspas = (v: string | undefined) => (v ?? "").trim().replace(/^(['"])([\s\S]*)\1$/, "$2");
+const env = (n: string) => semAspas(process.env[n]);
+
+export function urlMysqlDe(p: PrefixoMysql) {
+  return env(`${p}URL`) || (env(`${p}HOST`) && env(`${p}USER`) && env(`${p}PASSWORD`) && env(`${p}DATABASE`) ? "campos" : null);
+}
+
+const pools = new Map<PrefixoMysql, Pool>();
+const tabelasPorBanco = new WeakMap<Pool, Promise<void>>();
+/** Conexão com um dos bancos MySQL (o do site, ou o outro durante a troca). */
+export async function conexaoMysqlDe(p: PrefixoMysql): Promise<Pool | null> {
+  const url = urlMysqlDe(p);
   if (!url) return null;
-  if (!poolCache) {
+  let pool = pools.get(p);
+  if (!pool) {
     const mysql = (await import("mysql2/promise")).default;
     const comum = { connectionLimit: 4, maxIdle: 2, idleTimeout: 30_000, enableKeepAlive: true, charset: "utf8mb4", timezone: "Z", supportBigNumbers: true, connectTimeout: 15_000 };
-    poolCache = url === "campos"
-      ? mysql.createPool({ ...comum, host: process.env.MYSQL_HOST!.trim(), port: Number(process.env.MYSQL_PORT || 3306), user: process.env.MYSQL_USER!.trim(), password: process.env.MYSQL_PASSWORD!, database: process.env.MYSQL_DATABASE!.trim() })
+    pool = url === "campos"
+      ? mysql.createPool({ ...comum, host: env(`${p}HOST`), port: Number(env(`${p}PORT`) || 3306), user: env(`${p}USER`), password: env(`${p}PASSWORD`), database: env(`${p}DATABASE`) })
       : mysql.createPool({ ...comum, uri: url });
+    pools.set(p, pool);
   }
-  return poolCache;
+  return pool;
 }
+/** Conexão com o MySQL que o site usa. */
+export const conexaoMysql = () => conexaoMysqlDe(prefixoAtivo());
 async function mysqlAtivo(): Promise<Pool | null> {
   return BANCO_ATIVO === "mysql" ? conexaoMysql() : null;
 }
 /** Data ISO → DATETIME(3) do MySQL (UTC). */
 export const paraDatetime = (iso: string) => new Date(iso).toISOString().replace("T", " ").replace("Z", "");
 export async function prepararMysql(p: Pool) {
+  let tabelasMysql = tabelasPorBanco.get(p);
   if (!tabelasMysql) {
     tabelasMysql = (async () => {
       await p.query(`CREATE TABLE IF NOT EXISTS site_kv (
@@ -90,7 +111,8 @@ export async function prepararMysql(p: Pool) {
         comprovante VARCHAR(64) NOT NULL,
         INDEX (votacao_id)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
-    })().catch((e) => { tabelasMysql = null; throw e; });
+    })().catch((e) => { tabelasPorBanco.delete(p); throw e; });
+    tabelasPorBanco.set(p, tabelasMysql);
   }
   return tabelasMysql;
 }

@@ -33,6 +33,18 @@ const PAGINA = () => `<!doctype html>
  */
 const enderecoOficial = createMiddleware({ type: "request" }).server(async ({ request, next }) => {
   const u = new URL(request.url);
+  // A API do endereço antigo repassa tudo ao servidor oficial: os apps antigos
+  // continuam funcionando e só a Hostinger escreve no banco.
+  if (u.hostname.endsWith(".vercel.app") && (u.pathname.startsWith("/api/") || u.pathname.startsWith("/_serverFn")) && u.pathname !== "/api/migracao.env") {
+    const cab = new Headers(request.headers);
+    for (const h of ["host", "connection", "content-length", "accept-encoding"]) cab.delete(h);
+    cab.set("x-forwarded-host", u.host);
+    const corpo = request.method === "GET" || request.method === "HEAD" ? undefined : await request.arrayBuffer();
+    const r = await fetch(`https://1iecbsb.org${u.pathname}${u.search}`, { method: request.method, headers: cab, body: corpo, redirect: "manual" });
+    const volta = new Headers(r.headers);
+    for (const h of ["content-encoding", "content-length", "transfer-encoding", "connection"]) volta.delete(h);
+    return new Response(r.body, { status: r.status, headers: volta });
+  }
   if (u.hostname.endsWith(".vercel.app") && request.method === "GET" && !/^\/(api|_serverFn|app|assets|_build)(\/|$)/.test(u.pathname) && !/\.[a-z0-9]{2,5}$/i.test(u.pathname)) {
     return new Response(null, { status: 301, headers: { location: `https://1iecbsb.org${u.pathname}${u.search}` } });
   }
