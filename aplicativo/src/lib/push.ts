@@ -2,7 +2,6 @@
  * Notificações: pede permissão uma vez, registra o aparelho no servidor
  * e leva o membro à tela certa quando ele toca no aviso.
  */
-import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
@@ -24,10 +23,11 @@ export async function registrarAparelho() {
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== "granted") status = (await Notifications.requestPermissionsAsync()).status;
     if (status !== "granted") return;
-    const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId || undefined;
-    const { data } = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
-    tokenAparelho = data;
-    await chamar("aparelho", { token: data, plataforma: Platform.OS });
+    // código do próprio aparelho: Firebase (Android) ou Apple (iPhone); o servidor envia direto
+    const { data } = await Notifications.getDevicePushTokenAsync();
+    const token = `${Platform.OS === "ios" ? "apns" : "fcm"}:${String(data)}`;
+    tokenAparelho = token;
+    await chamar("aparelho", { token, plataforma: Platform.OS });
   } catch {
     // sem configuração de push (Firebase/APNs) o app segue normalmente
   }

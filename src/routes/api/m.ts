@@ -183,7 +183,7 @@ const ACOES: Record<string, Acao> = {
   async aparelho(d: { token: string; plataforma: string }) {
     const { lerMembros, gravarMembros } = await import("@/server/membros");
     const eu = await membroParaAparelho();
-    if (!/^Expo(nent)?PushToken\[[\w-]+\]$/.test(d?.token ?? "") && !webPushValido(d?.token)) throw new Error("Aparelho inválido.");
+    if (!/^Expo(nent)?PushToken\[[\w-]+\]$/.test(d?.token ?? "") && !/^fcm:[\w:.-]{20,4096}$/.test(d?.token ?? "") && !/^apns:[0-9a-fA-F]{32,200}$/.test(d?.token ?? "") && !webPushValido(d?.token)) throw new Error("Aparelho inválido.");
     const l = await lerMembros();
     for (const m of l) if (m.aparelhos) m.aparelhos = m.aparelhos.filter((a) => a.token !== d.token); // aparelho trocou de dono
     const m = l.find((x) => x.id === eu.id)!;

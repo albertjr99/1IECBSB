@@ -1,6 +1,7 @@
 /**
  * Notificações no celular.
- * - App Android/iOS nativo: serviço de push da Expo (o token já identifica o app).
+ * - Apps das lojas: direto pelo Firebase (Android, "fcm:…") e pela Apple (iPhone,
+ *   "apns:…"), em push-nativo.ts. Códigos antigos da Expo seguem pelo serviço da Expo.
  * - App pela tela de início (iPhone, iOS 16.4+): Web Push padrão, com chaves VAPID
  *   geradas uma vez e guardadas no banco (nunca no código).
  * Falha de envio nunca derruba a ação que a disparou.
@@ -45,7 +46,12 @@ export async function enviarPush(destino: Destino, msg: Mensagem, opcoes: { soWe
     if (!todos.length) return { aparelhos: 0, membros: 0 };
     const invalidos = new Set<string>();
     await enviarWeb(todos.filter((t) => t.startsWith(WEB)), msg, invalidos);
-    const tokens = todos.filter((t) => !t.startsWith(WEB));
+    const { enviarFcm, enviarApns } = await import("./push-nativo");
+    await Promise.all([
+      enviarFcm(todos.filter((t) => t.startsWith("fcm:")), msg, invalidos).catch((e) => console.error("push fcm", e)),
+      enviarApns(todos.filter((t) => t.startsWith("apns:")), msg, invalidos).catch((e) => console.error("push apns", e)),
+    ]);
+    const tokens = todos.filter((t) => t.startsWith("ExponentPushToken"));
     for (let i = 0; i < tokens.length; i += 100) {
       const lote = tokens.slice(i, i + 100);
       const r = await fetch("https://exp.host/--/api/v2/push/send", {
