@@ -18,6 +18,7 @@ export const novoId = (p = "m") => `${p}-${Math.random().toString(36).slice(2, 9
 const limpezaCtx = new AsyncLocalStorage<boolean>();
 let limpeza: Promise<void> | null = null;
 let rostos: Promise<void> | null = null;
+let rostosEm = 0;
 export const emLimpeza = (f: () => Promise<void>) => limpezaCtx.run(true, f);
 
 export async function lerMembros(): Promise<Membro[]> {
@@ -25,7 +26,11 @@ export async function lerMembros(): Promise<Membro[]> {
     limpeza ??= import("./limpeza").then((m) => m.limparFicticiosUmaVez()).catch((e) => console.error("limpeza", e));
     await limpeza;
     // rosto dos pastores no cadastro do app (uma vez, se ainda não têm foto)
-    rostos ??= import("./fotos-pastores").then((m) => m.aplicarRostosAosMembros()).catch((e) => { console.error("rostos", e); rostos = null; });
+    // confere de novo a cada 10 minutos: o pastor pode ter sido ligado ao cadastro do app depois
+    if (!rostos || Date.now() - rostosEm > 10 * 60_000) {
+      rostosEm = Date.now();
+      rostos = import("./fotos-pastores").then((m) => m.aplicarRostosAosMembros()).catch((e) => { console.error("rostos", e); rostos = null; });
+    }
     await rostos;
   }
   const l = (await ler<Membro[]>("membros")) ?? [];

@@ -42,7 +42,8 @@ const CHAVE_MEMBROS = "membros:rostos-pastores";
 
 /** Cadastros do app ligados aos pastores recebem o rosto, se ainda não têm foto. */
 export async function aplicarRostosAosMembros(): Promise<void> {
-  const { lerPastoresGabinete } = await import("./gabinete");
+  const { lerPastoresGabinete, gravarConfigPastor } = await import("./gabinete");
+  await ligarPastoresPeloNome(lerPastoresGabinete, gravarConfigPastor).catch((e) => console.error("ligar pastores", e));
   const feitos = (await ler<string[]>(CHAVE_MEMBROS)) ?? [];
   const pastores = (await lerPastoresGabinete()).filter((p) => p.membroId && ROSTOS_PASTORES[p.id] && !feitos.includes(p.id));
   if (!pastores.length) return;
@@ -62,4 +63,27 @@ export async function aplicarRostosAosMembros(): Promise<void> {
   }
   if (mudou) await gravar("membros", membros);
   if (novos.length) await gravar(CHAVE_MEMBROS, [...feitos, ...novos]);
+}
+
+const normal = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const palavras = (t: string) => normal(t).replace(/[^a-z\s]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !["pr", "pra", "pastor", "pastora", "rev", "bispo", "dos", "das", "de", "da"].includes(w));
+
+/**
+ * Pastor ainda não ligado a um cadastro do app: se houver exatamente um membro
+ * ativo com o primeiro nome do pastor e mais um nome em comum, liga sozinho
+ * (o painel continua podendo trocar em Gabinete › Agenda).
+ */
+async function ligarPastoresPeloNome(
+  lerPastores: () => Promise<{ id: string; nome: string; membroId?: string }[]>,
+  gravarConfig: (id: string, d: { membroId: string }) => Promise<void>,
+) {
+  const sem = (await lerPastores()).filter((p) => !p.membroId && ROSTOS_PASTORES[p.id]);
+  if (!sem.length) return;
+  const membros = ((await ler<Membro[]>("membros")) ?? []).filter((m) => m.situacao === "ativo");
+  for (const p of sem) {
+    const [primeiro, ...resto] = palavras(p.nome);
+    if (!primeiro) continue;
+    const achados = membros.filter((m) => { const w = palavras(m.nome); return w[0] === primeiro && (resto.length === 0 ? w.length >= 1 : resto.some((r) => w.includes(r))); });
+    if (achados.length === 1) await gravarConfig(p.id, { membroId: achados[0]!.id });
+  }
 }
