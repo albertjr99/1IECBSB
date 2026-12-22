@@ -7,6 +7,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import type { Certidao, EstadoCivil, Ficha, PedidoAgenda, TipoAdmissao, TipoCertidao, TipoEvento } from "./secretaria";
+import { DIRETORIA_ROTULO } from "./secretaria";
 
 export type PessoaVista = {
   id: string; nome: string; celular: string; email: string; nascimento: string; foto?: string;
@@ -131,6 +132,7 @@ async function aplicarFicha(data: FichaEntrada & { foto?: string | null }, autor
       admissao: dataOk(f.admissao?.data) && f.admissao?.tipo ? { data: f.admissao.data, tipo: f.admissao.tipo } : undefined,
       batismo: f.batismo && (dataOk(f.batismo.data) || f.batismo.igreja || f.batismo.pastor) ? { data: dataOk(f.batismo.data), igreja: limpa(f.batismo.igreja, 80), pastor: limpa(f.batismo.pastor, 80) } : undefined,
       oficio: f.oficio ?? "membro", consagracao: dataOk(f.consagracao),
+      diretoria: f.diretoria && f.diretoria in DIRETORIA_ROTULO ? f.diretoria : undefined,
       ministeriosAntes: limpa(f.ministeriosAntes, 400), interesses: (f.interesses ?? []).slice(0, 20).map((x) => x.slice(0, 40)), observacoes: limpa(f.observacoes, 2000),
       atualizadoEm: agora, atualizadoPor: s.nome, parabens: atual?.parabens,
       // pela secretaria: pôr a data de ingresso (ou salvar como congregado) já resolve a pendência
@@ -675,7 +677,7 @@ export const fichaEnviar = createServerFn({ method: "POST" })
     const ficha = {
       ...resto.ficha,
       vinculo: atual?.vinculo ?? ("congregado" as const), congregaEm: atual?.congregaEm ?? "Sede – SHCS SQ 415, Asa Sul",
-      admissao: atual?.admissao, oficio: atual?.oficio ?? ("membro" as const), consagracao: atual?.consagracao, numero: atual?.numero,
+      admissao: atual?.admissao, oficio: atual?.oficio ?? ("membro" as const), consagracao: atual?.consagracao, numero: atual?.numero, diretoria: atual?.diretoria,
     };
     const r = await aplicarFicha({ ...resto, ficha, membroId }, data.basico.nome.trim(), { pelo: "link" });
     c.usadoEm = new Date().toISOString();

@@ -343,8 +343,8 @@ function OrganizadoresReuniao({ lista }: { lista: MembroPublico[] | null }) {
   const [ligado, setLigado] = useState<boolean | null>(null);
   return <EscolherPessoasApp lista={lista} cfg={{
     titulo: "Reuniões online", Icone: Video, max: 80, ok: "Quem marca reuniões foi atualizado.",
-    com: (n) => <>Pastores, administradores do app e líderes de ministério já podem marcar reuniões por vídeo. Também podem: <strong className="text-p-texto">{n}</strong>.</>,
-    sem: "Pastores, administradores do app e líderes de ministério já podem marcar reuniões por vídeo no app. Escolha outras pessoas (diaconisas, presbíteros…) que também podem.",
+    com: (n) => <>Pastores, administradores, líderes de ministérios e departamentos, oficiais (diáconos, diaconisas e presbíteros) e a diretoria marcada na ficha da Secretaria já podem marcar reuniões por vídeo. Também podem: <strong className="text-p-texto">{n}</strong>.</>,
+    sem: "Pastores, administradores, líderes de ministérios e departamentos, oficiais (diáconos, diaconisas e presbíteros) e a diretoria marcada na ficha da Secretaria já podem marcar reuniões por vídeo no app. Escolha aqui outras pessoas que também podem.",
     aviso: ligado === false ? <p className="mt-2 text-[13px] font-semibold text-amber-700">O serviço de vídeo ainda não está ligado: falta a chave do Daily (DAILY_API_KEY) nas variáveis da Vercel.</p> : null,
     carregar: () => organizadoresReuniaoPainel().then((r) => { setLigado(r.configurado); return r; }), salvar: (ids) => organizadoresReuniaoSalvar({ data: { ids } }),
   }} />;

@@ -8,7 +8,7 @@ import { AlertTriangle, ArrowDownUp, BadgeCheck, Camera, Check, ChevronRight, Do
 import { toast } from "sonner";
 import { secFichaVista, secSalvarFicha, type FichaEntrada } from "@/lib/api-secretaria";
 import {
-  ADMISSAO_ROTULO, ESCOLARIDADE_ROTULO, ESTADO_CIVIL_ROTULO, FAIXAS, INTERESSES, OFICIO_ROTULO, SEXO_ROTULO, UFS, VINCULO_ROTULO,
+  ADMISSAO_ROTULO, DIRETORIA_ROTULO, ESCOLARIDADE_ROTULO, ESTADO_CIVIL_ROTULO, FAIXAS, INTERESSES, OFICIO_ROTULO, SEXO_ROTULO, UFS, VINCULO_ROTULO,
   faixaDe, faltaIngresso, idade, type Escolaridade, type EstadoCivil, type Ficha, type Oficio, type Sexo, type TipoAdmissao, type Vinculo,
 } from "@/lib/secretaria";
 import { formatarCelular } from "@/lib/membros";
@@ -238,6 +238,7 @@ export function FichaVista({ p, dados, aoFechar, aoEditar, aoLink, aoMudar }: { 
               <Linha r="Igreja de batismo" v={f?.batismo?.igreja} />
               <Linha r="Pastor de batismo" v={f?.batismo?.pastor} />
               <Linha r="Ofício eclesiástico" v={f && `${OFICIO_ROTULO[f.oficio]}${f.consagracao ? ` · consagração ${dataCurta(f.consagracao)}` : ""}`} />
+              {f?.diretoria ? <Linha r="Diretoria" v={DIRETORIA_ROTULO[f.diretoria]} /> : null}
               <Linha largo r="Ministérios exercidos antes" v={f?.ministeriosAntes} />
               <Linha largo r="Áreas de interesse" v={f?.interesses.length ? f.interesses.join(" · ") : undefined} />
               <Linha largo r="Serve hoje em" v={ministerios.length ? ministerios.map((m) => `${m.nome}${m.membros.find((x) => x.membroId === p.id)?.lider ? " (liderança)" : ""}`).join(" · ") : undefined} />
@@ -307,7 +308,7 @@ function inicial(p?: Pessoa): Form {
       estadoCivil: f?.estadoCivil ?? "solteiro", casamento: f?.casamento ?? "", conjuge: f?.conjuge ?? { nome: "", nascimento: "" }, filhos: f?.filhos ?? [],
       escolaridade: f?.escolaridade, area: f?.area ?? "", profissao: f?.profissao ?? "", localTrabalho: f?.localTrabalho ?? "", telTrabalho: f?.telTrabalho ?? "",
       procedencia: f?.procedencia ?? "", admissao: f?.admissao ?? { data: "", tipo: "batismo" }, batismo: f?.batismo ?? { data: "", igreja: "", pastor: "" },
-      oficio: f?.oficio ?? "membro", consagracao: f?.consagracao ?? "", ministeriosAntes: f?.ministeriosAntes ?? "", interesses: f?.interesses ?? [], observacoes: f?.observacoes ?? "",
+      oficio: f?.oficio ?? "membro", diretoria: f?.diretoria, consagracao: f?.consagracao ?? "", ministeriosAntes: f?.ministeriosAntes ?? "", interesses: f?.interesses ?? [], observacoes: f?.observacoes ?? "",
     },
   };
 }
@@ -438,6 +439,7 @@ export function FichaForm({ p, aoFechar, aoSalvar }: { p?: Pessoa; aoFechar: () 
             {Secao({ t: "Vida na igreja", children: <>
               {C({ r: "Procedência religiosa", largo: 2, children: txt(f.procedencia, (v) => m((x) => { x.ficha.procedencia = v; })) })}
               {C({ r: "Ofício eclesiástico", children: <select value={f.oficio} onChange={(e) => m((x) => { x.ficha.oficio = e.target.value as Oficio; })} className={campo}>{(Object.keys(OFICIO_ROTULO) as Oficio[]).map((k) => <option key={k} value={k}>{OFICIO_ROTULO[k]}</option>)}</select> })}
+              {C({ r: "Diretoria da igreja", children: <select value={f.diretoria ?? ""} onChange={(e) => m((x) => { x.ficha.diretoria = (e.target.value || undefined) as Ficha["diretoria"]; })} className={campo}><option value="">Não faz parte</option>{(Object.keys(DIRETORIA_ROTULO) as (keyof typeof DIRETORIA_ROTULO)[]).map((k) => <option key={k} value={k}>{DIRETORIA_ROTULO[k]}</option>)}</select> })}
               {C({ r: "Data de consagração", children: txt(f.consagracao, (v) => m((x) => { x.ficha.consagracao = v; }), { tipo: "date" }) })}
               {C({ r: "Data de batismo", children: txt(f.batismo?.data, (v) => m((x) => { x.ficha.batismo = { ...x.ficha.batismo, data: v }; }), { tipo: "date" }) })}
               {C({ r: "Igreja de batismo", children: txt(f.batismo?.igreja, (v) => m((x) => { x.ficha.batismo = { ...x.ficha.batismo, igreja: v }; })) })}

@@ -15,6 +15,8 @@ export type EstadoCivil = "solteiro" | "casado" | "uniao" | "divorciado" | "viuv
 export type Escolaridade = "fundamental" | "medio" | "tecnico" | "superior" | "pos" | "mestrado" | "doutorado";
 export type TipoAdmissao = "batismo" | "profissao" | "transferencia" | "aclamacao" | "reconciliacao";
 export type Oficio = "membro" | "diacono" | "presbitero" | "evangelista" | "missionario" | "pastor";
+/** Cargo na diretoria da igreja (definido pela secretaria). */
+export type CargoDiretoria = "presidente" | "vice-presidente" | "secretario" | "segundo-secretario" | "tesoureiro" | "segundo-tesoureiro" | "conselho-fiscal";
 
 export type Pessoa = { nome: string; nascimento?: string; celular?: string };
 
@@ -46,6 +48,8 @@ export type Ficha = {
   admissao?: { data: string; tipo: TipoAdmissao };
   batismo?: { data?: string; igreja?: string; pastor?: string };
   oficio: Oficio;
+  /** cargo na diretoria (presidente, secretário, tesoureiro…) */
+  diretoria?: CargoDiretoria;
   consagracao?: string;
   ministeriosAntes?: string;
   interesses: string[];
@@ -77,6 +81,7 @@ export const VINCULO_ROTULO: Record<Vinculo, string> = { membro: "Membro", congr
 export const ESTADO_CIVIL_ROTULO: Record<EstadoCivil, string> = { solteiro: "Solteiro(a)", casado: "Casado(a)", uniao: "União estável", divorciado: "Divorciado(a)", viuvo: "Viúvo(a)" };
 export const ESCOLARIDADE_ROTULO: Record<Escolaridade, string> = { fundamental: "Fundamental", medio: "Médio", tecnico: "Técnico", superior: "Superior", pos: "Pós-graduação", mestrado: "Mestrado", doutorado: "Doutorado" };
 export const ADMISSAO_ROTULO: Record<TipoAdmissao, string> = { batismo: "Batismo", profissao: "Profissão de fé", transferencia: "Transferência", aclamacao: "Aclamação", reconciliacao: "Reconciliação" };
+export const DIRETORIA_ROTULO: Record<CargoDiretoria, string> = { presidente: "Presidente", "vice-presidente": "Vice-presidente", secretario: "Secretário(a)", "segundo-secretario": "2º secretário(a)", tesoureiro: "Tesoureiro(a)", "segundo-tesoureiro": "2º tesoureiro(a)", "conselho-fiscal": "Conselho fiscal" };
 export const OFICIO_ROTULO: Record<Oficio, string> = { membro: "Membro", diacono: "Diácono(isa)", presbitero: "Presbítero", evangelista: "Evangelista", missionario: "Missionário(a)", pastor: "Pastor" };
 export const SEXO_ROTULO: Record<Sexo, string> = { M: "Masculino", F: "Feminino" };
 

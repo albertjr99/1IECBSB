@@ -42,12 +42,20 @@ async function gravarTodas(l: Reuniao[]) {
 export const lerOrganizadores = async () => (await ler<string[]>(ORGANIZADORES)) ?? [];
 export async function gravarOrganizadores(ids: string[]) { await gravar(ORGANIZADORES, [...new Set(ids)].slice(0, 80)); }
 
+/**
+ * Quem marca reuniões online: pastores, administradores, líderes de
+ * ministérios e departamentos, oficiais (diáconos, diaconisas, presbíteros e
+ * pastores na ficha da secretaria), a diretoria da igreja e quem a secretaria liberar.
+ */
 export async function podeCriarReuniao(membroId: string) {
-  const [{ ehAprovador }, { lerPastoresGabinete }, { lerMinisterios }] = await Promise.all([import("./cadastros"), import("./gabinete"), import("./escalas")]);
+  const [{ ehAprovador }, { lerPastoresGabinete }, { lerMinisterios, ehAdminApp }, { lerFichas }] = await Promise.all([import("./cadastros"), import("./gabinete"), import("./escalas"), import("./secretaria")]);
+  if (await ehAdminApp(membroId)) return true;
   if (await ehAprovador(membroId)) return true;
   if ((await lerOrganizadores()).includes(membroId)) return true;
   if ((await lerPastoresGabinete().catch(() => [])).some((p) => p.membroId === membroId)) return true;
-  return (await lerMinisterios()).some((m) => m.membros.some((x) => x.membroId === membroId && x.lider));
+  if ((await lerMinisterios()).some((m) => m.membros.some((x) => x.membroId === membroId && x.lider))) return true;
+  const ficha = (await lerFichas().catch(() => [])).find((f) => f.membroId === membroId);
+  return !!ficha && (["diacono", "presbitero", "pastor"].includes(ficha.oficio) || !!ficha.diretoria);
 }
 
 const fimMs = (r: Reuniao) => Date.parse(r.inicio) + r.duracaoMin * 60000;
@@ -73,7 +81,7 @@ export async function listarReunioes(euId: string) {
 }
 
 export async function criarReuniao(eu: { id: string; nome: string }, d: { titulo: string; descricao?: string; inicio: string; duracaoMin: number; publico: boolean; convidados: string[] }) {
-  if (!(await podeCriarReuniao(eu.id))) throw new Error("Só pastores, líderes e quem a secretaria liberar podem marcar reuniões.");
+  if (!(await podeCriarReuniao(eu.id))) throw new Error("Marcam reuniões: pastores, administração, líderes de ministérios e departamentos, oficiais e diretoria da igreja.");
   const titulo = d.titulo.trim().slice(0, 80);
   if (titulo.length < 3) throw new Error("Dê um nome à reunião.");
   const ini = Date.parse(d.inicio);
