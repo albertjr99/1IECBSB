@@ -39,6 +39,7 @@ const enderecoOficial = createMiddleware({ type: "request" }).server(async ({ re
     const cab = new Headers(request.headers);
     for (const h of ["host", "connection", "content-length", "accept-encoding"]) cab.delete(h);
     cab.set("x-forwarded-host", u.host);
+    cab.set("x-iecb-via", "vercel");
     const corpo = request.method === "GET" || request.method === "HEAD" ? undefined : await request.arrayBuffer();
     const r = await fetch(`https://1iecbsb.org${u.pathname}${u.search}`, { method: request.method, headers: cab, body: corpo, redirect: "manual" });
     const volta = new Headers(r.headers);

@@ -230,6 +230,9 @@ export function PainelAtividades() {
         </div>
       </section>
 
+      {/* por onde usam o app */}
+      <CanaisApp canais={dados?.canais} />
+
       {/* filtros */}
       <section className="ef-peca grid gap-4 px-5 py-4 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
@@ -369,5 +372,69 @@ export function PainelAtividades() {
         </aside>
       </div>
     </div>
+  );
+}
+
+/** Ordem e explicação de cada forma de usar o app (src/server/atividades-app.ts, canalDe). */
+const CANAIS: { canal: string; nota: string; novo: boolean }[] = [
+  { canal: "Android · Play Store", nota: "app oficial da loja", novo: true },
+  { canal: "iPhone · App Store", nota: "app oficial da loja", novo: true },
+  { canal: "Android · APK", nota: "arquivo instalado à parte (ou loja sem notificações)", novo: false },
+  { canal: "Android · APK antigo", nota: "versão antiga, pelo endereço da Vercel", novo: false },
+  { canal: "iPhone · atalho na tela de início", nota: "app web pelo 1iecbsb.org", novo: false },
+  { canal: "iPhone · atalho antigo", nota: "app web pelo endereço da Vercel", novo: false },
+  { canal: "Navegador", nota: "app aberto no navegador", novo: false },
+  { canal: "Navegador · endereço antigo", nota: "navegador pelo endereço da Vercel", novo: false },
+];
+
+function CanaisApp({ canais }: { canais?: Dados["canais"] }) {
+  const [filtro, setFiltro] = useState("");
+  const [busca, setBusca] = useState("");
+  const lista = canais ?? [];
+  const contagem = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of lista) m.set(c.canal, (m.get(c.canal) ?? 0) + 1);
+    return m;
+  }, [lista]);
+  const extras = [...contagem.keys()].filter((k) => !CANAIS.some((c) => c.canal === k)).map((canal) => ({ canal, nota: "", novo: false }));
+  const daLoja = lista.filter((c) => CANAIS.find((x) => x.canal === c.canal)?.novo).length;
+  const mostrados = lista.filter((c) => (!filtro || c.canal === filtro) && (!busca || c.nome.toLowerCase().includes(busca.toLowerCase())));
+  return (
+    <section className="ef-peca">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-p-borda px-5 py-4 sm:px-6">
+        <div>
+          <h3 className="flex items-center gap-2.5 text-[16px] font-bold text-p-texto"><Smartphone size={16} className="text-p-suave" /> Por onde usam o aplicativo</h3>
+          <p className="mt-0.5 text-[12.5px] text-p-suave">Último jeito de acesso de cada membro, registrado desde 22/12/2026.</p>
+        </div>
+        {lista.length > 0 && <span className="text-[13px] text-p-texto-2"><b className="text-p-texto">{daLoja}</b> de {lista.length} já pelo app das lojas</span>}
+      </div>
+      {!canais ? <div className="px-5 py-4 sm:px-6"><Loader2 className="animate-spin text-p-suave" /></div> : lista.length === 0 ? (
+        <p className="px-5 py-4 text-[14px] text-p-suave sm:px-6">Ainda sem registros. Eles aparecem conforme os membros abrem o app.</p>
+      ) : (
+        <div className="grid gap-4 px-5 py-4 sm:px-6">
+          <div className="flex flex-wrap gap-2">
+            {[...CANAIS, ...extras].filter((c) => contagem.get(c.canal)).map((c) => (
+              <button key={c.canal} type="button" title={c.nota} onClick={() => setFiltro((f) => (f === c.canal ? "" : c.canal))}
+                className={cn("flex items-center gap-2 border px-3 py-1.5 text-[13px] transition-colors", filtro === c.canal ? "border-p-acento bg-p-acento text-white" : c.novo ? "border-p-acento/40 bg-p-realce text-p-texto hover:border-p-acento" : "border-p-borda text-p-texto-2 hover:border-p-suave")}>
+                {c.canal} <b className={filtro === c.canal ? "text-white" : "text-p-texto"}>{contagem.get(c.canal)}</b>
+              </button>
+            ))}
+          </div>
+          <label className="flex max-w-sm items-center gap-2 border border-p-borda px-3 py-2"><Search size={14} className="text-p-suave" /><input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar membro" className="w-full bg-transparent text-[13.5px] text-p-texto outline-none" /></label>
+          <ul className="max-h-[360px] divide-y divide-p-borda overflow-y-auto border border-p-borda">
+            {mostrados.map((c) => (
+              <li key={c.nome + c.em} className="flex items-center gap-3 px-4 py-2.5">
+                <Avatar nome={c.nome} foto={null} tamanho={28} />
+                <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold text-p-texto">{c.nome}</span>
+                <span className={cn("shrink-0 text-[12.5px]", CANAIS.find((x) => x.canal === c.canal)?.novo ? "font-bold text-p-acento" : "text-p-texto-2")}>{c.canal}</span>
+                <span className="hidden shrink-0 whitespace-nowrap text-right text-[11.5px] text-p-suave sm:block">{quando(c.em)}</span>
+              </li>
+            ))}
+            {mostrados.length === 0 && <li className="px-4 py-3 text-[13px] text-p-suave">Ninguém com esse filtro.</li>}
+          </ul>
+          <p className="text-[11.5px] text-p-suave">Quem instalou pela Play Store mas não permitiu notificações aparece como APK até permitir.</p>
+        </div>
+      )}
+    </section>
   );
 }

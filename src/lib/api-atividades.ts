@@ -42,5 +42,6 @@ export const atividadesPainel = createServerFn({ method: "GET" })
     const noApp = Object.values(await lerPresencaApp())
       .filter((p) => p.area && agora - Date.parse(p.em) < ONLINE_APP_MS)
       .sort((a, b) => b.em.localeCompare(a.em));
-    return { registros: await listarAuditoria({ desde, ate, limite: 5000 }), pessoas, noApp, agora: new Date().toISOString() };
+    const canais = Object.values(await (await import("../server/atividades-app")).lerCanaisApp()).sort((a, b) => b.em.localeCompare(a.em));
+    return { registros: await listarAuditoria({ desde, ate, limite: 5000 }), pessoas, noApp, canais, agora: new Date().toISOString() };
   });

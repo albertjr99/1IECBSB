@@ -40,6 +40,39 @@ export function plataformaDe(request: Request) {
   return "App";
 }
 
+/**
+ * Por onde a pessoa usa o app, sem precisar de versão nova: o tipo de aparelho
+ * vem do cabeçalho que todo app manda; o endereço antigo (Vercel) marca os
+ * pedidos que repassa; e o app da Play Store é o único Android que registra
+ * código de notificação do Firebase ("fcm:"). Quem instalou pela loja mas não
+ * permitiu notificações ainda aparece como APK.
+ */
+export type CanalApp = { nome: string; canal: string; em: string };
+export function canalDe(request: Request, aparelhos?: { token: string }[]) {
+  const p = (request.headers.get("x-iecb-plataforma") ?? "").toLowerCase();
+  const antigo = request.headers.get("x-iecb-via") === "vercel";
+  const fcm = (aparelhos ?? []).some((a) => a.token?.startsWith("fcm:"));
+  if (p === "android") return antigo ? "Android · APK antigo" : fcm ? "Android · Play Store" : "Android · APK";
+  if (p === "ios") return "iPhone · App Store";
+  if (p === "web-iphone") return antigo ? "iPhone · atalho antigo" : "iPhone · atalho na tela de início";
+  if (p === "web") return antigo ? "Navegador · endereço antigo" : "Navegador";
+  return antigo ? "App · endereço antigo" : "App";
+}
+
+const ultimoCanal = new Map<string, { canal: string; em: number }>();
+async function anotarCanal(eu: Quem, canal: string) {
+  const agora = Date.now();
+  const u = ultimoCanal.get(eu.id);
+  if (u && u.canal === canal && agora - u.em < 6 * 3600e3) return;
+  ultimoCanal.set(eu.id, { canal, em: agora });
+  const mapa = (await ler<Record<string, CanalApp>>("app-canais")) ?? {};
+  mapa[eu.id] = { nome: eu.nome, canal, em: new Date(agora).toISOString() };
+  await gravar("app-canais", mapa);
+}
+export async function lerCanaisApp() {
+  return (await ler<Record<string, CanalApp>>("app-canais")) ?? {};
+}
+
 /** Para tentativa sem sucesso: não guarda o login inteiro. */
 const quemTentou = (login: string) => {
   const d = String(login ?? "").replace(/\D/g, "");
@@ -128,16 +161,24 @@ export async function anotarApp(acao: string, dados: unknown, resultado: unknown
     if (acao === "entrar") {
       if (!ok) return registrar(quemTentou(String(d.login ?? "")), PREFIXO_APP + "Tentou entrar no app sem sucesso", plataforma);
       const m = (resultado as { membro?: Quem } | null)?.membro;
-      if (m) { await registrar(m.nome, PREFIXO_APP + "Entrou no app", plataforma); await presenca(m, "Início", plataforma); }
+      if (m) {
+        const canal = canalDe(request);
+        await registrar(m.nome, PREFIXO_APP + "Entrou no app", canal);
+        await presenca(m, "Início", canal);
+        await anotarCanal(m, canal);
+      }
       return;
     }
     if (!ok) return;
     const { membroAtual } = await import("./membros");
-    const eu = await membroAtual();
-    if (!eu) return;
+    const membro = await membroAtual();
+    if (!membro) return;
+    const eu = membro;
+    const plataformaDetalhada = canalDe(request, membro.aparelhos);
+    await anotarCanal(eu, plataformaDetalhada);
     const tela = acao === "sessao" ? "" : TELAS[acao];
     if (acao === "sessao" || tela) {
-      const [o, det] = acao === "sessao" ? ["Abriu o app", plataforma] : ["Abriu", tela!];
+      const [o, det] = acao === "sessao" ? ["Abriu o app", plataformaDetalhada] : ["Abriu", tela!];
       const k = `${o}|${det}`;
       const agora = Date.now();
       // 1x a cada 30 min por pessoa e tela: o controle fica no banco (a Vercel usa vários servidores)
@@ -147,18 +188,18 @@ export async function anotarApp(acao: string, dados: unknown, resultado: unknown
         const visto = mapa[eu.id]?.telas?.[k];
         if (!visto || agora - Date.parse(visto) > JANELA_TELA) {
           await registrar(eu.nome, PREFIXO_APP + o, det);
-          const r = mapa[eu.id] ?? { nome: eu.nome, em: new Date(agora).toISOString(), area: tela || "Início", plataforma };
+          const r = mapa[eu.id] ?? { nome: eu.nome, em: new Date(agora).toISOString(), area: tela || "Início", plataforma: plataformaDetalhada };
           r.telas = Object.fromEntries(Object.entries({ ...(r.telas ?? {}), [k]: new Date(agora).toISOString() }).filter(([, v]) => agora - Date.parse(v) < JANELA_TELA * 2));
           mapa[eu.id] = r;
           await gravar("app-presenca", mapa);
         }
       }
-      await presenca(eu, tela || "Início", plataforma);
+      await presenca(eu, tela || "Início", plataformaDetalhada);
       return;
     }
     const txt = await descrever(acao, d, resultado);
     if (txt) await registrar(eu.nome, PREFIXO_APP + txt[0], txt[1].slice(0, 300));
-    await presenca(eu, acao === "sair" ? "" : (TELAS[acao] ?? "Escalas"), plataforma);
+    await presenca(eu, acao === "sair" ? "" : (TELAS[acao] ?? "Escalas"), plataformaDetalhada);
   } catch (e) {
     console.error("atividade do app", e);
   }
