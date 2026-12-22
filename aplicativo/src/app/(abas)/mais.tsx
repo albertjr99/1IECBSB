@@ -26,7 +26,8 @@ export default function Mais() {
   // quem aprova cadastros pelo app (o Início traz o número; fica guardado)
   const [cadastros, setCadastros] = useState<number | null>(null);
   const [ebd, setEbd] = useState(false);
-  useFocusEffect(useCallback(() => { lerCache<Inicio>("inicio").then((i) => { setCadastros(i?.cadastros ?? null); setEbd(!!i?.ebd); }).catch(() => {}); }, []));
+  const [pastor, setPastor] = useState(false);
+  useFocusEffect(useCallback(() => { lerCache<Inicio>("inicio").then((i) => { setCadastros(i?.cadastros ?? null); setEbd(!!i?.ebd); setPastor(i?.gabinete?.pastorPendentes != null); }).catch(() => {}); }, []));
   const alternarBio = async (v: boolean) => {
     if (v) { const t = tokenAtual(); if (t && (await ligarBiometria(t, membro.nome))) setBioLigada(true); }
     else { await desligarBiometria(); setBioLigada(false); }
@@ -57,7 +58,9 @@ export default function Mais() {
         <Separador />
         <Linha icone={ic(BookOpen)} titulo="Leitura anual" sub="A Bíblia em um ano, junto com a igreja" onPress={() => router.push("/leitura")} />
         <Separador />
-        <Linha icone={ic(Briefcase)} titulo="Gabinete pastoral" sub="Marque uma conversa com o pastor" onPress={() => router.push("/gabinete")} />
+        {pastor
+          ? <Linha icone={ic(Briefcase)} titulo="Meu gabinete" sub="Pedidos, agenda, horários de atendimento e folgas" onPress={() => router.push("/gabinete/pastor")} />
+          : <Linha icone={ic(Briefcase)} titulo="Gabinete pastoral" sub="Marque uma conversa com o pastor" onPress={() => router.push("/gabinete")} />}
         <Separador />
         <Linha icone={ic(Vote)} titulo="Votações" sub="As votações de que você participa" onPress={() => router.push("/votacoes")} />
         {cadastros !== null ? (

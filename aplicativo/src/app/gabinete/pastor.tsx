@@ -10,6 +10,7 @@ import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-nativ
 import { Aviso, Carregando, Tela } from "@/componentes/ui";
 import { Av, Btn, Degrade, DEG_PROX, FolhaM, M, Ondas, St, sombra1 } from "@/componentes/escalas/Pecas";
 import { EscolhaHorario } from "@/componentes/Gabinete";
+import { HorariosGabinete } from "@/componentes/HorariosGabinete";
 import { gravarCache, lerCache } from "@/lib/cache";
 import { ASSUNTO_CURTO, carregarGabinetePastor, diaDoMes, diaLongo, fecharDias, horaDe, mesDe, quandoGab, reabrirDias, responderPedido, semanaCurta, type DadosPastor, type PedidoGabinete } from "@/lib/gabinete";
 import { F } from "@/lib/tema";
@@ -24,7 +25,7 @@ const dataCurta = (dia: string) => `${diaDoMes(dia)}/${dia.slice(5, 7)}`;
 export default function GabinetePastor() {
   const [d, setD] = useState<DadosPastor | null>(null);
   const [erro, setErro] = useState("");
-  const [aba, setAba] = useState<"pedidos" | "proximas" | "fechados">("pedidos");
+  const [aba, setAba] = useState<"pedidos" | "proximas" | "horarios" | "fechados">("pedidos");
   const [fechando, setFechando] = useState(false);
   const [agora, setAgora] = useState(() => Date.now());
   const [faixa, setFaixa] = useState<{ de: string; ate: string }>({ de: "", ate: "" });
@@ -122,7 +123,7 @@ export default function GabinetePastor() {
           </View>
 
           <View style={{ flexDirection: "row", backgroundColor: M.branco, borderRadius: 999, padding: 4, ...sombra1 }}>
-            {([["pedidos", `Pedidos${d.pendentes.length ? ` (${d.pendentes.length})` : ""}`], ["proximas", "Agenda"], ["fechados", "Dias fechados"]] as const).map(([k, r]) => (
+            {([["pedidos", `Pedidos${d.pendentes.length ? ` (${d.pendentes.length})` : ""}`], ["proximas", "Agenda"], ["horarios", "Horários"], ["fechados", "Folgas"]] as const).map(([k, r]) => (
               <Pressable key={k} onPress={() => setAba(k)} accessibilityRole="tab" accessibilityState={{ selected: aba === k }} style={{ flex: 1, height: 40, borderRadius: 999, alignItems: "center", justifyContent: "center", backgroundColor: aba === k ? M.acao : "transparent" }}>
                 <Text style={{ fontFamily: F.negrito, fontSize: 12.5, color: aba === k ? "#fff" : M.medio }}>{r}</Text>
               </Pressable>
@@ -136,6 +137,8 @@ export default function GabinetePastor() {
               {d.sugeridos.length ? <Text style={{ fontFamily: F.negrito, fontSize: 13, color: M.medio, marginTop: 4 }}>Esperando a pessoa responder</Text> : null}
               {d.sugeridos.map((p) => linha(p, false))}
             </>
+          ) : aba === "horarios" ? (
+            <HorariosGabinete inicial={{ faixas: d.pastor.faixas, duracao: d.pastor.duracao, local: d.pastor.local, restrito: !!d.pastor.restrito }} aoSalvar={carregar} />
           ) : aba === "proximas" ? (
             <>
               {!d.proximos.length ? <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: M.medio, textAlign: "center", marginTop: 20 }}>Nenhuma conversa confirmada.</Text> : null}
@@ -148,7 +151,7 @@ export default function GabinetePastor() {
             </>
           ) : (
             <>
-              <Text style={{ fontFamily: F.regular, fontSize: 13, lineHeight: 19, color: M.medio }}>Nos dias fechados ninguém consegue pedir horário com o senhor: viagens, compromissos, descanso.</Text>
+              <Text style={{ fontFamily: F.regular, fontSize: 13, lineHeight: 19, color: M.medio }}>Dias de folga, viagem ou compromisso: neles ninguém consegue pedir horário com o senhor.</Text>
               {bloqueios.map((b) => (
                 <View key={b.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: M.branco, borderRadius: M.rL, padding: 14, ...sombra1 }}>
                   <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: M.nevoa, alignItems: "center", justifyContent: "center" }}><CalendarOff size={18} color={M.azul} /></View>
@@ -198,7 +201,7 @@ export default function GabinetePastor() {
 
       {folha?.tipo === "sugerir" && d ? (
         <FolhaM titulo="Sugerir outro horário" sub={`${folha.p.membroNome} pediu ${quandoGab(folha.p.inicio)}. Escolha um horário livre; a pessoa aceita pelo app.`} aoFechar={() => setFolha(null)}>
-          <EscolhaHorario dias={d.agenda} dia={dia} hora={hora} aoDia={(x) => { setDia(x); setHora(""); }} aoHora={setHora} desabilitado={folha.p.inicio} vazio="Não há horários livres na sua agenda. Inclua mais horários no painel." />
+          <EscolhaHorario dias={d.agenda} dia={dia} hora={hora} aoDia={(x) => { setDia(x); setHora(""); }} aoHora={setHora} desabilitado={folha.p.inicio} vazio="Não há horários livres na sua agenda. Inclua mais horários na aba Horários." />
           <TextInput value={recado} onChangeText={(t) => setRecado(t.slice(0, 280))} placeholder="Recado (opcional)" placeholderTextColor={M.medio} style={{ borderWidth: 1.5, borderColor: M.linha, borderRadius: 14, padding: 12, fontFamily: F.regular, fontSize: 14, color: M.grafite }} />
           <Btn tipo="pri" icone={<CalendarClock size={16} color="#fff" />} desativado={!hora} carregando={ocupado === folha.p.id} onPress={() => responder(folha.p, "sugerir", { inicio: hora, mensagem: recado })}>{hora ? `Sugerir ${horaDe(hora)}` : "Escolha um horário"}</Btn>
         </FolhaM>

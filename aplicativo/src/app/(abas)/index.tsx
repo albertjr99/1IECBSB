@@ -142,7 +142,7 @@ export default function TelaInicio() {
         { id: "agenda", rotulo: "Agenda", Icone: CalendarDays, ir: () => router.push("/calendario") },
         { id: "ofertar", rotulo: "Ofertar", Icone: HandHeart, ir: () => router.push("/ofertar") },
         { id: "aovivo", rotulo: "Ao vivo", Icone: Radio, ir: () => router.push("/ao-vivo"), aceso: !!d?.aoVivo, aviso: !!d?.aoVivo, descricao: d?.aoVivo ? "transmissão agora" : undefined },
-        { id: "gabinete", rotulo: "Gabinete", Icone: Briefcase, ir: () => router.push(d?.gabinete?.pastorPendentes != null ? "/gabinete/pastor" : "/gabinete"),
+        { id: "gabinete", rotulo: d?.gabinete?.pastorPendentes != null ? "Meu gabinete" : "Gabinete", Icone: Briefcase, ir: () => router.push(d?.gabinete?.pastorPendentes != null ? "/gabinete/pastor" : "/gabinete"),
           aceso: !!d?.gabinete?.proximo, aviso: !!(d?.gabinete?.pastorPendentes || d?.gabinete?.sugestao), descricao: d?.gabinete?.proximo ? "conversa marcada" : undefined },
         { id: "leitura", rotulo: "Leitura", Icone: BookOpenCheck, ir: () => router.push("/leitura"), aceso: !!plano && !plano.terminou, descricao: plano && !plano.terminou ? (plano.hojeFeito ? "leitura de hoje feita" : "plano em andamento") : undefined },
         { id: "votacoes", rotulo: "Votações", Icone: Vote, ir: () => router.push("/votacoes"), aceso: abertas.length > 0, aviso: abertas.length > 0, descricao: abertas.length ? "votação aberta" : undefined },

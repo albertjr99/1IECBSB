@@ -34,6 +34,16 @@ export const tokenAtual = () => token;
 const PLATAFORMA = Platform.OS === "web"
   ? (typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent) ? "web-iphone" : "web")
   : Platform.OS;
+/** De onde o app foi instalado (loja ou arquivo APK) e a versão: para o painel saber quem já usa o app da loja. */
+const ORIGEM_APP: Record<string, string> = ((): Record<string, string> => {
+  if (Platform.OS === "web") return {};
+  const versao = String(Constants.expoConfig?.version ?? "");
+  if (Platform.OS !== "android") return { "x-iecb-versao": versao, "x-iecb-instalador": "loja" };
+  try {
+    const { getInstallerPackageNameSync } = require("react-native-device-info") as typeof import("react-native-device-info");
+    return { "x-iecb-versao": versao, "x-iecb-instalador": getInstallerPackageNameSync() === "com.android.vending" ? "loja" : "apk" };
+  } catch { return { "x-iecb-versao": versao }; }
+})();
 export function quandoExpirar(fn: () => void) { aoExpirar = fn; }
 
 export class ErroApi extends Error { constructor(msg: string, public sessao = false, public rede = false) { super(msg); } }
@@ -43,7 +53,7 @@ export async function chamar<T>(acao: string, dados?: unknown): Promise<T> {
   try {
     r = await fetch(`${API}/api/m`, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-iecb-plataforma": PLATAFORMA, ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: { "content-type": "application/json", "x-iecb-plataforma": PLATAFORMA, ...ORIGEM_APP, ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ acao, dados: dados ?? {} }),
     });
   } catch {

@@ -53,8 +53,15 @@ export function canalDe(request: Request, aparelhos?: { token: string }[]) {
   const p = (request.headers.get("x-iecb-plataforma") ?? "").toLowerCase();
   const antigo = request.headers.get("x-iecb-via") === "vercel";
   const fcm = (aparelhos ?? []).some((a) => a.token?.startsWith("fcm:"));
-  if (p === "android") return antigo ? "Android · APK antigo" : fcm ? "Android · Play Store" : "Android · APK";
-  if (p === "ios") return "iPhone · App Store";
+  const apns = (aparelhos ?? []).some((a) => a.token?.startsWith("apns:"));
+  // versões novas dizem de onde foram instaladas: "loja" (Play Store) ou "apk"
+  const instalador = (request.headers.get("x-iecb-instalador") ?? "").toLowerCase();
+  if (p === "android") {
+    if (antigo || instalador === "apk") return antigo ? "Android · APK antigo" : "Android · APK";
+    // sem o aviso do instalador (versões anteriores), quem está no endereço novo é da loja
+    return fcm || !aparelhos ? "Android · Play Store" : "Android · Play Store (sem notificações)";
+  }
+  if (p === "ios") return apns || !aparelhos ? "iPhone · App Store" : "iPhone · App Store (sem notificações)";
   if (p === "web-iphone") return antigo ? "iPhone · atalho antigo" : "iPhone · atalho na tela de início";
   if (p === "web") return antigo ? "Navegador · endereço antigo" : "Navegador";
   return antigo ? "App · endereço antigo" : "App";

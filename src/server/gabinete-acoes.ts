@@ -304,3 +304,30 @@ export const appGabineteBloqueio = comValidacao((d: { acao: "fechar" | "reabrir"
   await registrar(eu.nome, data.acao === "fechar" ? "Fechou dias na agenda do gabinete" : "Reabriu dias na agenda do gabinete", data.acao === "fechar" ? `${data.de} a ${data.ate}` : "");
   return { ok: true as const, bloqueios };
 });
+
+/** O pastor define pelo app os horários de atendimento (semana-padrão), a duração, o local e se só atende neles. */
+export const appGabineteHorarios = comValidacao((d: { faixas: { dia: number; inicio: string; fim: string }[]; duracao?: number; local?: string; restrito?: boolean }) => {
+  const hh = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (!Array.isArray(d?.faixas) || d.faixas.length > 40) throw new Error("Horários inválidos.");
+  for (const f of d.faixas) {
+    if (!(Number.isInteger(f.dia) && f.dia >= 0 && f.dia <= 6) || !hh.test(f.inicio) || !hh.test(f.fim) || f.fim <= f.inicio) throw new Error("Confira os horários: o fim precisa ser depois do início.");
+  }
+  if (d.duracao != null && ![20, 30, 40, 45, 50, 60, 75, 90].includes(d.duracao)) throw new Error("Duração inválida.");
+  return d;
+}, async ({ data }) => {
+  const { exigirMembro } = await import("./membros");
+  const { lerPastoresGabinete, gravarConfigPastor } = await import("./gabinete");
+  const { registrar } = await import("./armazem");
+  const eu = await exigirMembro();
+  const pastor = (await lerPastoresGabinete()).find((p) => p.membroId === eu.id);
+  if (!pastor) throw new Error("Esta área é dos pastores.");
+  const faixas = [...data.faixas].sort((a, b) => a.dia - b.dia || a.inicio.localeCompare(b.inicio));
+  await gravarConfigPastor(pastor.id, {
+    faixas,
+    ...(data.duracao ? { duracao: data.duracao } : {}),
+    ...(typeof data.local === "string" && data.local.trim() ? { local: data.local.trim().slice(0, 60) } : {}),
+    ...(typeof data.restrito === "boolean" ? { restrito: data.restrito } : {}),
+  });
+  await registrar(eu.nome, "Alterou os horários de atendimento do gabinete (pelo app)", faixas.map((f) => `${"DSTQQSS"[f.dia]} ${f.inicio}-${f.fim}`).join(", "));
+  return { ok: true as const };
+});

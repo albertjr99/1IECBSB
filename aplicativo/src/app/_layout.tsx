@@ -34,6 +34,7 @@ import { aoAbrirTour, marcarTourVisto, tourVisto, type ModoTour } from "@/lib/to
 import { aplicarPaleta } from "@/componentes/escalas/Pecas";
 import { InstalarIphone, precisaInstalar } from "@/componentes/AppWeb";
 import { TelaAtualizar, useAtualizacaoObrigatoria, useRecarregarQuandoMudar } from "@/componentes/Atualizacao";
+import { TelaNotificacoes, useNotificacoesObrigatorias } from "@/componentes/Notificacoes";
 import { carregarToken, chamar, definirToken, ErroApi, quandoExpirar, temToken } from "@/lib/api";
 import { gravarCache, lerCache, limparCache } from "@/lib/cache";
 import { aparelhoAtual, registrarAparelho } from "@/lib/push";
@@ -96,7 +97,8 @@ export default function Raiz() {
 
   const ativo = estado === "dentro" && membro?.situacao === "ativo" && !membro.trocarSenha;
   useEffect(() => { if (ativo) registrarAparelho(); }, [ativo]);
-  const noApp = ativo && !novaVersao && !instalar && vinheta === "fim";
+  const notif = useNotificacoesObrigatorias(ativo);
+  const noApp = ativo && !novaVersao && !instalar && !notif.mostrar && vinheta === "fim";
   useEffect(() => {
     if (!noApp) return;
     let vivo = true;
@@ -169,6 +171,7 @@ export default function Raiz() {
   else if (estado === "sem-rede") conteudo = <View style={{ flex: 1, justifyContent: "center", backgroundColor: c.fundo }}><Aviso texto="Sem conexão com a internet. Conecte-se para entrar no aplicativo." acao={() => { setEstado("carregando"); carregar(); }} /></View>;
   else if (estado === "fora" || !membro) conteudo = <Entrar aoEntrar={(m) => { entrouAgora.current = true; setMembro(m); gravarCache("membro", m); setEstado("dentro"); }} />;
   else if (membro.situacao !== "ativo") conteudo = <Aguardando membro={membro} sair={() => sessao?.sair()} recarregar={carregar} />;
+  else if (notif.mostrar && notif.estado !== "conferindo" && notif.estado !== "ligadas") conteudo = <TelaNotificacoes estado={notif.estado} aoMudar={notif.conferir} aoPular={notif.pular} />;
   else if (membro.trocarSenha) conteudo = <CriarSenha membro={membro} pronto={() => { entrouAgora.current = true; carregar(); }} />;
   else conteudo = (
     <SessaoCtx.Provider value={sessao}>
