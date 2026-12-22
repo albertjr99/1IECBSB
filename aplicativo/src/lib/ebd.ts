@@ -22,6 +22,7 @@ export const presencaPorLocal = (lat: number, lng: number, precisao: number | nu
   chamar<{ ok: true; em: string; sala: string }>("ebdPresenca", { via: "local", lat, lng, precisao: precisao ?? undefined, salaId });
 export const presencaPorQr = (codigo: string) => chamar<{ ok: true; em: string; sala: string }>("ebdPresenca", { via: "qr", codigo });
 export const carregarChamada = (domingo = "") => chamar<ChamadaApp>("ebdChamada", { domingo });
+export const pdfChamada = (domingo: string) => chamar<{ url: string }>("ebdChamadaPdf", { domingo });
 export const marcarPresenca = (domingo: string, membroId: string, presente: boolean, salaId?: string) => chamar<{ ok: true }>("ebdMarcar", { domingo, membroId, presente, salaId });
 export const salvarLicao = (salaId: string, d: { revista: string; numero: string; titulo: string; texto: string }) => chamar<{ ok: true }>("ebdLicao", { salaId, ...d });
 

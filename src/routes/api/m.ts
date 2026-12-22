@@ -74,6 +74,7 @@ const ACOES: Record<string, Acao> = {
   async ebdPresenca(d) { const { appEbdPresenca } = await import("@/server/ebd"); return appEbdPresenca(d as never); },
   async ebdChamada(d) { const { appEbdChamada } = await import("@/server/ebd"); return appEbdChamada(d as { domingo?: string }); },
   async ebdLicao(d) { const { appEbdLicao } = await import("@/server/ebd"); return appEbdLicao(d as never); },
+  async ebdChamadaPdf(d) { const { appEbdChamadaPdf } = await import("@/server/ebd"); return appEbdChamadaPdf(d as { domingo?: string }); },
   async ebdMarcar(d) { const { appEbdMarcar } = await import("@/server/ebd"); return appEbdMarcar(d as never); },
   async reuniaoLink(d) { const { appReuniaoLink } = await import("@/server/reunioes"); return appReuniaoLink(d as { id: string; ativar: boolean }); },
   async reuniaoEntrar(d) { const { appReuniaoEntrar } = await import("@/server/reunioes"); return appReuniaoEntrar(d); },

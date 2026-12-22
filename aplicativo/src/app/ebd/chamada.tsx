@@ -3,12 +3,12 @@
  * manual (ou retirar), sala por sala.
  */
 import { useFocusEffect } from "expo-router";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
+import { Check, ChevronLeft, ChevronRight, FileDown } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { Av, M, sombra1 } from "@/componentes/escalas/Pecas";
 import { Aviso, Carregando, Tela } from "@/componentes/ui";
-import { carregarChamada, dataCurtaEbd, horaEbd, marcarPresenca, nomeDiaEbd, type ChamadaApp } from "@/lib/ebd";
+import { carregarChamada, dataCurtaEbd, horaEbd, marcarPresenca, nomeDiaEbd, pdfChamada, type ChamadaApp } from "@/lib/ebd";
 import { F } from "@/lib/tema";
 
 const VIA = { local: "localização", qr: "QR Code", manual: "manual" } as const;
@@ -33,6 +33,14 @@ export default function ChamadaEbd() {
     catch (e) { Alert.alert("EBD", e instanceof Error ? e.message : "Erro"); } finally { setOcupado(""); }
   };
 
+  const [gerando, setGerando] = useState(false);
+  const exportar = async () => {
+    if (!d) return;
+    setGerando(true);
+    try { const { url } = await pdfChamada(d.domingo); await Linking.openURL(url); }
+    catch (e) { Alert.alert("PDF da chamada", e instanceof Error ? e.message : "Não foi possível gerar o PDF."); }
+    finally { setGerando(false); }
+  };
   return (
     <Tela titulo="Chamada da EBD" voltar atualizar={() => void carregar(d?.domingo ?? "")}>
       {!d ? (erro ? <Aviso texto={erro} acao={() => void carregar()} /> : <Carregando />) : (
@@ -45,6 +53,17 @@ export default function ChamadaEbd() {
             </View>
             <Pressable disabled={!d.proxima} onPress={() => d.proxima && void carregar(d.proxima)} accessibilityLabel="Próxima aula" style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", opacity: d.proxima ? 1 : 0.3 }}><ChevronRight size={20} color={M.azul} /></Pressable>
           </View>
+
+          <Pressable onPress={() => void exportar()} disabled={gerando} accessibilityRole="button" accessibilityLabel={`Exportar a chamada de ${dataCurtaEbd(d.domingo)} em PDF`}
+            style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: M.rL, backgroundColor: M.acao, opacity: pressed ? 0.9 : 1 })}>
+            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: "rgba(255,255,255,0.16)", alignItems: "center", justifyContent: "center" }}>
+              {gerando ? <ActivityIndicator color="#fff" /> : <FileDown size={19} color="#fff" />}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: F.negrito, fontSize: 14.5, color: "#fff" }}>{gerando ? "Gerando o PDF…" : "Exportar em PDF"}</Text>
+              <Text style={{ fontFamily: F.regular, fontSize: 12, color: "#D9E6EF" }}>Todas as salas de {dataCurtaEbd(d.domingo)}, com horário e forma de cada presença</Text>
+            </View>
+          </Pressable>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {/* salas com alunos primeiro */}

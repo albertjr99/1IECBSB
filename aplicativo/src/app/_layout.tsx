@@ -134,6 +134,8 @@ export default function Raiz() {
       else if (d?.tela === "reuniao" && typeof d.id === "string") router.push(`/reuniao/${d.id}`);
       else if (d?.tela === "reunioes") router.push("/reunioes");
       else if (d?.tela === "gabinete-pastor") router.push("/gabinete/pastor");
+      else if (d?.tela === "ebd-chamada") router.push("/ebd/chamada");
+      else if (d?.tela === "ebd") router.push("/ebd");
       else if (d?.tela === "ministerio" && typeof d.id === "string" && d.id) router.push(`/ministerio/${d.id}`);
       // visitas e pedidos de contato pela recepção do site: abrem no painel (Secretaria → Visitantes)
       else if (d?.tela === "painel" && typeof d.url === "string" && d.url.startsWith("https://")) Linking.openURL(d.url).catch(() => {});

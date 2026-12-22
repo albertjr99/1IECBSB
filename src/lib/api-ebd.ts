@@ -82,3 +82,15 @@ export const ebdEnviarPdf = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data }) => { await acesso(); const { guardarPdf } = await import("../server/ebd"); return guardarPdf(data.nome, data.base64); });
+
+/** Relatório da chamada de um domingo (página de impressão): com selo assinado ou sessão do painel. */
+export const ebdRelatorioChamada = createServerFn({ method: "GET" })
+  .validator((d: { domingo: string; t?: string }) => d)
+  .handler(async ({ data }) => {
+    const { tokenValido } = await import("../server/boletins");
+    const domingo = /^\d{4}-\d{2}-\d{2}$/.test(data.domingo) ? data.domingo : "";
+    if (!(domingo && tokenValido(`ebd-${domingo}`, data.t))) await acesso();
+    const { relatorioChamada } = await import("../server/ebd");
+    const { diaBrasilia } = await import("./datas");
+    return { ...(await relatorioChamada(domingo)), hoje: diaBrasilia() };
+  });

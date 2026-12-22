@@ -541,8 +541,8 @@ function AbaAjustes({ d, recarregar }: { d: Painel; recarregar: () => Promise<vo
       </section>}
       <section className="ef-peca grid content-start gap-3 p-5">
         <p className="ef-h2 flex items-center gap-2"><Users size={17} /> Coordenação no app</p>
-        <p className="text-[13.5px] text-p-suave">Quem vê a chamada de todas as salas no app e pode marcar presença manual. Os líderes do ministério da EBD já entram automaticamente{d.lideres.length ? ` (${nomes(d.lideres)})` : ""}.</p>
-        <p className="text-[14px] text-p-texto">{d.gestores.length ? nomes(d.gestores) : "Ninguém além dos líderes do ministério."}</p>
+        <p className="text-[13.5px] text-p-suave">Quem vê no app a chamada de todas as salas, marca presença manual, exporta o PDF e recebe um aviso a cada presença marcada.</p>
+        <p className="text-[14px] text-p-texto">{d.gestores.length ? nomes(d.gestores) : "Ninguém ainda."}</p>
         <button onClick={() => setGestores(true)} className="ef-btn ef-btn-sec !h-10 w-fit !rounded-full"><Users size={15} /> Escolher pessoas</button>
       </section>
       <section className="ef-peca grid content-start gap-3 p-5">

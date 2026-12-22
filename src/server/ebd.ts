@@ -58,7 +58,7 @@ const novoQr = () => randomBytes(9).toString("base64url");
 export async function lerConfigEbd(): Promise<ConfigEbd> {
   const c = await ler<Partial<ConfigEbd>>(CONFIG);
   if (c?.salas) {
-    const cfg: ConfigEbd = { dias: c.dias?.length ? c.dias : [0], salas: c.salas, alunos: c.alunos ?? {}, gestores: c.gestores ?? [], local: c.local ?? LOCAL_PADRAO, janela: c.janela ?? { ativa: false, inicio: "10:00", fim: "12:00" }, liberada: !!c.liberada, testadores: c.testadores ?? [], renanNoTeste: c.renanNoTeste };
+    const cfg: ConfigEbd = { dias: c.dias?.length ? c.dias : [0], salas: c.salas, alunos: c.alunos ?? {}, gestores: c.gestores ?? [], local: c.local ?? LOCAL_PADRAO, janela: c.janela ?? { ativa: false, inicio: "10:00", fim: "12:00" }, liberada: true, testadores: c.testadores ?? [], renanNoTeste: c.renanNoTeste };
     if (!cfg.renanNoTeste) { await incluirRenan(cfg); await gravar(CONFIG, cfg); }
     return cfg;
   }
@@ -68,7 +68,7 @@ export async function lerConfigEbd(): Promise<ConfigEbd> {
   const nova: ConfigEbd = {
     dias: [0],
     salas: SALAS_PADRAO.map((nome, i) => ({ id: novoId() + i, nome, professores: [], qr: novoQr(), ordem: i })),
-    alunos: {}, gestores: [], local: LOCAL_PADRAO, janela: { ativa: false, inicio: "10:00", fim: "12:00" }, liberada: false, testadores: albert,
+    alunos: {}, gestores: [], local: LOCAL_PADRAO, janela: { ativa: false, inicio: "10:00", fim: "12:00" }, liberada: true, testadores: albert,
   };
   await incluirRenan(nova);
   await gravar(CONFIG, nova);
@@ -141,17 +141,15 @@ export async function ministerioEbdLideres() {
   return (await lerMinisterios()).filter((m) => /\bebd\b|escola b[ií]blica/i.test(m.nome)).flatMap((m) => m.membros.filter((x) => x.lider).map((x) => x.membroId));
 }
 
-/** Coordena a EBD pelo app? */
+/** Coordena a EBD pelo app (chamada, quem marcou presença, PDF)? Só quem está em "gestores" (o Renan). */
 export async function coordenaEbd(membroId: string, c?: ConfigEbd) {
   const cfg = c ?? (await lerConfigEbd());
-  if (cfg.gestores.includes(membroId)) return true;
-  return (await ministerioEbdLideres()).includes(membroId);
+  return cfg.gestores.includes(membroId);
 }
 
-/** A pessoa vê a EBD no app? (liberada para todos, ou conta de teste) */
-export async function podeVerEbd(membroId: string, c?: ConfigEbd) {
-  const cfg = c ?? (await lerConfigEbd());
-  return cfg.liberada || cfg.testadores.includes(membroId);
+/** A pessoa vê a EBD no app? Desde 22/12/2026 a EBD está liberada para todos. */
+export async function podeVerEbd(_membroId: string, _c?: ConfigEbd) {
+  return true;
 }
 
 /** Idade completa hoje, a partir de "aaaa-mm-dd". */
@@ -222,9 +220,19 @@ export async function baterPresenca(eu: { id: string; nome: string; nascimento?:
   if (!chamada[eu.id]) {
     chamada[eu.id] = { salaId, em: new Date().toISOString(), via: d.via };
     await gravarChamada(dia.hoje, chamada);
+    // a coordenação recebe um aviso a cada presença
+    avisarCoordenacao(c, eu, salaId, Object.keys(chamada).length).catch((e) => console.error("[ebd] push", e));
   }
   const p = chamada[eu.id]!;
   return { ok: true as const, em: p.em, sala: c.salas.find((s) => s.id === p.salaId)?.nome ?? "" };
+}
+
+async function avisarCoordenacao(c: ConfigEbd, quem: { id: string; nome: string }, salaId: string, total: number) {
+  const ids = c.gestores.filter((g) => g !== quem.id);
+  if (!ids.length) return;
+  const { enviarPush } = await import("./push");
+  const sala = c.salas.find((s) => s.id === salaId)?.nome ?? "EBD";
+  await enviarPush(ids, { titulo: `Presença na EBD · ${sala}`, texto: `${quem.nome} marcou presença. ${total} ${total === 1 ? "presente" : "presentes"} hoje.`, dados: { tipo: "ebd", tela: "ebd-chamada" } });
 }
 
 // ---------------------------------------------------------- chamada (gestão)
@@ -360,6 +368,20 @@ async function exigirCoordenacao() {
 export const appEbd = async () => ebdDoMembro(await eu());
 export const appEbdPresenca = async (d: Parameters<typeof baterPresenca>[1]) => baterPresenca(await eu(), d ?? { via: "local" });
 export const appEbdChamada = async (d: { domingo?: string }) => { await exigirCoordenacao(); return chamadaDoDomingo(String(d?.domingo ?? "")); };
+/** Endereço do PDF da chamada (vale 10 minutos), para abrir no celular. */
+export const appEbdChamadaPdf = async (d: { domingo?: string }) => {
+  await exigirCoordenacao();
+  const c = await lerConfigEbd();
+  const dia = aulaDe(c, /^\d{4}-\d{2}-\d{2}$/.test(String(d?.domingo ?? "")) ? String(d!.domingo) : undefined);
+  const { tokenImpressao } = await import("./boletins");
+  const { SITE_URL } = await import("@/lib/boletim-web");
+  return { url: `${SITE_URL}/api/ebd/chamada-pdf?domingo=${dia}&t=${encodeURIComponent(tokenImpressao(`ebd-${dia}`, 10 * 60_000))}` };
+};
+/** Dados do relatório da chamada (página de impressão). */
+export async function relatorioChamada(domingo: string) {
+  const [ch, fr] = await Promise.all([chamadaDoDomingo(domingo), frequencia(8)]);
+  return { ...ch, frequencia: fr.porDomingo };
+}
 export const appEbdMarcar = async (d: { domingo: string; membroId: string; presente: boolean; salaId?: string }) => { const m = await exigirCoordenacao(); return marcarManual(m.nome, { domingo: String(d?.domingo ?? ""), membroId: String(d?.membroId ?? ""), presente: !!d?.presente, salaId: d?.salaId }); };
 
 // ------------------------------------------------- enquadrar pela idade

@@ -42,6 +42,7 @@ import { Route as SiteHinarioNumeroRouteImport } from './routes/_site/hinario.$n
 import { Route as SiteMinisteriosIdRouteImport } from './routes/_site/ministerios_.$id'
 import { Route as ApiCertidaoIdRouteImport } from './routes/api/certidao.$id'
 import { Route as ApiEbdPdfIdRouteImport } from './routes/api/ebd-pdf.$id'
+import { Route as ApiEbdChamadaPdfRouteImport } from './routes/api/ebd.chamada-pdf'
 import { Route as ApiEscalasLembretesRouteImport } from './routes/api/escalas.lembretes'
 import { Route as ApiFotoIdRouteImport } from './routes/api/foto.$id'
 import { Route as ApiHubRetornoRouteImport } from './routes/api/hub.retorno'
@@ -51,6 +52,7 @@ import { Route as ApiMigracaoEnvRouteImport } from './routes/api/migracao.env'
 import { Route as ApiSecretariaRelatorioRouteImport } from './routes/api/secretaria.relatorio'
 import { Route as ImpressaoBoletimOgDataRouteImport } from './routes/impressao.boletim-og.$data'
 import { Route as ImpressaoBoletimIdRouteImport } from './routes/impressao.boletim.$id'
+import { Route as ImpressaoEbdDomingoRouteImport } from './routes/impressao.ebd.$domingo'
 import { Route as ImpressaoSecretariaTipoRouteImport } from './routes/impressao.secretaria.$tipo'
 import { Route as ApiBoletimIdOgRouteImport } from './routes/api/boletim.$id.og'
 import { Route as ApiBoletimIdPdfRouteImport } from './routes/api/boletim.$id.pdf'
@@ -219,6 +221,11 @@ const ApiEbdPdfIdRoute = ApiEbdPdfIdRouteImport.update({
   path: '/api/ebd-pdf/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEbdChamadaPdfRoute = ApiEbdChamadaPdfRouteImport.update({
+  id: '/api/ebd/chamada-pdf',
+  path: '/api/ebd/chamada-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiEscalasLembretesRoute = ApiEscalasLembretesRouteImport.update({
   id: '/api/escalas/lembretes',
   path: '/api/escalas/lembretes',
@@ -262,6 +269,11 @@ const ImpressaoBoletimOgDataRoute = ImpressaoBoletimOgDataRouteImport.update({
 const ImpressaoBoletimIdRoute = ImpressaoBoletimIdRouteImport.update({
   id: '/impressao/boletim/$id',
   path: '/impressao/boletim/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImpressaoEbdDomingoRoute = ImpressaoEbdDomingoRouteImport.update({
+  id: '/impressao/ebd/$domingo',
+  path: '/impressao/ebd/$domingo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImpressaoSecretariaTipoRoute = ImpressaoSecretariaTipoRouteImport.update({
@@ -310,6 +322,7 @@ export interface FileRoutesByFullPath {
   '/ministerios/$id': typeof SiteMinisteriosIdRoute
   '/api/certidao/$id': typeof ApiCertidaoIdRoute
   '/api/ebd-pdf/$id': typeof ApiEbdPdfIdRoute
+  '/api/ebd/chamada-pdf': typeof ApiEbdChamadaPdfRoute
   '/api/escalas/lembretes': typeof ApiEscalasLembretesRoute
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
@@ -319,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
+  '/impressao/ebd/$domingo': typeof ImpressaoEbdDomingoRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
   '/boletim/': typeof SiteBoletimIndexRoute
   '/galeria/': typeof SiteGaleriaIndexRoute
@@ -356,6 +370,7 @@ export interface FileRoutesByTo {
   '/ministerios/$id': typeof SiteMinisteriosIdRoute
   '/api/certidao/$id': typeof ApiCertidaoIdRoute
   '/api/ebd-pdf/$id': typeof ApiEbdPdfIdRoute
+  '/api/ebd/chamada-pdf': typeof ApiEbdChamadaPdfRoute
   '/api/escalas/lembretes': typeof ApiEscalasLembretesRoute
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
@@ -365,6 +380,7 @@ export interface FileRoutesByTo {
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
+  '/impressao/ebd/$domingo': typeof ImpressaoEbdDomingoRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
   '/boletim': typeof SiteBoletimIndexRoute
   '/galeria': typeof SiteGaleriaIndexRoute
@@ -404,6 +420,7 @@ export interface FileRoutesById {
   '/_site/ministerios_/$id': typeof SiteMinisteriosIdRoute
   '/api/certidao/$id': typeof ApiCertidaoIdRoute
   '/api/ebd-pdf/$id': typeof ApiEbdPdfIdRoute
+  '/api/ebd/chamada-pdf': typeof ApiEbdChamadaPdfRoute
   '/api/escalas/lembretes': typeof ApiEscalasLembretesRoute
   '/api/foto/$id': typeof ApiFotoIdRoute
   '/api/hub/retorno': typeof ApiHubRetornoRoute
@@ -413,6 +430,7 @@ export interface FileRoutesById {
   '/api/secretaria/relatorio': typeof ApiSecretariaRelatorioRoute
   '/impressao/boletim-og/$data': typeof ImpressaoBoletimOgDataRoute
   '/impressao/boletim/$id': typeof ImpressaoBoletimIdRoute
+  '/impressao/ebd/$domingo': typeof ImpressaoEbdDomingoRoute
   '/impressao/secretaria/$tipo': typeof ImpressaoSecretariaTipoRoute
   '/_site/boletim/': typeof SiteBoletimIndexRoute
   '/_site/galeria/': typeof SiteGaleriaIndexRoute
@@ -452,6 +470,7 @@ export interface FileRouteTypes {
     | '/ministerios/$id'
     | '/api/certidao/$id'
     | '/api/ebd-pdf/$id'
+    | '/api/ebd/chamada-pdf'
     | '/api/escalas/lembretes'
     | '/api/foto/$id'
     | '/api/hub/retorno'
@@ -461,6 +480,7 @@ export interface FileRouteTypes {
     | '/api/secretaria/relatorio'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
+    | '/impressao/ebd/$domingo'
     | '/impressao/secretaria/$tipo'
     | '/boletim/'
     | '/galeria/'
@@ -498,6 +518,7 @@ export interface FileRouteTypes {
     | '/ministerios/$id'
     | '/api/certidao/$id'
     | '/api/ebd-pdf/$id'
+    | '/api/ebd/chamada-pdf'
     | '/api/escalas/lembretes'
     | '/api/foto/$id'
     | '/api/hub/retorno'
@@ -507,6 +528,7 @@ export interface FileRouteTypes {
     | '/api/secretaria/relatorio'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
+    | '/impressao/ebd/$domingo'
     | '/impressao/secretaria/$tipo'
     | '/boletim'
     | '/galeria'
@@ -545,6 +567,7 @@ export interface FileRouteTypes {
     | '/_site/ministerios_/$id'
     | '/api/certidao/$id'
     | '/api/ebd-pdf/$id'
+    | '/api/ebd/chamada-pdf'
     | '/api/escalas/lembretes'
     | '/api/foto/$id'
     | '/api/hub/retorno'
@@ -554,6 +577,7 @@ export interface FileRouteTypes {
     | '/api/secretaria/relatorio'
     | '/impressao/boletim-og/$data'
     | '/impressao/boletim/$id'
+    | '/impressao/ebd/$domingo'
     | '/impressao/secretaria/$tipo'
     | '/_site/boletim/'
     | '/_site/galeria/'
@@ -576,6 +600,7 @@ export interface RootRouteChildren {
   AdminIndexRoute: typeof AdminIndexRoute
   ApiCertidaoIdRoute: typeof ApiCertidaoIdRoute
   ApiEbdPdfIdRoute: typeof ApiEbdPdfIdRoute
+  ApiEbdChamadaPdfRoute: typeof ApiEbdChamadaPdfRoute
   ApiEscalasLembretesRoute: typeof ApiEscalasLembretesRoute
   ApiFotoIdRoute: typeof ApiFotoIdRoute
   ApiHubRetornoRoute: typeof ApiHubRetornoRoute
@@ -584,6 +609,7 @@ export interface RootRouteChildren {
   ApiSecretariaRelatorioRoute: typeof ApiSecretariaRelatorioRoute
   ImpressaoBoletimOgDataRoute: typeof ImpressaoBoletimOgDataRoute
   ImpressaoBoletimIdRoute: typeof ImpressaoBoletimIdRoute
+  ImpressaoEbdDomingoRoute: typeof ImpressaoEbdDomingoRoute
   ImpressaoSecretariaTipoRoute: typeof ImpressaoSecretariaTipoRoute
   ApiBoletimIdOgRoute: typeof ApiBoletimIdOgRoute
   ApiBoletimIdPdfRoute: typeof ApiBoletimIdPdfRoute
@@ -822,6 +848,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiEbdPdfIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ebd/chamada-pdf': {
+      id: '/api/ebd/chamada-pdf'
+      path: '/api/ebd/chamada-pdf'
+      fullPath: '/api/ebd/chamada-pdf'
+      preLoaderRoute: typeof ApiEbdChamadaPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/escalas/lembretes': {
       id: '/api/escalas/lembretes'
       path: '/api/escalas/lembretes'
@@ -883,6 +916,13 @@ declare module '@tanstack/react-router' {
       path: '/impressao/boletim/$id'
       fullPath: '/impressao/boletim/$id'
       preLoaderRoute: typeof ImpressaoBoletimIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/impressao/ebd/$domingo': {
+      id: '/impressao/ebd/$domingo'
+      path: '/impressao/ebd/$domingo'
+      fullPath: '/impressao/ebd/$domingo'
+      preLoaderRoute: typeof ImpressaoEbdDomingoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/impressao/secretaria/$tipo': {
@@ -983,6 +1023,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminIndexRoute: AdminIndexRoute,
   ApiCertidaoIdRoute: ApiCertidaoIdRoute,
   ApiEbdPdfIdRoute: ApiEbdPdfIdRoute,
+  ApiEbdChamadaPdfRoute: ApiEbdChamadaPdfRoute,
   ApiEscalasLembretesRoute: ApiEscalasLembretesRoute,
   ApiFotoIdRoute: ApiFotoIdRoute,
   ApiHubRetornoRoute: ApiHubRetornoRoute,
@@ -991,6 +1032,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSecretariaRelatorioRoute: ApiSecretariaRelatorioRoute,
   ImpressaoBoletimOgDataRoute: ImpressaoBoletimOgDataRoute,
   ImpressaoBoletimIdRoute: ImpressaoBoletimIdRoute,
+  ImpressaoEbdDomingoRoute: ImpressaoEbdDomingoRoute,
   ImpressaoSecretariaTipoRoute: ImpressaoSecretariaTipoRoute,
   ApiBoletimIdOgRoute: ApiBoletimIdOgRoute,
   ApiBoletimIdPdfRoute: ApiBoletimIdPdfRoute,
