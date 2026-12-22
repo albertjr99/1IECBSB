@@ -235,7 +235,7 @@ async function tratar(request: Request) {
     await anotarApp(corpo.acao!, corpo.dados, dados, true, request); // atividades para a administração
     return json({ ok: true, dados });
   } catch (e) {
-    if (corpo.acao === "entrar") await anotarApp("entrar", corpo.dados, null, false, request);
+    if (corpo.acao === "entrar") await anotarApp("entrar", corpo.dados, { erro: e instanceof Error ? e.message : "" }, false, request);
     const msg = e instanceof Error ? e.message : "Erro inesperado.";
     const sessao = /Entre novamente/.test(msg);
     return json({ erro: msg, sessao }, sessao ? 401 : 400);

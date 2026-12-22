@@ -43,16 +43,16 @@ export const entrar = createServerFn({ method: "POST" })
     if (!u) {
       const n = normalizarUsuario(data.usuario);
       const conta = (await lu()).find((x) => x.usuario === n || x.apelidos?.includes(n));
-      const { descreverDispositivo } = await import("../server/atividades");
+      const { descreverAcesso } = await import("../server/atividades");
       // tentativa errada fica no registro (com o nome digitado, nunca a senha)
-      await registrar(conta?.nome ?? `“${data.usuario.trim().slice(0, 40)}”`, "Tentou entrar sem sucesso", descreverDispositivo()).catch(() => {});
+      await registrar(conta?.nome ?? `“${data.usuario.trim().slice(0, 40)}”`, "Tentou entrar sem sucesso", await descreverAcesso()).catch(() => {});
       if (conta && !conta.hash) throw new Error("Seu acesso ainda não tem senha. Peça ao administrador a senha provisória.");
       throw new Error("Nome ou senha incorretos.");
     }
     abrirSessao(u);
-    const { descreverDispositivo, iniciarPresenca } = await import("../server/atividades");
+    const { descreverDispositivo, descreverAcesso, iniciarPresenca } = await import("../server/atividades");
     const dispositivo = descreverDispositivo();
-    await registrar(u.nome, "Entrou no painel", dispositivo);
+    await registrar(u.nome, "Entrou no painel", await descreverAcesso());
     await iniciarPresenca(u.usuario, u.nome, dispositivo).catch(() => {});
     return { nome: u.nome };
   });

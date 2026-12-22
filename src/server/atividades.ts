@@ -33,6 +33,13 @@ export function descreverDispositivo() {
   return [`${nav}${so ? ` no ${so}` : ""}`, lugar].filter(Boolean).join(" · ");
 }
 
+/** Aparelho + IP e cidade aproximada (para o registro de entradas no painel). */
+export async function descreverAcesso() {
+  const { origemDosCabecalhos } = await import("./origem");
+  const origem = await origemDosCabecalhos((n) => getRequestHeader(n) ?? undefined).catch(() => "");
+  return [descreverDispositivo(), origem].filter(Boolean).join(" · ");
+}
+
 export async function lerPresenca(usuario: string) {
   return ler<Presenca>(chave(usuario));
 }

@@ -9,6 +9,7 @@
  * - "Agora no app": quem usou o app nos últimos 10 minutos, onde e em que aparelho.
  */
 import { gravar, ler, registrar } from "./armazem";
+import { ipDoPedido as ipDe, localDoIp } from "./origem";
 
 export const PREFIXO_APP = "[app] ";
 const JANELA_TELA = 30 * 60_000;
@@ -75,9 +76,43 @@ export async function lerCanaisApp() {
 
 /** Para tentativa sem sucesso: não guarda o login inteiro. */
 const quemTentou = (login: string) => {
-  const d = String(login ?? "").replace(/\D/g, "");
+  const t = String(login ?? "").trim();
+  if (t.includes("@")) {
+    const [u, dom] = t.toLowerCase().split("@");
+    return `E-mail ${u!.slice(0, 2)}•••@${dom ?? ""}`;
+  }
+  const d = t.replace(/\D/g, "");
   return d.length >= 8 ? `Celular final ${d.slice(-4)}` : "Alguém no app";
 };
+
+/**
+ * Segurança: de onde veio o acesso (endereço IP, cidade e provedor aproximados
+ * pelo IP, aparelho). A cidade vem de um serviço público de localização por IP
+ * e pode errar por alguns quilômetros; provedores como Google e Apple aparecem
+ * quando quem testa é a equipe de análise das lojas.
+ */
+function aparelhoDe(request: Request) {
+  const ua = request.headers.get("user-agent") ?? "";
+  const android = ua.match(/Android [\d.]+/)?.[0];
+  const ios = ua.match(/(?:iPhone OS|CPU OS) ([\d_]+)/)?.[1]?.replace(/_/g, ".");
+  if (android) return android;
+  if (ios) return `iOS ${ios}`;
+  if (/okhttp/i.test(ua)) return "app Android";
+  if (/CFNetwork|Darwin/i.test(ua)) return "app iPhone";
+  return "";
+}
+async function origemDe(request: Request) {
+  const ip = ipDe(request);
+  const local = await localDoIp(ip);
+  return [ip && `IP ${ip}`, local, aparelhoDe(request)].filter(Boolean).join(" · ");
+}
+function motivoDe(resultado: unknown) {
+  const m = String((resultado as { erro?: string } | null)?.erro ?? "");
+  if (/incorretos/.test(m)) return "celular, e-mail ou senha não conferem";
+  if (/não tem senha/.test(m)) return "conta ainda sem senha";
+  if (/Informe/.test(m)) return "campos em branco";
+  return m.slice(0, 80);
+}
 
 async function sobreEscala(id?: string) {
   if (!id) return "";
@@ -159,11 +194,12 @@ export async function anotarApp(acao: string, dados: unknown, resultado: unknown
     const d = (dados && typeof dados === "object" ? dados : {}) as Record<string, unknown>;
     const plataforma = plataformaDe(request);
     if (acao === "entrar") {
-      if (!ok) return registrar(quemTentou(String(d.login ?? "")), PREFIXO_APP + "Tentou entrar no app sem sucesso", plataforma);
+      const origem = await origemDe(request);
+      if (!ok) return registrar(quemTentou(String(d.login ?? "")), PREFIXO_APP + "Tentou entrar no app sem sucesso", [canalDe(request), motivoDe(resultado), origem].filter(Boolean).join(" · "));
       const m = (resultado as { membro?: Quem } | null)?.membro;
       if (m) {
         const canal = canalDe(request);
-        await registrar(m.nome, PREFIXO_APP + "Entrou no app", canal);
+        await registrar(m.nome, PREFIXO_APP + "Entrou no app", [canal, origem].filter(Boolean).join(" · "));
         await presenca(m, "Início", canal);
         await anotarCanal(m, canal);
       }
