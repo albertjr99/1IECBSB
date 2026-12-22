@@ -16,6 +16,7 @@ import {
   type BlocoOficios, type BlocoParcerias, type BlocoTabela, type BlocoTexto, type BlocoTrabalhos, type Boletim, type Largura, type TipoBloco,
 } from "@/lib/boletim";
 import { cn } from "@/lib/utils";
+import { Camada } from "../Camada";
 import {
   Adicionar, Alca, AreaAuto, BarraFormatacao, Botao, Celula, classeAlvo, DESCRICAO_TIPO, ICONE_TIPO, inp, Legenda, mover, useArrastar,
 } from "./comum";
@@ -36,12 +37,21 @@ function Moldura({ children, aoFechar, larga = true }: { children: ReactNode; ao
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [aoFechar]);
+  // Vai para a raiz do painel (Camada), para nenhuma barra do painel passar por
+  // cima nem cortar o topo; a altura sempre cabe na tela.
+  useEffect(() => {
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = antes; };
+  }, []);
   return (
-    <div className="janela-fundo fixed inset-0 z-[60] flex items-center justify-center bg-[#001626]/55 p-2 backdrop-blur-[3px] sm:p-5" onMouseDown={(e) => { if (e.target === e.currentTarget) aoFechar(); }}>
-      <div className={cn("janela flex h-full max-h-[940px] w-full flex-col overflow-hidden rounded-xl bg-p-superficie shadow-[0_30px_80px_-20px_rgba(0,20,40,0.55)] ring-1 ring-black/10", larga ? "max-w-[1440px]" : "max-w-[1100px]")}>
-        {children}
+    <Camada>
+      <div className="janela-fundo fixed inset-0 z-[200] flex items-center justify-center bg-[#001626]/60 p-0 backdrop-blur-[3px] sm:p-4 lg:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget) aoFechar(); }}>
+        <div role="dialog" aria-modal="true" className={cn("janela flex h-[100dvh] w-full flex-col overflow-hidden bg-p-superficie shadow-[0_30px_80px_-20px_rgba(0,20,40,0.55)] ring-1 ring-black/10 sm:h-[min(940px,calc(100dvh-2rem))] sm:rounded-xl lg:h-[min(960px,calc(100dvh-3rem))]", larga ? "max-w-[1440px]" : "max-w-[1100px]")}>
+          {children}
+        </div>
       </div>
-    </div>
+    </Camada>
   );
 }
 
@@ -60,40 +70,12 @@ export function JanelaBloco({ boletim, blocoId, mudar, aoFechar }: {
   }, [boletim, blocoId]);
 
   const [ocupacao, setOcupacao] = useState<number | null>(null);
-  const ocupRef = useRef<number | null>(null);
-  ocupRef.current = ocupacao;
-  const blRef = useRef(local?.bloco);
-  blRef.current = local?.bloco;
-  const [encaixando, setEncaixando] = useState(false);
 
   useEffect(() => { if (!local) aoFechar(); }, [local, aoFechar]);
   if (!local) return null;
   const { bloco: b, pi, pagina } = local;
   const m: MudarBloco = (fn, chave) => mudar(b.id, fn, chave ? `${b.id}:${chave}` : undefined);
   const Icone = ICONE_TIPO[b.tipo];
-
-  /** Ajusta as letras (para menos ou para mais) até a página ficar cheia, sem passar do fim. */
-  const encaixar = () => {
-    setEncaixando(true);
-    let tentativas = 0;
-    const passo = () => {
-      const oc = ocupRef.current ?? 0;
-      const aj = blRef.current?.ajuste || 100;
-      const cheia = oc >= 97 && oc <= 100.4;
-      const limite = (oc > 100.4 && aj <= 80) || (oc < 97 && aj >= 130);
-      if (cheia || limite || tentativas++ > 24) {
-        setEncaixando(false);
-        if (cheia) toast.success(`Pronto: a página ${pi + 1} ficou cheia (${Math.round(oc)}% do espaço, letras em ${Math.round(aj)}%).`);
-        else if (oc > 100.4) toast.warning("Mesmo com as letras no menor tamanho a página não coube. Reduza o texto ou mova uma seção.");
-        else toast.warning("Mesmo com as letras no maior tamanho ainda sobra espaço na página. Acrescente texto ou outra seção.");
-        return;
-      }
-      const f = Math.sqrt((oc > 100.4 ? 99 : 98.5) / Math.max(oc, 20));
-      m((x) => { x.ajuste = Math.round(Math.max(80, Math.min(130, (x.ajuste || 100) * f)) * 2) / 2; }, "ajuste");
-      setTimeout(passo, 260);
-    };
-    passo();
-  };
 
   return (
     <Moldura aoFechar={aoFechar}>
@@ -118,7 +100,7 @@ export function JanelaBloco({ boletim, blocoId, mudar, aoFechar }: {
           <PreviaAjustada>
             <FolhasEscaladas boletim={boletim} somentePagina={pagina.id} selecionado={b.id} aoOcupacao={(_, pct) => setOcupacao((a) => (a === pct ? a : pct))} espaco={0} />
           </PreviaAjustada>
-          <PainelLayout b={b} m={m} encaixar={encaixar} encaixando={encaixando} cheio={(ocupacao ?? 0) > 100} />
+          <PainelLayout b={b} m={m} />
         </aside>
       </div>
     </Moldura>
@@ -177,7 +159,7 @@ const DIVISOES = [
   { v: 0.661, rotulo: "Dir. estreita" },
 ];
 
-function PainelLayout({ b, m, encaixar, encaixando, cheio }: { b: Bloco; m: MudarBloco; encaixar: () => void; encaixando: boolean; cheio: boolean }) {
+function PainelLayout({ b, m }: { b: Bloco; m: MudarBloco }) {
   const colunas = b.tipo === "artigo" ? b.colunas : b.tipo === "avisos" ? (b.colunas ?? 1) : null;
   const proporcao = b.tipo === "artigo" || b.tipo === "avisos" ? (b.proporcao ?? 0.5) : 0.5;
   return (
@@ -216,13 +198,12 @@ function PainelLayout({ b, m, encaixar, encaixando, cheio }: { b: Bloco; m: Muda
         </div>
       )}
       <div className="grid gap-2">
-        <Legenda acao={<span className="text-[12px] font-semibold tabular-nums text-p-texto">{b.ajuste || 100}%</span>}>Tamanho das letras</Legenda>
-        <div className="flex items-center gap-3">
-          <input type="range" min={80} max={130} step={1} value={b.ajuste || 100} onChange={(e) => m((x) => { x.ajuste = Number(e.target.value); }, "ajuste")} className="flex-1 accent-[var(--p-acento)]" />
-          <button type="button" title="Ajusta o tamanho das letras para a página ficar cheia, sem sobrar espaço nem passar do fim (100% = tamanho do modelo)" disabled={encaixando} onClick={encaixar} className={cn("inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[12.5px] font-semibold transition disabled:opacity-60", cheio ? "bg-p-acento text-white hover:opacity-90" : "border border-p-borda text-p-texto-2 hover:bg-p-hover")}>
-            <Wand2 size={14} className={encaixando ? "animate-pulse" : ""} aria-hidden /> {encaixando ? "Encaixando…" : "Encaixar na página"}
-          </button>
-        </div>
+        <Legenda acao={<span className="text-[12px] font-semibold tabular-nums text-p-texto">{(b.ajuste || 100) === 100 ? "Normal" : `${(b.ajuste || 100) > 100 ? "+" : ""}${(b.ajuste || 100) - 100}%`}</span>}>Destaque desta seção</Legenda>
+        <input type="range" min={80} max={130} step={1} value={b.ajuste || 100} onChange={(e) => m((x) => { x.ajuste = Number(e.target.value); }, "ajuste")} className="w-full accent-[var(--p-acento)]" aria-label="Destaque desta seção" />
+        <p className="flex items-start gap-2 rounded-md bg-p-realce px-3 py-2 text-[12px] leading-relaxed text-p-texto-2">
+          <Wand2 size={14} className="mt-0.5 shrink-0 text-p-acento" aria-hidden />
+          <span>A página se preenche sozinha: as letras crescem ou diminuem para não sobrar espaço em branco. Aqui você só dá mais ou menos destaque a esta seção em relação às outras.</span>
+        </p>
       </div>
     </div>
   );

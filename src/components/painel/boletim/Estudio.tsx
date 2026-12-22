@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import {
   ArrowDown, ArrowLeft, ArrowUp, CalendarDays, Check, ChevronDown, CircleDot, Copy, Eye, EyeOff, FileDown, Globe, Link2, Loader2,
   Maximize2, Minus, MousePointerClick, PenLine, Plus, Redo2, Share2, Trash2, Undo2, X,
+  Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { FolhasEscaladas } from "@/components/boletim/Folhas";
@@ -17,7 +18,7 @@ import { obterBoletimPainel, publicarBoletim, salvarBoletim } from "@/lib/api-bo
 import { cn } from "@/lib/utils";
 import { IconeWhatsapp } from "@/components/site/Icones";
 import { ICONE_TIPO } from "./comum";
-import { JanelaBloco, JanelaNovaSecao, SeloOcupacao } from "./Janelas";
+import { JanelaBloco, JanelaNovaSecao } from "./Janelas";
 
 type Estado = "salvo" | "pendente" | "salvando" | "erro";
 const A4 = 793.7;
@@ -330,7 +331,7 @@ export function EstudioBoletim({ id, aoVoltar }: { id: string; aoVoltar: () => v
               subir={() => passo(-1)} descer={() => passo(1)}
               paraPagina={(pi) => { moverBloco(loc, { pi, bi: b.paginas[pi]!.blocos.length }); requestAnimationFrame(() => irPara(selBloco.id)); }}
               largura={(l) => mudarBloco(selBloco.id, (x) => { x.largura = l; })}
-              letras={(d) => mudarBloco(selBloco.id, (x) => { x.ajuste = Math.max(80, Math.min(130, (x.ajuste || 100) + d)); }, `aj:${selBloco.id}`)}
+              letras={(d) => mudarBloco(selBloco.id, (x) => { x.ajuste = Math.max(80, Math.min(130, (x.ajuste || 100) + d * 4)); }, `aj:${selBloco.id}`)}
               inserir={() => setNovaSecao({ pagina: b.paginas[loc.pi]!.id, depoisDe: selBloco.id })}
               duplicar={() => duplicar(selBloco.id)}
               excluir={() => excluir(selBloco.id)}
@@ -370,7 +371,7 @@ function Estrutura({ b, sel, ocupacao, irPara, abrir, moverBloco, mudar, novaSec
   });
 
   return (
-    <aside className="hidden w-[272px] shrink-0 flex-col border-r border-p-borda bg-p-superficie lg:flex">
+    <aside className="hidden w-[288px] shrink-0 flex-col border-r border-p-borda bg-p-superficie lg:flex">
       <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
         <span className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-p-suave">Estrutura</span>
         <span className="text-[11.5px] text-p-suave">{b.paginas.length} páginas</span>
@@ -380,13 +381,14 @@ function Estrutura({ b, sel, ocupacao, irPara, abrir, moverBloco, mudar, novaSec
           const oc = ocupacao[pg.id] ?? null;
           return (
             <section key={pg.id} className="group/p mb-2 rounded-lg border border-p-borda bg-p-sutil/60" {...zona(pi, pg.blocos.length)}>
-              <header className="flex items-center gap-2 px-2.5 py-2">
+              <header className="relative flex items-center gap-2 px-2.5 py-2">
                 <button onClick={() => document.querySelector(`[data-pagina-id="${pg.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" })} className="flex min-w-0 flex-1 items-center gap-2 text-left">
                   <span className="grid size-6 shrink-0 place-items-center rounded bg-p-acento text-[11px] font-bold text-white">{pi + 1}</span>
-                  <span className="whitespace-nowrap text-[12.5px] font-semibold text-p-texto">{pi === 0 ? "Capa" : `Página ${pi + 1}`}</span>
+                  <span className="truncate text-[12.5px] font-semibold text-p-texto">{pi === 0 ? "Capa" : `Página ${pi + 1}`}</span>
                 </button>
-                <SeloOcupacao pct={oc} compacto />
-                <span className="flex opacity-0 transition group-hover/p:opacity-100">
+                <EstadoPagina pct={oc} manual={!!pg.encaixeManual} />
+                <span className="absolute inset-y-1 right-1.5 flex items-center gap-0.5 rounded-md bg-p-superficie px-1 opacity-0 shadow-sm ring-1 ring-p-borda transition focus-within:opacity-100 group-hover/p:opacity-100">
+                  <button title={pg.encaixeManual ? "Ligar o preenchimento automático desta página" : "Desligar o preenchimento automático desta página (letras no tamanho do modelo)"} onClick={() => mudar((d) => { const p = d.paginas[pi]!; if (p.encaixeManual) delete p.encaixeManual; else p.encaixeManual = true; })} className={cn("grid size-6 place-items-center rounded hover:bg-p-hover", pg.encaixeManual ? "text-p-suave" : "text-p-acento")}><Wand2 size={13} /></button>
                   <button title="Subir página" disabled={pi === 0} onClick={() => mudar((d) => { const [p] = d.paginas.splice(pi, 1); d.paginas.splice(pi - 1, 0, p!); })} className="grid size-6 place-items-center rounded text-p-suave hover:bg-p-hover disabled:opacity-30"><ArrowUp size={13} /></button>
                   <button title="Descer página" disabled={pi === b.paginas.length - 1} onClick={() => mudar((d) => { const [p] = d.paginas.splice(pi, 1); d.paginas.splice(pi + 1, 0, p!); })} className="grid size-6 place-items-center rounded text-p-suave hover:bg-p-hover disabled:opacity-30"><ArrowDown size={13} /></button>
                   <button title="Excluir página" disabled={b.paginas.length === 1} onClick={() => { if (pg.blocos.length === 0 || confirm(`Excluir a página ${pi + 1} e tudo o que há nela?`)) mudar((d) => { d.paginas.splice(pi, 1); }); }} className="grid size-6 place-items-center rounded text-p-suave hover:bg-red-500/10 hover:text-red-600 disabled:opacity-30"><Trash2 size={13} /></button>
@@ -397,7 +399,7 @@ function Estrutura({ b, sel, ocupacao, irPara, abrir, moverBloco, mudar, novaSec
                   const I = ICONE_TIPO[bl.tipo];
                   const ativo = sel === bl.id;
                   return (
-                    <li key={bl.id} {...zona(pi, bi)} className={cn("relative", alvo === `${pi}:${bi}` && "before:absolute before:inset-x-1 before:-top-[2px] before:h-[3px] before:rounded-full before:bg-p-acento")}>
+                    <li key={bl.id} {...zona(pi, bi)} className={cn("relative min-w-0", alvo === `${pi}:${bi}` && "before:absolute before:inset-x-1 before:-top-[2px] before:h-[3px] before:rounded-full before:bg-p-acento")}>
                       <button
                         draggable
                         onDragStart={(e) => { arrastando.current = { pi, bi }; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", bl.id); }}
@@ -427,7 +429,7 @@ function Estrutura({ b, sel, ocupacao, irPara, abrir, moverBloco, mudar, novaSec
         <button onClick={() => mudar((d) => { d.paginas.push({ id: novoIdB("pg"), blocos: [] }); })} className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-p-borda-forte py-2.5 text-[12.5px] font-semibold text-p-texto-2 hover:border-p-acento hover:text-p-acento">
           <Plus size={14} /> Nova página
         </button>
-        <p className="mt-3 px-1 text-[11.5px] leading-relaxed text-p-suave">Arraste as seções para mudar a ordem ou levar para outra página. Clique duas vezes para abrir o editor completo.</p>
+        <p className="mt-3 px-1 text-[11.5px] leading-relaxed text-p-suave">Arraste as seções para mudar a ordem ou levar para outra página. Clique duas vezes para abrir o editor completo. As páginas se preenchem sozinhas (<Wand2 size={11} className="inline -mt-0.5" aria-hidden /> desliga numa página).</p>
       </div>
     </aside>
   );
@@ -496,9 +498,9 @@ function BarraFlutuante({ canvas, bloco, versao, escala, paginas, pi, abrir, sub
       <select value={bloco.largura} onChange={(e) => largura(e.target.value as Largura)} title="Largura na página" className="h-8 cursor-pointer rounded-md bg-transparent px-1.5 text-[12.5px] text-white/85 outline-none hover:bg-white/12 [&>option]:text-black">
         {LARGURAS.map((l) => <option key={l} value={l}>{LARGURA_ROTULO[l]}</option>)}
       </select>
-      <button className={bt} title="Letras menores" disabled={(bloco.ajuste || 100) <= 80} onClick={() => letras(-1)}><span className="text-[11px] font-bold">A−</span></button>
+      <button className={bt} title="Menos destaque para esta seção (a página continua cheia)" disabled={(bloco.ajuste || 100) <= 80} onClick={() => letras(-1)}><span className="text-[11px] font-bold">A−</span></button>
       <span className="w-9 text-center text-[11.5px] tabular-nums text-white/70">{bloco.ajuste || 100}%</span>
-      <button className={bt} title="Letras maiores" disabled={(bloco.ajuste || 100) >= 130} onClick={() => letras(1)}><span className="text-[13px] font-bold">A+</span></button>
+      <button className={bt} title="Mais destaque para esta seção (a página continua cheia)" disabled={(bloco.ajuste || 100) >= 130} onClick={() => letras(1)}><span className="text-[13px] font-bold">A+</span></button>
       {sep}
       <button className={bt} title="Nova seção abaixo" onClick={inserir}><Plus size={15} /></button>
       <button className={bt} title="Duplicar" onClick={duplicar}><Copy size={14} /></button>
@@ -519,4 +521,15 @@ function Dicas() {
       <button onClick={() => { try { localStorage.setItem("iecb_dica_boletim", "ok"); } catch { /* */ } setVer(false); }} className="grid size-6 place-items-center rounded-full text-p-suave hover:bg-p-hover"><X size={13} /></button>
     </div>
   );
+}
+
+/** Situação da página na estrutura: cheia, sobrando espaço, passou do fim ou no tamanho do modelo. */
+function EstadoPagina({ pct, manual }: { pct: number | null; manual: boolean }) {
+  if (pct === null) return null;
+  const [cor, texto, dica] = pct > 100.4
+    ? ["bg-red-500/12 text-red-700 dark:text-red-300", "Passou", "O conteúdo passou do fim da página: reduza o texto ou mova uma seção."]
+    : pct >= 96
+      ? ["bg-emerald-500/12 text-emerald-800 dark:text-emerald-300", "Cheia", "Página cheia, sem espaço sobrando."]
+      : ["bg-amber-500/15 text-amber-800 dark:text-amber-300", `${Math.round(100 - pct)}% livre`, manual ? "Preenchimento automático desligado nesta página." : "Mesmo com as letras no maior tamanho sobra espaço: acrescente conteúdo ou outra seção."];
+  return <span title={dica} className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-bold", cor)}>{manual && pct <= 100.4 && pct >= 96 ? "Cheia · manual" : texto}</span>;
 }

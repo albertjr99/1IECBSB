@@ -139,7 +139,7 @@
 .bol-porteiros-grade small { display: block; font-size: 0.84em; color: var(--medio); }
 
 .bol-aniv-bloco { font-size: calc(6.2pt * var(--bol-m, 1) * var(--bol-a, 1)); }
-.bol-aniv td.bol-dia { width: 14pt; font-weight: 700; color: var(--azul); }
+.bol-aniv td.bol-dia { width: 2.3em; white-space: nowrap; font-weight: 700; color: var(--azul); }
 .bol-versiculo { margin-top: 5pt; font-size: 1.05em; line-height: 1.35; color: var(--azul); }
 .bol-versiculo em { font-size: 1.12em; }
 .bol-versiculo small { font-size: 0.8em; font-weight: 700; letter-spacing: 0.2em; color: var(--medio); }

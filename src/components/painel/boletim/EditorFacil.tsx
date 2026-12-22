@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { CampoData } from "@/components/CampoData";
 import {
   AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bold, BookOpen, Cake, CalendarDays, Check, CheckCircle2, Church, ClipboardList,
-  CloudOff, Copy, Eye, FileDown, Globe, HandHeart, History, Italic, Loader2, Maximize2, Megaphone, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Redo2, RemoveFormatting, Send, Settings2, Trash2, Undo2, X,
+  CloudOff, Copy, Eye, FileDown, Globe, HandHeart, History, Italic, Loader2, Maximize2, Megaphone, PanelLeftClose, PanelLeftOpen, PenLine, Plus, Redo2, RemoveFormatting, Send, LayoutPanelLeft, Trash2, Undo2, X,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -322,6 +322,9 @@ export function EditorFacil({ id, lembretes: lembretesIniciais = [], aoVoltar, a
             <button onClick={desfazer} disabled={!hist.current.passado.length} className="ef-btn ef-btn-fantasma !px-2.5" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><Undo2 size={17} /></button>
             <button onClick={refazer} disabled={!hist.current.futuro.length} className="ef-btn ef-btn-fantasma !px-2.5" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"><Redo2 size={17} /></button>
           </div>
+          <button onClick={async () => { if (pendente.current) await salvar(); aoModoAvancado(); }} className={cn(btnSec, "!h-10 hidden lg:inline-flex")} title="Diagramação: mover seções entre páginas, mudar larguras e colunas, editar cada parte direto na página">
+            <LayoutPanelLeft size={16} /> Diagramação
+          </button>
           <button onClick={() => setVerPrevia(true)} className={cn(btnSec, "!h-10 xl:hidden")}><Eye size={16} /> Prévia</button>
           <button onClick={() => ir("publicar")} className={cn(btnPri, "!h-10")}><Send size={15} /> {b.publicado ? "Publicado" : "Publicar"}</button>
         </div>
@@ -357,8 +360,14 @@ export function EditorFacil({ id, lembretes: lembretesIniciais = [], aoVoltar, a
             })}
           </ol>
           <div className={cn("mt-auto border-t border-p-borda pt-4", trilhoCurto ? "flex justify-center px-0" : "px-3")}>
-            <button onClick={async () => { if (pendente.current) await salvar(); aoModoAvancado(); }} title="Modo avançado de diagramação" className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-p-suave transition hover:text-p-acento">
-              <Settings2 size={14} /> {!trilhoCurto && "Modo avançado de diagramação"}
+            <button onClick={async () => { if (pendente.current) await salvar(); aoModoAvancado(); }} title="Diagramação avançada" className={cn("group flex w-full items-center gap-3 rounded-lg border border-p-borda bg-p-superficie text-left transition hover:border-p-acento hover:shadow-sm", trilhoCurto ? "size-11 justify-center" : "px-3 py-2.5")}>
+              <span className="grid size-8 shrink-0 place-items-center rounded-md bg-p-realce text-p-acento"><LayoutPanelLeft size={16} /></span>
+              {!trilhoCurto && (
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-bold text-p-texto group-hover:text-p-acento">Diagramação avançada</span>
+                  <span className="block text-[11.5px] leading-snug text-p-suave">Páginas, larguras e edição direto na folha</span>
+                </span>
+              )}
             </button>
           </div>
         </nav>
@@ -489,7 +498,7 @@ function SeloSalvo({ estado }: { estado: Salvamento }) {
 
 function Aviso({ titulo, texto, acoes }: { titulo: string; texto: string; acoes: { rotulo: string; acao: () => void; primario?: boolean }[] }) {
   return (
-    <div className="ef-janela-fundo fixed inset-0 z-[60] grid place-items-center p-4">
+    <Camada><div className="ef-janela-fundo fixed inset-0 z-[200] grid place-items-center p-4">
       <div className="ef-janela w-full max-w-[440px] p-7" role="alertdialog" aria-modal="true">
         <p className="ef-sobre">Atenção</p>
         <h2 className="mt-3 text-[21px] font-bold leading-tight tracking-[-0.015em] text-p-texto">{titulo}</h2>
@@ -498,7 +507,7 @@ function Aviso({ titulo, texto, acoes }: { titulo: string; texto: string; acoes:
           {acoes.map((a) => <button key={a.rotulo} onClick={a.acao} className={a.primario ? btnPri : btnSec}>{a.rotulo}</button>)}
         </div>
       </div>
-    </div>
+    </div></Camada>
   );
 }
 
