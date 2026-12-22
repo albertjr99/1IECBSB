@@ -332,3 +332,35 @@ export const organizadoresReuniaoSalvar = createServerFn({ method: "POST" })
     await registrar(s.nome, "Definiu quem marca reuniões online pelo app", `${ids.length} pessoa(s)`);
     return { ids };
   });
+
+/** Versão mínima do app (abaixo dela, o app mostra "Atualize o aplicativo") e aviso de versão nova. */
+export const versaoAppPainel = createServerFn({ method: "GET" }).handler(async () => {
+  const { exigirAcesso } = await import("../server/auth");
+  const { lerVersaoMinima } = await import("../server/versao-app");
+  await exigirAcesso("membros");
+  return lerVersaoMinima();
+});
+
+export const versaoAppSalvar = createServerFn({ method: "POST" })
+  .validator((d: { android: string; ios: string; avisar: boolean }) => d)
+  .handler(async ({ data }) => {
+    const { exigirAcesso } = await import("../server/auth");
+    const { gravarVersaoMinima, lerVersaoMinima, versaoValida, compararVersao } = await import("../server/versao-app");
+    const { registrar } = await import("../server/armazem");
+    const s = await exigirAcesso("membros");
+    const android = data.android.trim(), ios = data.ios.trim();
+    if ((android && !versaoValida(android)) || (ios && !versaoValida(ios))) throw new Error("Use o número da versão, por exemplo 1.39.0.");
+    const antes = await lerVersaoMinima();
+    await gravarVersaoMinima({ ...(android ? { android } : {}), ...(ios ? { ios } : {}), em: new Date().toISOString(), por: s.nome });
+    await registrar(s.nome, "Mudou a versão mínima do app", `Android ${android || "—"} · iPhone ${ios || "—"}`);
+    let avisados = 0;
+    const subiu = (n: string, a?: string) => !!n && (!a || compararVersao(n, a) > 0);
+    if (data.avisar && (subiu(android, antes.android) || subiu(ios, antes.ios))) {
+      const { enviarPush } = await import("../server/push");
+      // só os aparelhos da loja que tem versão nova (Android: Firebase; iPhone: Apple)
+      const prefixos = [...(subiu(android, antes.android) ? ["fcm:"] : []), ...(subiu(ios, antes.ios) ? ["apns:"] : [])];
+      const r = await enviarPush("todos", { titulo: "Nova versão do app", texto: "Saiu uma versão nova do aplicativo da igreja. Toque para atualizar e ver as novidades.", dados: { tela: "inicio" } }, { prefixos });
+      avisados = r.membros;
+    }
+    return { ok: true, avisados };
+  });

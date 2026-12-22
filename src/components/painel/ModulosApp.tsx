@@ -8,7 +8,7 @@ import { Bell, BookOpen, Check, Copy, Download, KeyRound, Loader2, Music, Pencil
 import { toast } from "sonner";
 import {
   listarMembrosPainel, listarReunioesPainel,
-  aprovadoresPainel, aprovadoresSalvar, organizadoresReuniaoPainel, organizadoresReuniaoSalvar, cancelarReuniaoPainel, enviarNotificacaoPainel, removerMembroPainel, resumoAparelhosPainel, salvarMembroPainel, salvarReuniaoPainel, senhaProvisoriaMembro, situacaoMembroPainel,
+  aprovadoresPainel, aprovadoresSalvar, organizadoresReuniaoPainel, organizadoresReuniaoSalvar, cancelarReuniaoPainel, enviarNotificacaoPainel, removerMembroPainel, resumoAparelhosPainel, versaoAppPainel, versaoAppSalvar, salvarMembroPainel, salvarReuniaoPainel, senhaProvisoriaMembro, situacaoMembroPainel,
 } from "@/lib/api-membros";
 import { importarLivroBibliaPainel, situacaoBibliaPainel } from "@/lib/api-biblia";
 import { SITUACAO_MEMBRO_ROTULO, TIPO_CONTRIBUICAO, linkDaSala, reais, salaAberta, soDigitos, type MembroPublico, type SituacaoMembro } from "@/lib/membros";
@@ -69,6 +69,7 @@ export function ModuloMembros() {
       <AprovacaoPeloApp lista={lista} />
       <OrganizadoresReuniao lista={lista} />
       <EnviarAviso />
+      <VersaoDoApp />
       <BibliaDoApp />
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-p-borda pb-3">
@@ -388,6 +389,55 @@ function EnviarAviso() {
           </div>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Versão mínima do app das lojas: abaixo dela, o app pede para atualizar (e avisa no celular). */
+function VersaoDoApp() {
+  const [v, setV] = useState<{ android: string; ios: string } | null>(null);
+  const [orig, setOrig] = useState<{ android: string; ios: string; em?: string; por?: string } | null>(null);
+  const [avisar, setAvisar] = useState(true);
+  const [indo, setIndo] = useState(false);
+  const carregar = () => versaoAppPainel().then((r) => { const x = { android: r.android ?? "", ios: r.ios ?? "", em: r.em, por: r.por }; setOrig(x); setV({ android: x.android, ios: x.ios }); }).catch(() => {});
+  useEffect(() => { carregar(); }, []);
+  if (!v || !orig) return null;
+  const mudou = v.android !== orig.android || v.ios !== orig.ios;
+  const salvar = async () => {
+    if (!confirm("Quem estiver numa versão abaixo da mínima só volta a usar o app depois de atualizar. Confirme que esta versão já está publicada na loja.")) return;
+    setIndo(true);
+    try {
+      const r = await versaoAppSalvar({ data: { ...v, avisar } });
+      toast.success(r.avisados ? `Versão mínima salva. Aviso enviado para ${r.avisados} membro(s).` : "Versão mínima salva.");
+      carregar();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); } finally { setIndo(false); }
+  };
+  const campo = (rot: string, k: "android" | "ios") => (
+    <label className="grid gap-1.5">
+      <span className="text-[13px] font-semibold text-p-texto-2">{rot}</span>
+      <input value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value.replace(/[^\d.]/g, "").slice(0, 11) })} placeholder="Sem mínimo" className="ef-campo font-mono" />
+    </label>
+  );
+  return (
+    <section className="ef-peca grid gap-4 px-6 py-5">
+      <div>
+        <p className="ef-h2 flex items-center gap-2"><Smartphone size={17} /> Versão do aplicativo</p>
+        <p className="mt-1.5 text-[14px] text-p-suave">
+          Quando sair uma versão nova nas lojas, coloque aqui o número dela. Quem estiver numa versão anterior vê a tela “Atualize o aplicativo” até atualizar, inclusive nas versões antigas. Só coloque o número depois que a versão estiver publicada na loja.
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {campo("Android (Google Play) · mínima", "android")}
+        {campo("iPhone (App Store) · mínima", "ios")}
+      </div>
+      <label className="flex items-center gap-3 text-[14px] text-p-texto">
+        <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="size-4 accent-[var(--p-acento)]" />
+        Avisar no celular que há uma versão nova (só os aparelhos da loja que mudou)
+      </label>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[12.5px] text-p-suave">{orig.em ? `Última mudança: ${dataHora(orig.em)}${orig.por ? ` · ${orig.por}` : ""}` : "Nenhuma versão mínima definida."}</span>
+        <button disabled={indo || !mudou} onClick={salvar} className="ef-btn ef-btn-pri">{indo ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} Salvar</button>
+      </div>
     </section>
   );
 }

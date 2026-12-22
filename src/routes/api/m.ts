@@ -240,6 +240,10 @@ async function tratar(request: Request) {
   const fn = corpo.acao ? ACOES[corpo.acao] : undefined;
   if (!fn) return json({ erro: "Ação desconhecida." }, 404);
   const { anotarApp } = await import("@/server/atividades-app");
+  // versão antiga do app (abaixo da mínima definida no painel): tela de aviso para atualizar
+  const { bloqueioDeVersao } = await import("@/server/versao-app");
+  const velha = await bloqueioDeVersao(request).catch(() => null);
+  if (velha) return json({ ok: false, erro: velha.texto, manutencao: true, titulo: velha.titulo, texto: velha.texto }, 503);
   try {
     const dados = (await fn(corpo.dados ?? {})) ?? null;
     await anotarApp(corpo.acao!, corpo.dados, dados, true, request); // atividades para a administração
