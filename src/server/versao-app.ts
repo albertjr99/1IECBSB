@@ -6,7 +6,7 @@
  */
 import { gravar, ler } from "./armazem";
 
-export type VersaoMinima = { android?: string; ios?: string; em?: string; por?: string };
+export type VersaoMinima = { android?: string; ios?: string; em?: string; por?: string; /** false = ainda aceita o app instalado por arquivo (APK) */ bloquearApk?: boolean };
 const CHAVE = "app:versao-minima";
 let cache: { v: VersaoMinima; em: number } | null = null;
 
@@ -40,4 +40,27 @@ export async function bloqueioDeVersao(request: Request) {
   return p === "android"
     ? { titulo: "Atualize o aplicativo", texto: "Saiu uma versão nova do app da igreja. Abra a Play Store, procure “IEC de Brasília” e toque em Atualizar. Se o seu app foi instalado por arquivo, desinstale-o e instale o da Play Store." }
     : { titulo: "Atualize o aplicativo", texto: "Saiu uma versão nova do app da igreja. Abra a App Store, procure “IEC de Brasília” e toque em Atualizar." };
+}
+
+const LOJA_ANDROID = "https://play.google.com/store/apps/details?id=iecbrasilia.app";
+const MSG_APK = {
+  titulo: "Este aplicativo foi descontinuado",
+  texto: `O app instalado por arquivo (APK) não funciona mais. Desinstale-o e instale o novo app “IEC de Brasília” na Google Play: ${LOJA_ANDROID} — Dúvidas? Fale com o Albert.`,
+};
+
+/**
+ * App Android instalado por arquivo (APK), antigo ou novo: não pode mais usar.
+ * Versões novas dizem de onde vieram (x-iecb-instalador); as anteriores à 1.39
+ * não dizem: o APK antigo chama o endereço antigo (Vercel) ou não tem o aviso
+ * do Firebase, que só o app da Play Store registra.
+ */
+export async function bloqueioDeApk(request: Request, membro: { aparelhos?: { token: string }[] } | null) {
+  if ((request.headers.get("x-iecb-plataforma") ?? "").toLowerCase() !== "android") return null;
+  if ((await lerVersaoMinima()).bloquearApk === false) return null;
+  const inst = (request.headers.get("x-iecb-instalador") ?? "").toLowerCase();
+  if (inst === "loja") return null;
+  if (inst === "apk") return MSG_APK;
+  if (request.headers.get("x-iecb-via") === "vercel") return MSG_APK;
+  if (membro && !(membro.aparelhos ?? []).some((a) => a.token?.startsWith("fcm:"))) return MSG_APK;
+  return null;
 }

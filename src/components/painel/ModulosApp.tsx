@@ -395,16 +395,16 @@ function EnviarAviso() {
 
 /** Versão mínima do app das lojas: abaixo dela, o app pede para atualizar (e avisa no celular). */
 function VersaoDoApp() {
-  const [v, setV] = useState<{ android: string; ios: string } | null>(null);
-  const [orig, setOrig] = useState<{ android: string; ios: string; em?: string; por?: string } | null>(null);
+  const [v, setV] = useState<{ android: string; ios: string; bloquearApk: boolean } | null>(null);
+  const [orig, setOrig] = useState<{ android: string; ios: string; bloquearApk: boolean; em?: string; por?: string } | null>(null);
   const [avisar, setAvisar] = useState(true);
   const [indo, setIndo] = useState(false);
-  const carregar = () => versaoAppPainel().then((r) => { const x = { android: r.android ?? "", ios: r.ios ?? "", em: r.em, por: r.por }; setOrig(x); setV({ android: x.android, ios: x.ios }); }).catch(() => {});
+  const carregar = () => versaoAppPainel().then((r) => { const x = { android: r.android ?? "", ios: r.ios ?? "", bloquearApk: r.bloquearApk !== false, em: r.em, por: r.por }; setOrig(x); setV({ android: x.android, ios: x.ios, bloquearApk: x.bloquearApk }); }).catch(() => {});
   useEffect(() => { carregar(); }, []);
   if (!v || !orig) return null;
-  const mudou = v.android !== orig.android || v.ios !== orig.ios;
+  const mudou = v.android !== orig.android || v.ios !== orig.ios || v.bloquearApk !== orig.bloquearApk;
   const salvar = async () => {
-    if (!confirm("Quem estiver numa versão abaixo da mínima só volta a usar o app depois de atualizar. Confirme que esta versão já está publicada na loja.")) return;
+    if ((v.android !== orig.android || v.ios !== orig.ios) && !confirm("Quem estiver numa versão abaixo da mínima só volta a usar o app depois de atualizar. Confirme que esta versão já está publicada na loja.")) return;
     setIndo(true);
     try {
       const r = await versaoAppSalvar({ data: { ...v, avisar } });
@@ -430,6 +430,10 @@ function VersaoDoApp() {
         {campo("Android (Google Play) · mínima", "android")}
         {campo("iPhone (App Store) · mínima", "ios")}
       </div>
+      <label className="flex items-start gap-3 text-[14px] text-p-texto">
+        <input type="checkbox" checked={v.bloquearApk} onChange={(e) => setV({ ...v, bloquearApk: e.target.checked })} className="mt-0.5 size-4 accent-[var(--p-acento)]" />
+        <span>Bloquear o app Android instalado por arquivo (APK) <span className="block text-[12.5px] text-p-suave">Quem usa o APK vê “Este aplicativo foi descontinuado”, com o link da Google Play.</span></span>
+      </label>
       <label className="flex items-center gap-3 text-[14px] text-p-texto">
         <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="size-4 accent-[var(--p-acento)]" />
         Avisar no celular que há uma versão nova (só os aparelhos da loja que mudou)

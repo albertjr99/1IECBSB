@@ -253,6 +253,10 @@ async function tratar(request: Request) {
   const { bloqueioDeVersao } = await import("@/server/versao-app");
   const velha = await bloqueioDeVersao(request).catch(() => null);
   if (velha) return json({ ok: false, erro: velha.texto, manutencao: true, titulo: velha.titulo, texto: velha.texto }, 503);
+  // app instalado por arquivo (APK): descontinuado, só o da Play Store
+  const { bloqueioDeApk } = await import("@/server/versao-app");
+  const apk = await bloqueioDeApk(request, await import("@/server/membros").then((x) => x.membroAtual()).catch(() => null)).catch(() => null);
+  if (apk) return json({ ok: false, erro: apk.texto, manutencao: true, titulo: apk.titulo, texto: apk.texto }, 503);
   try {
     const dados = (await fn(corpo.dados ?? {})) ?? null;
     await anotarApp(corpo.acao!, corpo.dados, dados, true, request); // atividades para a administração

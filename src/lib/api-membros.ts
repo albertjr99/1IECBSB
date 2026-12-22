@@ -344,7 +344,7 @@ export const versaoAppPainel = createServerFn({ method: "GET" }).handler(async (
 });
 
 export const versaoAppSalvar = createServerFn({ method: "POST" })
-  .validator((d: { android: string; ios: string; avisar: boolean }) => d)
+  .validator((d: { android: string; ios: string; avisar: boolean; bloquearApk?: boolean }) => d)
   .handler(async ({ data }) => {
     const { exigirAcesso } = await import("../server/auth");
     const { gravarVersaoMinima, lerVersaoMinima, versaoValida, compararVersao } = await import("../server/versao-app");
@@ -353,7 +353,7 @@ export const versaoAppSalvar = createServerFn({ method: "POST" })
     const android = data.android.trim(), ios = data.ios.trim();
     if ((android && !versaoValida(android)) || (ios && !versaoValida(ios))) throw new Error("Use o número da versão, por exemplo 1.39.0.");
     const antes = await lerVersaoMinima();
-    await gravarVersaoMinima({ ...(android ? { android } : {}), ...(ios ? { ios } : {}), em: new Date().toISOString(), por: s.nome });
+    await gravarVersaoMinima({ ...(android ? { android } : {}), ...(ios ? { ios } : {}), bloquearApk: data.bloquearApk ?? antes.bloquearApk ?? true, em: new Date().toISOString(), por: s.nome });
     await registrar(s.nome, "Mudou a versão mínima do app", `Android ${android || "—"} · iPhone ${ios || "—"}`);
     let avisados = 0;
     const subiu = (n: string, a?: string) => !!n && (!a || compararVersao(n, a) > 0);
