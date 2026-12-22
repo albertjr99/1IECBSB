@@ -8,6 +8,7 @@ require "openssl"
 default_platform(:ios)
 
 APP_ID = "br.org.iecbrasilia.membros"
+CHAVEIRO = "iecb-ci"
 # nome do projeto que o Expo gera a partir do nome do app (ex.: IECdeBrasilia)
 def area_ios
   pastas = ["../ios", "ios", "../../aplicativo/ios"].map { |p| File.expand_path(p) }
