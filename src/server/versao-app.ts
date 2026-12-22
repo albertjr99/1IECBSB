@@ -51,8 +51,8 @@ const MSG_APK = {
 /**
  * App Android instalado por arquivo (APK), antigo ou novo: não pode mais usar.
  * Versões novas dizem de onde vieram (x-iecb-instalador); as anteriores à 1.39
- * não dizem: o APK antigo chama o endereço antigo (Vercel) ou não tem o aviso
- * do Firebase, que só o app da Play Store registra.
+ * não dizem: o APK de antes da 1.36 chama o endereço antigo (Vercel); os
+ * seguintes recebem a tela de atualização obrigatória que leva à Play Store.
  */
 export async function bloqueioDeApk(request: Request, membro: { aparelhos?: { token: string }[] } | null) {
   if ((request.headers.get("x-iecb-plataforma") ?? "").toLowerCase() !== "android") return null;
@@ -61,6 +61,9 @@ export async function bloqueioDeApk(request: Request, membro: { aparelhos?: { to
   if (inst === "loja") return null;
   if (inst === "apk") return MSG_APK;
   if (request.headers.get("x-iecb-via") === "vercel") return MSG_APK;
-  if (membro && !(membro.aparelhos ?? []).some((a) => a.token?.startsWith("fcm:"))) return MSG_APK;
+  // APK 1.36–1.38 (endereço novo, sem o cabeçalho): quem bloqueia é o próprio app, pela
+  // tela de atualização obrigatória (public/app/versao-android.json aponta para a Play Store).
+  // Não dá para separar aqui do app 1.38.1 da Play Store, então não bloqueia pelo servidor.
+  void membro;
   return null;
 }
