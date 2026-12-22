@@ -58,7 +58,8 @@ export async function gerarPdf(url: string, seletor = ".bol-pagina"): Promise<Ui
   try {
     const page = await etapa("nova aba", () => browser.newPage());
     await etapa("carregar página", () => page.goto(url, { waitUntil: "networkidle0", timeout: 45_000 }));
-    await etapa("fontes", () => page.evaluate(() => document.fonts.ready.then(() => true)));
+    // fontes carregadas e um instante para o preenchimento automático das páginas
+    await etapa("fontes", () => page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => setTimeout(() => r(true), 450)))));
     await etapa("esperar boletim", () => page.waitForSelector(seletor, { timeout: 15_000 }));
     return await etapa("gerar pdf", () => page.pdf({ preferCSSPageSize: true, printBackground: true }));
   } finally {
@@ -75,7 +76,7 @@ export async function gerarImagem(url: string, seletor: string, largura: number,
     const page = await browser.newPage();
     await page.setViewport({ width: largura, height: altura, deviceScaleFactor: 1 });
     await page.goto(url, { waitUntil: "networkidle0", timeout: 45_000 });
-    await page.evaluate(() => document.fonts.ready.then(() => true));
+    await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => setTimeout(() => r(true), 450))));
     const el = await page.waitForSelector(seletor, { timeout: 15_000 });
     return (await el!.screenshot({ type: "png" })) as Uint8Array;
   } finally {

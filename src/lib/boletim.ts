@@ -85,7 +85,12 @@ export type Bloco =
 
 export type TipoBloco = Bloco["tipo"];
 
-export type Pagina = { id: string; blocos: Bloco[] };
+export type Pagina = {
+  id: string;
+  blocos: Bloco[];
+  /** desliga o preenchimento automático (letras crescem/encolhem para a página ficar cheia) */
+  encaixeManual?: boolean;
+};
 
 export type Boletim = {
   id: string;

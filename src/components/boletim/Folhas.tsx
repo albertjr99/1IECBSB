@@ -111,7 +111,6 @@ function FluxoColunas({ pecas, proporcao, gapPt, classe, estilo }: { pecas: Peca
       const medidor = document.createElement("div");
       medidor.className = `${classe} bol-col`;
       Object.assign(medidor.style, { position: "absolute", visibility: "hidden", left: "0", top: "0", width: `${larguraEsq}px` });
-      if (estilo?.fontSize) medidor.style.fontSize = String(estilo.fontSize);
       el.appendChild(medidor);
       const cabe = () => medidor.scrollHeight <= altura;
       let resultado: Corte | null = null;
@@ -150,7 +149,9 @@ function FluxoColunas({ pecas, proporcao, gapPt, classe, estilo }: { pecas: Peca
         .catch(() => {});
       fontes.addEventListener("loadingdone", calcular);
     }
-    return () => { cancelado = true; fontes?.removeEventListener("loadingdone", calcular); };
+    // o preenchimento automático da página avisa quando mudou o tamanho das letras
+    el.addEventListener("bol-refluxo", calcular);
+    return () => { cancelado = true; fontes?.removeEventListener("loadingdone", calcular); el.removeEventListener("bol-refluxo", calcular); };
   }, [chave]);
 
   const esquerda: string[] = [];
@@ -223,9 +224,10 @@ type Setter = (x: any, v: string) => void;
  */
 function BlocoView({ b, ativo = false }: { b: Bloco; ativo?: boolean }) {
   const ed = useContext(EdicaoCtx);
+  // tamanho das letras: o ajuste manual (--bol-m) multiplica as medidas do CSS;
+  // o preenchimento automático da página (--bol-a) é aplicado por fora (PaginaView)
   const escala = (b.ajuste || 100) / 100;
-  const base = b.tipo === "artigo" ? 10.6 : b.tipo === "avisos" ? ((b.colunas ?? 1) === 2 ? 8.8 : 9.2) : 9.4;
-  const estilo = escala !== 1 ? { fontSize: `${base * escala}pt` } : undefined;
+  const estilo = escala !== 1 ? ({ ["--bol-m" as string]: String(escala) } as React.CSSProperties) : undefined;
 
   /** Texto do bloco: editável no painel, marcado no site/PDF. */
   const T = (valor: string, set: Setter, modo: ModoTexto = "linha", dica?: string, como: "span" | "div" = modo === "paragrafos" ? "div" : "span") => {
@@ -503,6 +505,132 @@ type Interacao = {
   selecionado?: string | null;
 };
 
+/** Altura que o conteúdo ocupa de verdade (sem o espaço que o CSS reparte entre as linhas). */
+function alturaNatural(area: HTMLElement) {
+  const linhas = new Map<number, number>();
+  Array.from(area.children).forEach((c) => {
+    const h = c as HTMLElement;
+    const k = Math.round(h.offsetTop);
+    const alt = h.classList.contains("bol-pilhas")
+      ? Math.max(...Array.from(h.children).map((col) => alturaColuna(col as HTMLElement)))
+      : h.offsetHeight;
+    linhas.set(k, Math.max(linhas.get(k) ?? 0, alt));
+  });
+  const gap = parseFloat(getComputedStyle(area).rowGap) || 0;
+  return Array.from(linhas.values()).reduce((a, b) => a + b, 0) + gap * Math.max(0, linhas.size - 1);
+}
+function alturaColuna(col: HTMLElement) {
+  const filhos = Array.from(col.children) as HTMLElement[];
+  const gap = parseFloat(getComputedStyle(col).rowGap) || 0;
+  return filhos.reduce((a, f) => a + f.offsetHeight, 0) + gap * Math.max(0, filhos.length - 1);
+}
+
+const ENCAIXE_MIN = 0.72;
+const ENCAIXE_MAX = 1.65;
+
+/**
+ * Preenche a página: cada seção recebe um fator de tamanho (--bol-a). As duas
+ * colunas lado a lado ficam da mesma altura (a mais curta cresce) e depois a
+ * página inteira cresce ou encolhe até o conteúdo chegar ao fim, sem passar.
+ */
+function encaixarPagina(corpo: HTMLElement, area: HTMLElement, ligado: boolean) {
+  const secoes = Array.from(area.querySelectorAll<HTMLElement>("[data-bloco]"));
+  secoes.forEach((s) => { s.style.removeProperty("--bol-a"); s.style.removeProperty("--bol-e"); });
+  if (!ligado || !secoes.length) return;
+  const fluxo = area.querySelector<HTMLElement>(".bol-fluxo");
+  if (fluxo) { encaixarFluxo(corpo, fluxo, secoes.length === 1); return; }
+  const disponivel = corpo.clientHeight - area.offsetTop - 2;
+  if (disponivel <= 0) return;
+  const lado = new Map<HTMLElement, number>(secoes.map((s) => [s, 1]));
+  const aplicar = (g: number) => secoes.forEach((s) => s.style.setProperty("--bol-a", (lado.get(s)! * g).toFixed(4)));
+  const pilhas = Array.from(area.querySelectorAll<HTMLElement>(":scope > .bol-pilhas"));
+
+  /**
+   * A coluna mais curta de cada par alcança a outra: as letras crescem só um
+   * pouco (no máximo 15%, para as duas colunas não ficarem com tamanhos muito
+   * diferentes) e o resto vem do espaço entre as linhas das tabelas e listas.
+   */
+  const espaco = new Map<HTMLElement, number>();
+  const igualar = (g: number) => {
+    for (const p of pilhas) {
+      const [esq, dir] = Array.from(p.children) as HTMLElement[];
+      if (!esq || !dir || !esq.children.length || !dir.children.length) continue;
+      const curta = alturaColuna(esq) < alturaColuna(dir) ? esq : dir;
+      const longa = curta === esq ? dir : esq;
+      const delas = Array.from(curta.querySelectorAll<HTMLElement>("[data-bloco]"));
+      const base = lado.get(delas[0]!) ?? 1;
+      let lo = base, hi = Math.max(base, Math.min(ENCAIXE_MAX / g, base * 1.15));
+      for (let i = 0; i < 12; i++) {
+        const meio = (lo + hi) / 2;
+        delas.forEach((s) => s.style.setProperty("--bol-a", (meio * g).toFixed(4)));
+        if (alturaColuna(curta) <= alturaColuna(longa)) lo = meio; else hi = meio;
+      }
+      delas.forEach((s) => { lado.set(s, lo); s.style.setProperty("--bol-a", (lo * g).toFixed(4)); });
+      let elo = 1, ehi = 3.2;
+      for (let i = 0; i < 12; i++) {
+        const meio = (elo + ehi) / 2;
+        delas.forEach((s) => s.style.setProperty("--bol-e", meio.toFixed(3)));
+        if (alturaColuna(curta) <= alturaColuna(longa)) elo = meio; else ehi = meio;
+      }
+      delas.forEach((s) => { espaco.set(s, elo); s.style.setProperty("--bol-e", elo.toFixed(3)); });
+    }
+  };
+  /** maior tamanho geral em que tudo cabe na página */
+  const geral = () => {
+    let lo = ENCAIXE_MIN, hi = ENCAIXE_MAX;
+    aplicar(hi);
+    if (alturaNatural(area) <= disponivel) return hi;
+    for (let i = 0; i < 14; i++) {
+      const meio = (lo + hi) / 2;
+      aplicar(meio);
+      if (alturaNatural(area) <= disponivel) lo = meio; else hi = meio;
+    }
+    return lo;
+  };
+
+  igualar(1);
+  let g = geral();
+  aplicar(g);
+  igualar(g);
+  // depois de igualar, confere de novo e recua se passou do fim
+  for (let i = 0; i < 8 && alturaNatural(area) > disponivel && g > ENCAIXE_MIN; i++) { g *= 0.985; aplicar(g); }
+}
+
+/**
+ * Pastoral em duas colunas: as letras crescem até o texto ocupar as duas
+ * colunas inteiras (mede o texto todo numa coluna só e compara com o dobro da
+ * altura), e o fluxo é refeito com o tamanho novo.
+ */
+function encaixarFluxo(corpo: HTMLElement, fluxo: HTMLElement, sozinha: boolean) {
+  const secao = fluxo.closest<HTMLElement>("[data-bloco]");
+  const [c1, c2] = Array.from(fluxo.children) as HTMLElement[];
+  if (!secao || !c1 || !c2 || !sozinha) { fluxo.dispatchEvent(new Event("bol-refluxo")); return; }
+  const medidor = document.createElement("div");
+  medidor.className = `${Array.from(fluxo.classList).filter((c) => c !== "bol-fluxo").join(" ")} bol-col`;
+  Object.assign(medidor.style, { position: "absolute", visibility: "hidden", left: "0", top: "0", width: `${(c1.offsetWidth + c2.offsetWidth) / 2}px` });
+  medidor.innerHTML = c1.innerHTML + c2.innerHTML;
+  fluxo.appendChild(medidor);
+  const cabe = () => {
+    let topo = 0;
+    for (let n: HTMLElement | null = fluxo; n && n !== corpo; n = n.offsetParent as HTMLElement | null) topo += n.offsetTop;
+    const altura = corpo.clientHeight - topo - 2;
+    // o corte entre colunas perde um pouco (parágrafo e título não ficam soltos)
+    return medidor.scrollHeight <= altura * 2 - medidor.scrollHeight * 0.025 - 12;
+  };
+  let lo = ENCAIXE_MIN, hi = 1.45;
+  secao.style.setProperty("--bol-a", String(hi));
+  if (!cabe()) {
+    for (let i = 0; i < 14; i++) {
+      const meio = (lo + hi) / 2;
+      secao.style.setProperty("--bol-a", meio.toFixed(4));
+      if (cabe()) lo = meio; else hi = meio;
+    }
+    secao.style.setProperty("--bol-a", lo.toFixed(4));
+  }
+  medidor.remove();
+  fluxo.dispatchEvent(new Event("bol-refluxo"));
+}
+
 function PaginaView({ boletim, pagina, n, marcarTransbordo = false, aoSelecionar, aoAbrir, aoOcupacao, selecionado }: Interacao & {
   boletim: Boletim; pagina: Pagina; n: number;
 }) {
@@ -511,6 +639,27 @@ function PaginaView({ boletim, pagina, n, marcarTransbordo = false, aoSelecionar
   const [transborda, setTransborda] = useState(false);
   const ocupacaoRef = useRef(aoOcupacao);
   ocupacaoRef.current = aoOcupacao;
+
+  // Preenchimento automático: ajusta o tamanho das letras de cada seção (--bol-a)
+  // para a página ficar cheia — primeiro iguala as duas colunas lado a lado,
+  // depois cresce ou encolhe tudo junto até o fim da página. A página da
+  // pastoral (texto correndo em duas colunas) já se preenche pelo próprio fluxo.
+  const chaveEncaixe = JSON.stringify(pagina) + (n === 1 ? JSON.stringify([boletim.versiculo, boletim.versiculoRef, boletim.titulo]) : "");
+  useLayoutEffect(() => {
+    const el = corpo.current;
+    const area = el?.querySelector<HTMLElement>(".bol-blocos");
+    if (!el || !area) return;
+    let vivo = true;
+    const encaixar = () => {
+      if (!vivo || !el.isConnected) return;
+      encaixarPagina(el, area, !pagina.encaixeManual);
+    };
+    encaixar();
+    document.fonts?.ready.then(encaixar).catch(() => {});
+    const t = setTimeout(encaixar, 250);
+    return () => { vivo = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveEncaixe]);
 
   useEffect(() => {
     if (!marcarTransbordo && !aoOcupacao) return;
@@ -562,6 +711,7 @@ function PaginaView({ boletim, pagina, n, marcarTransbordo = false, aoSelecionar
   const envolver = (b: Bloco) => (
     <div
       key={b.id}
+      style={b.ajuste && b.ajuste !== 100 ? ({ ["--bol-m" as string]: String(b.ajuste / 100) } as React.CSSProperties) : undefined}
       className={`bol-l-${b.largura} ${aoSelecionar ? "bol-selecionavel" : ""} ${selecionado === b.id ? "bol-selecionado" : ""}`}
       data-bloco={b.id}
       data-tipo={b.tipo}
