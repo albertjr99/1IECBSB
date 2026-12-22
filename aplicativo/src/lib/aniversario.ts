@@ -1,9 +1,4 @@
-/**
- * Aniversário: no app instalado (Android), o próprio aparelho guarda o aviso
- * dos parabéns para as 8h do próximo aniversário. Reagenda a cada abertura do
- * app (se a data mudar, segue a nova). No app pela tela de início, quem avisa
- * é o servidor.
- */
+/** Aniversário no app: quem faz aniversário hoje (os parabéns vêm do servidor, às 9h). */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
@@ -20,32 +15,16 @@ export function fazAniversarioEm(nascimento: string | undefined, dia: string) {
   return dia.slice(5) === alvo;
 }
 
-function proximo(nascimento: string) {
-  const [, m, d] = nascimento.split("-").map(Number) as [number, number, number];
-  const agora = new Date();
-  for (const ano of [agora.getFullYear(), agora.getFullYear() + 1]) {
-    const dia = m === 2 && d === 29 && !bissexto(ano) ? 28 : d;
-    const q = new Date(ano, m - 1, dia, 8, 0, 0);
-    if (q.getTime() > agora.getTime()) return q;
-  }
-  return null;
-}
-
-export async function agendarParabens(nascimento: string | undefined, nome: string) {
-  if (Platform.OS === "web" || !/^\d{4}-\d{2}-\d{2}$/.test(nascimento ?? "")) return;
+/**
+ * Os parabéns agora chegam pelo servidor às 9h, em todos os aparelhos. Versões
+ * anteriores do app guardavam um aviso no próprio aparelho (às 8h): aqui ele é
+ * cancelado, para a pessoa não receber os parabéns duas vezes.
+ */
+export async function agendarParabens(_nascimento?: string, _nome?: string) {
+  if (Platform.OS === "web") return;
   try {
-    const { status } = await Notifications.getPermissionsAsync();
-    if (status !== "granted") return; // não pede permissão só por isso
-    const quando = proximo(nascimento!);
-    if (!quando) return;
-    const marca = `${nascimento}|${quando.toISOString()}`;
-    const salvo = JSON.parse((await AsyncStorage.getItem(CHAVE)) ?? "null") as { id: string; marca: string } | null;
-    if (salvo?.marca === marca) return;
+    const salvo = JSON.parse((await AsyncStorage.getItem(CHAVE)) ?? "null") as { id: string } | null;
     if (salvo?.id) await Notifications.cancelScheduledNotificationAsync(salvo.id).catch(() => {});
-    const id = await Notifications.scheduleNotificationAsync({
-      content: { title: `Feliz aniversário, ${nome.trim().split(/\s+/)[0]}!`, body: "A 1ª IEC Brasília celebra a sua vida hoje. O Senhor te abençoe e te guarde!", data: { tela: "inicio" }, sound: "default" },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: quando, channelId: "avisos" },
-    });
-    await AsyncStorage.setItem(CHAVE, JSON.stringify({ id, marca }));
-  } catch { /* sem aviso, segue a vida */ }
+    if (salvo) await AsyncStorage.removeItem(CHAVE);
+  } catch { /* segue */ }
 }
