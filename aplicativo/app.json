@@ -22,7 +22,8 @@
         "NSCameraUsageDescription": "Para tirar a sua foto de perfil, ler QR Codes da igreja e participar das reuniões online por vídeo.",
         "NSFaceIDUsageDescription": "Para abrir o aplicativo da igreja com o seu rosto, sem digitar a senha.",
         "NSMicrophoneUsageDescription": "Para falar nas reuniões online da igreja, só enquanto você estiver na sala.",
-        "NSLocationWhenInUseUsageDescription": "Para confirmar a sua presença nas atividades da igreja quando você está lá. Só é usada na hora em que você pede."
+        "NSLocationWhenInUseUsageDescription": "Para confirmar a sua presença nas atividades da igreja quando você está lá. Só é usada na hora em que você pede.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
