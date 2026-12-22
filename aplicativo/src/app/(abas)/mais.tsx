@@ -2,7 +2,7 @@
 import { router, useFocusEffect } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Fingerprint, BookOpen, Bookmark, Briefcase, UserPlus, Vote, Sparkles, Church, FileText, HandHeart, KeyRound, LogOut, Moon, Shield, Sun, SunMoon, Trash2, Type, UserRound, Ticket, Video, GraduationCap } from "lucide-react-native";
-import { Alert, Pressable, Switch, Text, View } from "react-native";
+import { Alert, Platform, Pressable, Switch, Text, View } from "react-native";
 import { useCallback, useEffect, useState } from "react";
 import { biometriaDoAparelho, biometriaLigada, desligarBiometria, ligarBiometria, type Biometria } from "@/lib/biometria";
 import { tokenAtual } from "@/lib/api";
@@ -47,7 +47,7 @@ export default function Mais() {
         <Separador />
         <Linha icone={ic(Bookmark)} titulo="Versículos guardados" sub={`${membro.favoritos.versos.length} versículo(s)`} onPress={() => router.push("/favoritos")} />
         <Separador />
-        <Linha icone={ic(HandHeart)} titulo="Dízimos e ofertas" sub="Pix da igreja, com o valor que você escolher" onPress={() => router.push("/ofertar")} />
+        <Linha icone={ic(HandHeart)} titulo="Dízimos e ofertas" sub={Platform.OS === "ios" ? "Abre a página de contribuição do site" : "Pix da igreja, com o valor que você escolher"} onPress={() => router.push("/ofertar")} />
         <Separador />
         <Linha icone={ic(FileText)} titulo="Boletins" sub="Os boletins dominicais" onPress={() => router.push("/boletins")} />
         <Separador />

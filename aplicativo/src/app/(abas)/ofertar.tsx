@@ -2,9 +2,9 @@
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { useFocusEffect } from "expo-router";
-import { CheckCircle2, Copy } from "lucide-react-native";
+import { CheckCircle2, Copy, ExternalLink } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Platform, Pressable, Text, TextInput, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 import { Botao, Cartao, Sobre, T, Tela, Titulo } from "@/componentes/ui";
 import { chamar } from "@/lib/api";
@@ -16,7 +16,26 @@ import { reais } from "@/lib/util";
 
 type Dados = { pix: { chave: string; tipo: string; favorecido: string } };
 
+/**
+ * No app do iPhone (App Store), a Apple não aceita receber contribuições dentro
+ * do app (regra 3.2.2): a tela só leva à página de contribuição do site, no Safari.
+ */
 export default function Ofertar() {
+  return Platform.OS === "ios" ? <OfertarNoSite /> : <OfertarPix />;
+}
+
+function OfertarNoSite() {
+  const { c } = useTema();
+  return (
+    <Tela voltar titulo="Dízimos e ofertas">
+      <Titulo s={22}>Contribua pelo site da igreja</Titulo>
+      <T cor={c.suave}>A página de contribuição abre no Safari, com a chave Pix e o código para pagar no app do seu banco.</T>
+      <Botao icone={<ExternalLink size={18} color="#fff" />} onPress={() => Linking.openURL("https://1iecbsb.org/contribua").catch(() => {})}>Abrir no Safari</Botao>
+    </Tela>
+  );
+}
+
+function OfertarPix() {
   const { c } = useTema();
   const [d, setD] = useState<Dados | null>(null);
   const [tipo, setTipo] = useState<TipoContribuicao>("dizimo");
