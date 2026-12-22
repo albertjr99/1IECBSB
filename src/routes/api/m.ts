@@ -168,6 +168,10 @@ const ACOES: Record<string, Acao> = {
       contribua: { texto: c.contribua.texto, versiculo: c.contribua.versiculo, referencia: c.contribua.referencia, contas: c.contribua.contas },
     };
   },
+  async votacoesOrganizar() { const { appVotOrganizar } = await import("@/server/votacao-app"); return appVotOrganizar(); },
+  async votacaoSalvar(d) { const { appVotSalvar } = await import("@/server/votacao-app"); return appVotSalvar(d as never); },
+  async votacaoGestao(d) { const { appVotGestao } = await import("@/server/votacao-app"); return appVotGestao(d as { id: string }); },
+  async votacaoAcao(d) { const { appVotAcao } = await import("@/server/votacao-app"); return appVotAcao(d as never); },
   async cedula(d: { token: string }) {
     const eu = await membroDoVoto(d?.token);
     const { cedulaPorToken } = await import("@/lib/api-votacao");

@@ -6,7 +6,7 @@ import {
 import { toast } from "sonner";
 import { acaoVotacao, listarVotacoesPainel, membrosParaVotar, obterVotacaoPainel, salvarVotacao } from "@/lib/api-votacao";
 import {
-  opcoesDa, SIGILO_DESC, SIGILO_ROTULO, situacaoDa, SITUACAO_ROTULO, TIPO_ROTULO,
+  opcoesDa, SIGILO_DESC, SIGILO_ROTULO, situacaoDa, SITUACAO_ROTULO, TIPO_ROTULO, totalEsperado,
   type Resultado, type Sigilo, type Situacao, type TipoVotacao, type Votacao,
 } from "@/lib/votacao";
 import { cn, linkWhatsapp } from "@/lib/utils";
@@ -40,7 +40,7 @@ function ListaVotacoes({ aoAbrir, aoNova }: { aoAbrir: (id: string) => void; aoN
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13.5px] text-p-suave">Cada votante recebe um link próprio, que vale para um único voto.</p>
+        <p className="text-[13.5px] text-p-suave">Membros do app votam pelo aplicativo; quem não usa o app vota pelo link da votação, com senha. Um voto por pessoa.</p>
         <button onClick={aoNova} className="ef-btn ef-btn-pri "><Plus size={16} /> Nova votação</button>
       </div>
       {!lista ? <Loader2 className="mx-auto animate-spin text-p-suave" /> : lista.length === 0 ? (
@@ -53,17 +53,17 @@ function ListaVotacoes({ aoAbrir, aoNova }: { aoAbrir: (id: string) => void; aoN
         <ul className="grid gap-2">
           {lista.map((v) => {
             const sit = situacaoDa(v);
-            const pct = v.eleitores.length ? Math.round((v.votaram / v.eleitores.length) * 100) : 0;
+            const pct = totalEsperado(v) ? Math.round((v.votaram / totalEsperado(v)) * 100) : 0;
             return (
               <li key={v.id}>
                 <button onClick={() => aoAbrir(v.id)} className="flex w-full flex-wrap items-center gap-4 ef-peca p-4 text-left hover:border-p-acento/50 hover:shadow-sm">
                   <span className="grid size-11 shrink-0 place-items-center rounded-md bg-p-realce text-p-acento"><Vote size={20} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-bold">{v.titulo}</span>
-                    <span className="block text-[12.5px] text-p-suave">{quando(v.inicio)} → {quando(v.encerradaEm ?? v.fim)} · {SIGILO_ROTULO[v.sigilo]}</span>
+                    <span className="block text-[12.5px] text-p-suave">{quando(v.inicio)} → {quando(v.encerradaEm ?? v.fim)} · {SIGILO_ROTULO[v.sigilo]}{v.escopo?.tipo === "ministerio" ? ` · interna: ${v.escopo.nome}` : ""}{v.organizadorId ? ` · criada pelo app (${v.criadaPor})` : ""}</span>
                   </span>
                   <span className="w-36">
-                    <span className="flex justify-between text-[12px] text-p-suave"><span>{v.votaram}/{v.eleitores.length} votos</span><span>{pct}%</span></span>
+                    <span className="flex justify-between text-[12px] text-p-suave"><span>{v.votaram}/{totalEsperado(v)} votos</span><span>{pct}%</span></span>
                     <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-p-hover"><span className="block h-full rounded-full bg-marca" style={{ width: `${pct}%` }} /></span>
                   </span>
                   <span className={cn("rounded-full px-2.5 py-1 text-[11.5px] font-bold", COR_SITUACAO[sit])}>{SITUACAO_ROTULO[sit]}</span>
@@ -81,7 +81,8 @@ function ListaVotacoes({ aoAbrir, aoNova }: { aoAbrir: (id: string) => void; aoN
 
 const paraLocal = isoParaLocal; // campos em horário de Brasília
 
-type FormEleitor = { id?: string; nome: string; contato: string; membroId?: string };
+type Pessoas = Awaited<ReturnType<typeof membrosParaVotar>>;
+type Antigo = { id: string; nome: string };
 
 function FormVotacao({ id, aoSair }: { id?: string; aoSair: (id?: string) => void }) {
   const agora = new Date();
@@ -90,11 +91,16 @@ function FormVotacao({ id, aoSair }: { id?: string; aoSair: (id?: string) => voi
     sigilo: "secreta" as Sigilo, inicio: paraLocal(agora.toISOString()), fim: paraLocal(new Date(agora.getTime() + 2 * 3600_000).toISOString()),
     quorum: 0, encerrarQuandoTodosVotarem: true,
   });
-  const [eleitores, setEleitores] = useState<FormEleitor[]>([]);
-  const [colar, setColar] = useState("");
+  const [membros, setMembros] = useState<string[]>([]);
+  const [externo, setExterno] = useState<{ ativo: boolean; vagas: number }>({ ativo: false, vagas: 10 });
+  const [doLink, setDoLink] = useState(0);
+  const [antigos, setAntigos] = useState<Antigo[]>([]);
+  const [pessoas, setPessoas] = useState<Pessoas | null>(null);
+  const [busca, setBusca] = useState("");
   const [carregando, setCarregando] = useState(!!id);
   const [salvando, setSalvando] = useState(false);
 
+  useEffect(() => { membrosParaVotar().then(setPessoas).catch((e) => toast.error(e.message)); }, []);
   useEffect(() => {
     if (!id) return;
     obterVotacaoPainel({ data: { id } }).then(({ votacao: v }) => {
@@ -102,20 +108,19 @@ function FormVotacao({ id, aoSair }: { id?: string; aoSair: (id?: string) => voi
         titulo: v.titulo, descricao: v.descricao, tipo: v.tipo, opcoes: v.opcoes.length ? v.opcoes : [{ id: "o1", texto: "" }, { id: "o2", texto: "" }],
         sigilo: v.sigilo, inicio: paraLocal(v.inicio), fim: paraLocal(v.fim), quorum: v.quorum, encerrarQuandoTodosVotarem: v.encerrarQuandoTodosVotarem,
       });
-      setEleitores(v.eleitores.map((e) => ({ id: e.id, nome: e.nome, contato: e.contato, ...(e.membroId ? { membroId: e.membroId } : {}) })));
+      setMembros(v.eleitores.filter((e) => e.membroId && e.origem !== "link").map((e) => e.membroId!));
+      setAntigos(v.eleitores.filter((e) => !e.membroId && e.origem !== "link").map((e) => ({ id: e.id, nome: e.nome })));
+      setDoLink(v.eleitores.filter((e) => e.origem === "link").length);
+      if (v.externo) setExterno({ ativo: true, vagas: v.externo.vagas });
       setCarregando(false);
     }).catch((e) => { toast.error(e.message); aoSair(); });
   }, [id]);
 
-  const incluirColados = () => {
-    const novos = colar.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
-      const [nome, ...resto] = l.split(/[;,\t]/);
-      return { nome: (nome ?? "").trim(), contato: resto.join(" ").trim() };
-    }).filter((e) => e.nome);
-    setEleitores((a) => [...a, ...novos]);
-    setColar("");
-    toast.success(`${novos.length} votante(s) incluído(s).`);
-  };
+  const marcados = new Set(membros);
+  const alternar = (ids: string[], ligar: boolean) => setMembros((l) => (ligar ? [...new Set([...l, ...ids])] : l.filter((x) => !ids.includes(x))));
+  const sem = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const filtradas = (pessoas?.pessoas ?? []).filter((p) => !busca.trim() || sem(p.nome).includes(sem(busca.trim())));
+  const total = membros.length + antigos.length + (externo.ativo ? externo.vagas : 0);
 
   const salvar = async (abrir: boolean) => {
     setSalvando(true);
@@ -128,7 +133,9 @@ function FormVotacao({ id, aoSair }: { id?: string; aoSair: (id?: string) => voi
           inicio: localParaIso(f.inicio),
           fim: localParaIso(f.fim),
           rascunho: !abrir,
-          eleitores,
+          membros,
+          externo,
+          manterAntigos: antigos.map((a) => a.id),
         },
       });
       toast.success(abrir ? "Votação salva e liberada." : "Rascunho salvo.");
@@ -176,41 +183,53 @@ function FormVotacao({ id, aoSair }: { id?: string; aoSair: (id?: string) => voi
         </Grade>
         <Interruptor rotulo="Encerrar quando todos votarem" valor={f.encerrarQuandoTodosVotarem} onChange={(v) => setF({ ...f, encerrarQuandoTodosVotarem: v })} />
       </Secao>
-      <Secao titulo={`Votantes (${eleitores.length})`} descricao="Quem pode votar. Cada pessoa recebe um link próprio. O contato (WhatsApp) é opcional e serve para enviar o link.">
-        <div className="grid gap-2">
-          <textarea value={colar} onChange={(e) => setColar(e.target.value)} rows={4} placeholder={"Cole uma lista, uma pessoa por linha:\nMaria da Silva; (61) 99999-0000\nJoão Pereira"} className="rounded-md border border-p-borda-forte px-3.5 py-2.5 text-[14px] outline-none focus:border-p-acento" />
-          <div className="flex flex-wrap gap-2">
-            <button disabled={!colar.trim()} onClick={incluirColados} className="ef-btn ef-btn-sec !py-2"><Users size={15} /> Incluir lista</button>
-            <button
-              type="button"
-              onClick={async () => {
-                try {
-                  const ms = await membrosParaVotar();
-                  const ja = new Set(eleitores.map((e) => e.membroId).filter(Boolean));
-                  const novos = ms.filter((m) => !ja.has(m.id)).map((m) => ({ nome: m.nome, contato: m.celular, membroId: m.id }));
-                  setEleitores([...eleitores, ...novos]);
-                  toast.success(novos.length ? `${novos.length} membro(s) do aplicativo incluídos. Eles votam pelo app, já identificados.` : "Todos os membros do aplicativo já estão na lista.");
-                } catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); }
-              }}
-              className="ef-btn ef-btn-sec !py-2"
-            ><Smartphone size={15} /> Incluir membros do aplicativo</button>
-          </div>
-        </div>
-        {eleitores.length > 0 && (
-          <div className="grid gap-1.5">
-            {eleitores.map((e, i) => (
-              <div key={e.id ?? i} className="flex gap-2">
-                <input value={e.nome} onChange={(x) => setEleitores(eleitores.map((y, j) => (j === i ? { ...y, nome: x.target.value } : y)))} className="flex-1 rounded-lg border border-p-borda-forte px-3 py-2 text-[14px]" />
-                {e.membroId && <span className="hidden items-center gap-1 self-center whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.1em] text-p-acento sm:inline-flex" title="Vota pelo aplicativo"><Smartphone size={12} /> App</span>}
-                <input value={e.contato} placeholder="WhatsApp" onChange={(x) => setEleitores(eleitores.map((y, j) => (j === i ? { ...y, contato: x.target.value } : y)))} className="w-44 rounded-lg border border-p-borda-forte px-3 py-2 text-[14px]" />
-                <button onClick={() => setEleitores(eleitores.filter((_, j) => j !== i))} className="rounded-lg px-2 text-p-suave hover:text-red-600 dark:text-red-400"><Trash2 size={16} /></button>
-              </div>
-            ))}
+
+      <Secao titulo={`Quem vota pelo aplicativo (${membros.length})`} descricao="Membros do app votam logados, já identificados, e recebem uma notificação quando a votação abrir.">
+        {!pessoas ? <Loader2 className="animate-spin text-p-suave" /> : (
+          <div className="grid gap-3">
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => alternar(pessoas.pessoas.map((p) => p.id), true)} className="ef-btn ef-btn-sec !py-2"><Smartphone size={15} /> Todos do app ({pessoas.pessoas.length})</button>
+              {pessoas.ministerios.length > 0 && (
+                <select value="" onChange={(e) => { const m = pessoas.ministerios.find((x) => x.id === e.target.value); if (m) { alternar(m.membros, true); toast.success(`${m.nome}: equipe incluída.`); } }} className="ef-campo !h-9 !w-auto !py-0 text-[13.5px]">
+                  <option value="">Incluir um ministério…</option>
+                  {pessoas.ministerios.map((m) => <option key={m.id} value={m.id}>{m.nome} ({m.membros.length})</option>)}
+                </select>
+              )}
+              {membros.length > 0 && <button type="button" onClick={() => setMembros([])} className="ef-btn ef-btn-sec !py-2 text-p-suave">Limpar</button>}
+            </div>
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pessoa pelo nome" className="ef-campo" />
+            <div className="grid max-h-72 gap-0.5 overflow-y-auto rounded-md border border-p-borda p-1.5 sm:grid-cols-2">
+              {filtradas.map((p) => (
+                <label key={p.id} className={cn("flex cursor-pointer items-center gap-2.5 rounded px-2.5 py-1.5 text-[13.5px]", marcados.has(p.id) ? "bg-p-realce font-semibold" : "hover:bg-p-hover")}>
+                  <input type="checkbox" checked={marcados.has(p.id)} onChange={(e) => alternar([p.id], e.target.checked)} className="size-4 accent-[var(--p-acento)]" />
+                  <span className="truncate">{p.nome}</span>
+                </label>
+              ))}
+              {!filtradas.length && <p className="p-3 text-[13px] text-p-suave">Ninguém com esse nome no app.</p>}
+            </div>
           </div>
         )}
-        <button onClick={() => setEleitores([...eleitores, { nome: "", contato: "" }])} className="justify-self-start text-[13px] font-semibold text-p-acento hover:underline">+ Adicionar votante</button>
+        {antigos.length > 0 && (
+          <div className="grid gap-1.5 border-t border-p-borda pt-3">
+            <p className="text-[12.5px] text-p-suave">Votantes com link pessoal, incluídos antes desta versão (continuam valendo):</p>
+            <div className="flex flex-wrap gap-1.5">
+              {antigos.map((a) => <span key={a.id} className="inline-flex items-center gap-1 rounded-full bg-p-hover px-2.5 py-1 text-[12.5px]">{a.nome}<button type="button" onClick={() => setAntigos((l) => l.filter((x) => x.id !== a.id))} className="text-p-suave hover:text-red-600" aria-label={`Tirar ${a.nome}`}><Trash2 size={12} /></button></span>)}
+            </div>
+          </div>
+        )}
       </Secao>
-      <div className="flex flex-wrap justify-end gap-2">
+
+      <Secao titulo="Quem vota pelo link" descricao="Para quem não usa o app: um link da votação e uma senha, gerados aqui, com uma mensagem pronta para enviar. A pessoa se identifica com nome e celular; o sistema confere no rol de membros e garante um voto por pessoa.">
+        <Interruptor rotulo="Permitir votar pelo link com senha" valor={externo.ativo} onChange={(v) => setExterno({ ...externo, ativo: v })} />
+        {externo.ativo && (
+          <Grade>
+            <Campo rotulo="Quantas pessoas podem votar pelo link" tipo="number" valor={String(externo.vagas)} onChange={(v) => setExterno({ ...externo, vagas: Math.max(doLink, Number(v) || 0) })} dica={doLink ? `${doLink} já entraram pelo link.` : "Quando as vagas acabam, o link para de aceitar novas pessoas."} />
+          </Grade>
+        )}
+      </Secao>
+
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <span className="mr-auto text-[13px] text-p-suave">Votos esperados: <strong className="text-p-texto">{total}</strong></span>
         <button disabled={salvando} onClick={() => salvar(false)} className="ef-btn ef-btn-sec ">Salvar rascunho</button>
         <button disabled={salvando} onClick={() => salvar(true)} className="btn-destaque !h-9 !px-3.5 !text-[13.5px] ">{salvando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Salvar e liberar</button>
       </div>
@@ -221,7 +240,7 @@ function FormVotacao({ id, aoSair }: { id?: string; aoSair: (id?: string) => voi
 // ─── Detalhe ────────────────────────────────────────────────────────────────
 
 function DetalheVotacao({ id, aoVoltar, aoEditar }: { id: string; aoVoltar: () => void; aoEditar: () => void }) {
-  const [d, setD] = useState<{ votacao: Votacao; resultado: Resultado & { oculto: boolean } } | null>(null);
+  const [d, setD] = useState<{ mensagem: string; votacao: Votacao; resultado: Resultado & { oculto: boolean } } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const carregar = useCallback(() => obterVotacaoPainel({ data: { id } }).then(setD).catch((e) => toast.error(e.message)), [id]);
   useEffect(() => {
@@ -280,6 +299,35 @@ function DetalheVotacao({ id, aoVoltar, aoEditar }: { id: string; aoVoltar: () =
         </div>
       </section>
 
+      {v.externo && (
+        <section className="ef-peca grid gap-4 p-6 print:hidden">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="font-bold">Participação pelo link</h3>
+              <p className="mt-1 text-[13px] text-p-suave">Para quem não usa o app. {v.eleitores.filter((e) => e.origem === "link").length} de {v.externo.vagas} vagas usadas.</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button onClick={() => navigator.clipboard?.writeText(d.mensagem).then(() => toast.success("Mensagem copiada."))} className="ef-btn ef-btn-sec"><ClipboardCopy size={15} /> Copiar mensagem</button>
+              <a href={`https://wa.me/?text=${encodeURIComponent(d.mensagem)}`} target="_blank" rel="noopener" className="ef-btn ef-btn-pri"><IconeWhatsapp size={15} /> Enviar pelo WhatsApp</a>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+            <div className="rounded-md border border-p-borda bg-p-sutil px-4 py-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-p-suave">Link da votação</p>
+              <p className="mt-1 break-all font-mono text-[13px]">{linkDe(v.externo.token)}</p>
+            </div>
+            <div className="rounded-md border border-p-borda bg-p-sutil px-4 py-3 text-center">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-p-suave">Senha</p>
+              <p className="mt-1 font-mono text-xl font-bold tracking-[0.3em] text-p-acento">{v.externo.senha}</p>
+            </div>
+          </div>
+          <details className="text-[13px]">
+            <summary className="cursor-pointer font-semibold text-p-acento">Ver a mensagem pronta</summary>
+            <pre className="mt-2 whitespace-pre-wrap rounded-md bg-p-sutil p-4 font-sans text-[13px] text-p-texto-2">{d.mensagem}</pre>
+          </details>
+        </section>
+      )}
+
       <div className="grid gap-5 lg:grid-cols-[1fr_1.1fr]">
         <section className="ef-peca p-6">
           <h3 className="font-bold">{sit === "encerrada" ? "Resultado" : "Apuração parcial"}</h3>
@@ -318,11 +366,11 @@ function DetalheVotacao({ id, aoVoltar, aoEditar }: { id: string; aoVoltar: () =
 
         <section className="ef-peca p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-bold">Votantes e links</h3>
-            <button
-              onClick={() => navigator.clipboard?.writeText(v.eleitores.map((e) => `${e.nome}: ${linkDe(e.token)}`).join("\n")).then(() => toast.success("Links copiados."))}
+            <h3 className="font-bold">Votantes</h3>
+            {v.eleitores.some((e) => !e.membroId && e.origem !== "link") && <button
+              onClick={() => navigator.clipboard?.writeText(v.eleitores.filter((e) => !e.membroId && e.origem !== "link").map((e) => `${e.nome}: ${linkDe(e.token)}`).join("\n")).then(() => toast.success("Links pessoais copiados."))}
               className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold text-p-acento hover:bg-p-realce print:hidden"
-            ><ClipboardCopy size={14} /> Copiar todos</button>
+            ><ClipboardCopy size={14} /> Copiar links pessoais</button>}
           </div>
           <ul className="mt-3 divide-y divide-p-borda">
             {v.eleitores.map((e) => {
@@ -333,16 +381,17 @@ function DetalheVotacao({ id, aoVoltar, aoEditar }: { id: string; aoVoltar: () =
                   <span className={cn("grid size-7 shrink-0 place-items-center rounded-full", em ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" : "bg-p-hover text-p-suave")}>{em ? <Check size={14} /> : <Clock size={14} />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-medium">{e.nome}</span>
-                    <span className="block text-[12px] text-p-suave">{em ? `Votou em ${quando(em)}` : "Ainda não votou"}</span>
+                    <span className="block text-[12px] text-p-suave">{em ? `Votou em ${quando(em)}` : "Ainda não votou"}{e.origem === "link" ? ` · pelo link${e.identificacao ? ` · cel. final ${e.identificacao.celular.slice(-4)}` : ""}` : e.membroId ? " · pelo app" : ""}</span>
                   </span>
-                  <span className="flex shrink-0 gap-0.5 print:hidden">
+                  {e.origem === "link" && <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold", e.identificacao?.noRol ? "bg-p-realce text-p-acento" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")} title={e.identificacao?.noRol ? "Encontrado no rol de membros" : "Não encontrado no rol: confira quem é"}>{e.identificacao?.noRol ? "No rol" : "Fora do rol"}</span>}
+                  {!e.membroId && e.origem !== "link" && <span className="flex shrink-0 gap-0.5 print:hidden">
                     <button title="Copiar link" onClick={() => navigator.clipboard?.writeText(linkDe(e.token)).then(() => toast.success(`Link de ${e.nome.split(" ")[0]} copiado.`))} className="rounded-lg p-2 text-p-suave hover:bg-p-hover"><ClipboardCopy size={15} /></button>
                     {zap ? (
                       <a title="Enviar pelo WhatsApp" href={zap} target="_blank" rel="noopener" className="rounded-lg p-2 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"><IconeWhatsapp size={16} /></a>
                     ) : (
                       <a title="Enviar pelo WhatsApp (escolher contato)" href={`https://wa.me/?text=${encodeURIComponent(mensagem(e.nome, e.token))}`} target="_blank" rel="noopener" className="rounded-lg p-2 text-p-suave hover:bg-emerald-500/10 hover:text-emerald-600 dark:text-emerald-400"><IconeWhatsapp size={16} /></a>
                     )}
-                  </span>
+                  </span>}
                 </li>
               );
             })}

@@ -303,7 +303,7 @@ export const appParticipar = sem(async () => {
     votacoes.push({
       id: v.id, titulo: v.titulo, descricao: v.descricao, situacao: s, inicio: v.inicio, fim, token: e.token, sigilo: v.sigilo,
       votou: votos.presenca.some((p) => p.eleitorId === e.id),
-      participacao: { votaram: votos.presenca.length, eleitores: v.eleitores.length },
+      participacao: { votaram: votos.presenca.length, eleitores: (await import("./votacao")).totalEsperado(v) },
     });
   }
   const ordemSit = { em_andamento: 0, agendada: 1, encerrada: 2, rascunho: 3 } as const;

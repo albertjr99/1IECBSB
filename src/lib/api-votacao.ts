@@ -1,27 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
-import { opcoesDa, situacaoDa, type Resultado, type Votacao } from "./votacao";
+import { opcoesDa, situacaoDa, totalEsperado, type Resultado, type Votacao } from "./votacao";
+import type { EntradaVotacao } from "../server/votacao-gestao";
 
-type Entrada = Omit<Votacao, "id" | "criadaPor" | "criadaEm" | "historico" | "eleitores" | "encerradaEm" | "encerradaPor"> & {
-  id?: string;
-  eleitores: { id?: string; nome: string; contato: string; membroId?: string }[];
-};
-
-function validar(v: Entrada) {
-  if (!v.titulo?.trim()) throw new Error("Dê um título à votação.");
-  if (!v.inicio || !v.fim || new Date(v.fim) <= new Date(v.inicio)) throw new Error("O término precisa ser depois do início.");
-  if (v.tipo === "personalizada" && v.opcoes.filter((o) => o.texto.trim()).length < 2) throw new Error("Cadastre ao menos duas opções.");
-  if (!v.rascunho && v.eleitores.filter((e) => e.nome.trim()).length === 0) throw new Error("Inclua ao menos um votante.");
-  return v;
-}
-
-async function resultadoDe(v: Votacao): Promise<Resultado> {
+export async function resultadoDe(v: Votacao): Promise<Resultado> {
   const { votosDa } = await import("../server/votacao");
   const { presenca, cedulas } = await votosDa(v.id);
   const opcoes = opcoesDa(v);
   const contagem = opcoes.map((o) => ({ id: o.id, texto: o.texto, votos: cedulas.filter((c) => c.opcao === o.id).length }));
   const nomes = new Map(v.eleitores.map((e) => [e.id, e.nome]));
   const r: Resultado = {
-    totalEleitores: v.eleitores.length,
+    totalEleitores: totalEsperado(v),
     votaram: presenca.length,
     quorumAtingido: presenca.length >= (v.quorum || 0),
     contagem,
@@ -41,7 +29,7 @@ async function talvezEncerrar(v: Votacao) {
   if (!v.encerrarQuandoTodosVotarem || v.encerradaEm) return;
   const { votosDa, listarVotacoes, salvarVotacoes } = await import("../server/votacao");
   const { presenca } = await votosDa(v.id);
-  if (presenca.length < v.eleitores.length) return;
+  if (presenca.length < totalEsperado(v)) return;
   const todas = await listarVotacoes();
   const alvo = todas.find((x) => x.id === v.id);
   if (!alvo || alvo.encerradaEm) return;
@@ -75,57 +63,18 @@ export const obterVotacaoPainel = createServerFn({ method: "GET" })
     // Voto secreto: a contagem só aparece depois de encerrada — antes, somada à
     // lista de quem já votou, ela permitiria deduzir o voto de cada pessoa.
     const ocultar = v.sigilo === "secreta" && situacaoDa(v) !== "encerrada";
-    return { votacao: v, resultado: ocultar ? { ...resultado, contagem: resultado.contagem.map((c) => ({ ...c, votos: 0 })), oculto: true } : { ...resultado, oculto: false } };
+    const { mensagemExterna } = await import("../server/votacao-gestao");
+    const { SITE_URL } = await import("./boletim-web");
+    return { mensagem: mensagemExterna(v, SITE_URL), votacao: v, resultado: ocultar ? { ...resultado, contagem: resultado.contagem.map((c) => ({ ...c, votos: 0 })), oculto: true } : { ...resultado, oculto: false } };
   });
 
 export const salvarVotacao = createServerFn({ method: "POST" })
-  .validator((d: Entrada) => validar(d))
+  .validator((d: EntradaVotacao) => d)
   .handler(async ({ data }) => {
     const { exigirAcesso } = await import("../server/auth");
-    const { listarVotacoes, salvarVotacoes, novoToken, votosDa } = await import("../server/votacao");
-    const { registrar } = await import("../server/armazem");
+    const { montarESalvar } = await import("../server/votacao-gestao");
     const s = await exigirAcesso("deliberacao");
-    const todas = await listarVotacoes();
-    const agora = new Date().toISOString();
-    const existente = data.id ? todas.find((x) => x.id === data.id) : undefined;
-    if (existente) {
-      const jaTemVotos = (await votosDa(existente.id)).presenca.length > 0;
-      if (jaTemVotos && (existente.tipo !== data.tipo || existente.sigilo !== data.sigilo || JSON.stringify(opcoesDa(existente)) !== JSON.stringify(opcoesDa(data)))) {
-        throw new Error("Esta votação já recebeu votos: não é possível mudar o tipo, as opções ou o sigilo.");
-      }
-    }
-    const eleitores = data.eleitores
-      .filter((e) => e.nome.trim())
-      .map((e) => {
-        const antigo = existente?.eleitores.find((x) => x.id === e.id);
-        const membroId = e.membroId ?? antigo?.membroId;
-        return { id: antigo?.id ?? `e${Math.random().toString(36).slice(2, 10)}`, nome: e.nome.trim(), contato: e.contato.trim(), token: antigo?.token ?? novoToken(), ...(membroId ? { membroId } : {}) };
-      });
-    const v: Votacao = {
-      id: existente?.id ?? `vt${Date.now().toString(36)}`,
-      titulo: data.titulo.trim(),
-      descricao: data.descricao.trim(),
-      tipo: data.tipo,
-      opcoes: data.tipo === "personalizada" ? data.opcoes.filter((o) => o.texto.trim()) : [],
-      sigilo: data.sigilo,
-      inicio: data.inicio,
-      fim: data.fim,
-      quorum: Math.max(0, Number(data.quorum) || 0),
-      encerrarQuandoTodosVotarem: !!data.encerrarQuandoTodosVotarem,
-      eleitores,
-      rascunho: !!data.rascunho,
-      ...(existente?.encerradaEm ? { encerradaEm: existente.encerradaEm, encerradaPor: existente.encerradaPor } : {}),
-      criadaPor: existente?.criadaPor ?? s.nome,
-      criadaEm: existente?.criadaEm ?? agora,
-      historico: [...(existente?.historico ?? []), { em: agora, autor: s.nome, acao: existente ? "Alterou a votação" : "Criou a votação" }],
-    };
-    await salvarVotacoes([v, ...todas.filter((x) => x.id !== v.id)]);
-    await registrar(s.nome, existente ? "Alterou votação" : "Criou votação", v.titulo);
-    const doApp = v.eleitores.flatMap((e) => (e.membroId ? [e.membroId] : []));
-    if (!v.rascunho && doApp.length) {
-      const { avisarUmaVez } = await import("../server/push");
-      await avisarUmaVez(`votacao:${v.id}`, doApp, { titulo: "Nova votação", texto: `${v.titulo}. Abra o aplicativo para votar.`, dados: { tela: "votacao" } });
-    }
+    const v = await montarESalvar(data, { nome: s.nome }, data.id ? {} : { escopo: { tipo: "igreja" } });
     return { id: v.id };
   });
 
@@ -180,6 +129,8 @@ export async function cedulaPorToken(token: string) {
   const situacao = situacaoDa(v);
   return {
     encontrada: true as const,
+    externo: false as const,
+    pessoalDoLink: e.origem === "link",
     titulo: v.titulo,
     descricao: v.descricao,
     sigilo: v.sigilo,
@@ -212,7 +163,22 @@ export const abrirCedula = createServerFn({ method: "GET" })
     if (!d?.token || d.token.length < 10 || d.token.length > 80) throw new Error("Link inválido.");
     return d;
   })
-  .handler(({ data }) => cedulaPorToken(data.token));
+  .handler(async ({ data }) => {
+    const r = await cedulaPorToken(data.token);
+    if (r.encontrada) return r;
+    // link da votação (quem não usa o app): pede senha e identificação
+    const { capaDoLink } = await import("../server/votacao-gestao");
+    const capa = await capaDoLink(data.token);
+    return capa ? { encontrada: true as const, externo: true as const, ...capa } : { encontrada: false as const };
+  });
+
+/** Quem entra pelo link da votação: senha + identificação → link pessoal de voto. */
+export const identificarVotante = createServerFn({ method: "POST" })
+  .validator((d: { token: string; senha: string; nome: string; celular: string }) => d)
+  .handler(async ({ data }) => {
+    const { identificarPeloLink } = await import("../server/votacao-gestao");
+    return identificarPeloLink(data);
+  });
 
 export const votar = createServerFn({ method: "POST" })
   .validator((d: { token: string; opcao: string }) => {
@@ -221,10 +187,14 @@ export const votar = createServerFn({ method: "POST" })
   })
   .handler(({ data }) => votarPorToken(data.token, data.opcao));
 
-/** Membros ativos do app, para incluir como votantes (votam logados, pelo app). */
+/** Membros ativos do app e os ministérios, para escolher quem vota (votam logados, pelo app). */
 export const membrosParaVotar = createServerFn({ method: "GET" }).handler(async () => {
   const { exigirAcesso } = await import("../server/auth");
   const { lerMembros } = await import("../server/membros");
+  const { lerMinisterios } = await import("../server/escalas");
   await exigirAcesso("deliberacao");
-  return (await lerMembros()).filter((m) => m.situacao === "ativo").map((m) => ({ id: m.id, nome: m.nome, celular: m.celular })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const pessoas = (await lerMembros()).filter((m) => m.situacao === "ativo").map((m) => ({ id: m.id, nome: m.nome })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const ministerios = (await lerMinisterios()).filter((m) => !m.exemplo && m.membros.length).map((m) => ({ id: m.id, nome: m.nome, membros: m.membros.map((x) => x.membroId) })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  return { pessoas, ministerios };
 });
+

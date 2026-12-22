@@ -13,7 +13,17 @@ export type Eleitor = {
   token: string;
   /** membro do aplicativo (vota logado, pelo app) */
   membroId?: string;
+  /** entrou pelo link da votação (participação de fora do app) */
+  origem?: "app" | "link";
+  /** quem entrou pelo link: como se identificou */
+  identificacao?: { celular: string; noRol: boolean; em: string };
 };
+
+/** Participação de quem não usa o app: um link da votação + uma senha, com número de vagas. */
+export type Externo = { token: string; senha: string; vagas: number };
+
+/** De quem é a votação: da igreja toda ou interna de um ministério/departamento. */
+export type Escopo = { tipo: "igreja" } | { tipo: "ministerio"; ministerioId: string; nome: string };
 
 export type Votacao = {
   id: string;
@@ -29,6 +39,11 @@ export type Votacao = {
   quorum: number;
   encerrarQuandoTodosVotarem: boolean;
   eleitores: Eleitor[];
+  /** link e senha para quem participa de fora do app */
+  externo?: Externo;
+  escopo?: Escopo;
+  /** criada pelo app: o membro que organiza (vê a apuração e encerra pelo app) */
+  organizadorId?: string;
   rascunho: boolean;
   encerradaEm?: string;
   encerradaPor?: string;
@@ -62,6 +77,19 @@ export const SIGILO_DESC: Record<Sigilo, string> = {
   secreta: "Ninguém sabe em que cada pessoa votou — nem quem administra o painel. Só se sabe quem já votou.",
   presidencia: "O resultado é geral; o voto de cada pessoa só aparece para quem administra o painel.",
   aberta: "O voto de cada pessoa aparece no resultado.",
+};
+
+/** Quantos votos se esperam: quem está na lista + as vagas do link ainda não usadas. */
+export function totalEsperado(v: Pick<Votacao, "eleitores" | "externo">) {
+  const doLink = v.eleitores.filter((e) => e.origem === "link").length;
+  return v.eleitores.length - doLink + Math.max(doLink, v.externo?.vagas ?? 0);
+}
+
+/** O que a pessoa que entra pelo link precisa saber sobre a identificação, conforme o sigilo. */
+export const IDENTIFICACAO_DESC: Record<Sigilo, string> = {
+  secreta: "Sua identificação serve só para garantir um voto por pessoa. O voto é secreto: não fica ligado ao seu nome.",
+  presidencia: "Sua identificação garante um voto por pessoa. O resultado é geral; o seu voto só é visto pela presidência da votação.",
+  aberta: "Votação aberta: o seu nome aparece junto do seu voto no resultado.",
 };
 
 export function opcoesDa(v: Pick<Votacao, "tipo" | "opcoes">): Opcao[] {
