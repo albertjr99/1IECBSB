@@ -34,6 +34,12 @@ export async function listarPendentes(): Promise<CadastroPendente[]> {
     .map((m) => ({ id: m.id, nome: m.nome, celular: m.celular, email: m.email, nascimento: m.nascimento, criadoEm: m.criadoEm }));
 }
 
+/** Avisa, com respeito, quem teve o pedido de acesso recusado (antes de o pedido ser apagado). */
+export async function avisarRecusado(id: string) {
+  const { enviarPush } = await import("./push");
+  await enviarPush([id], { titulo: "Pedido de acesso ao app", texto: "Não foi possível liberar o seu acesso ao aplicativo da igreja por enquanto. Se quiser, fale com a secretaria da igreja.", dados: { tela: "inicio" } }, { pendentes: true }).catch(() => null);
+}
+
 /** Aprova (vira ativo) ou recusa (o pedido é apagado) um cadastro pendente. */
 export async function decidirCadastro(id: string, aprovar: boolean, quem: string) {
   const { lerMembros, gravarMembros } = await import("./membros");
@@ -47,6 +53,7 @@ export async function decidirCadastro(id: string, aprovar: boolean, quem: string
     await registrar(quem, "Aprovou cadastro pelo app", m.nome);
     await avisarAprovado(m.id);
   } else {
+    await avisarRecusado(m.id);
     await gravarMembros(l.filter((x) => x.id !== id));
     await registrar(quem, "Recusou cadastro pelo app", m.nome);
   }

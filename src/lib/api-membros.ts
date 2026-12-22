@@ -90,8 +90,10 @@ export const removerMembroPainel = createServerFn({ method: "POST" })
     const s = await exigirAcesso("membros");
     const l = await lerMembros();
     const m = l.find((x) => x.id === data.id);
+    // pedido de acesso recusado: a pessoa recebe um aviso respeitoso
+    if (m?.situacao === "pendente") { const { avisarRecusado } = await import("../server/cadastros"); await avisarRecusado(m.id); }
     await gravarMembros(l.filter((x) => x.id !== data.id));
-    await registrar(s.nome, "Removeu membro do app", m?.nome ?? data.id);
+    await registrar(s.nome, m?.situacao === "pendente" ? "Recusou pedido de acesso ao app" : "Removeu membro do app", m?.nome ?? data.id);
     return { ok: true };
   });
 
