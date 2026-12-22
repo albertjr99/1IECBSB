@@ -1,0 +1,93 @@
+# Envio do app iPhone para a App Store, pelo GitHub (.github/workflows/app-ios.yml).
+#
+# Usa a chave da API do App Store Connect (segredos do GitHub). A cada envio:
+# cria um certificado de distribuição temporário, gera o perfil, compila,
+# envia a versão para o App Store Connect e apaga o certificado no fim.
+# Apagar o certificado não afeta o app publicado (a Apple só usa ele no envio).
+default_platform(:ios)
+
+APP_ID = "br.org.iecbrasilia.membros"
+ESQUEMA = "1aIECBrasilia"
+CHAVEIRO = "iecb-ci"
+
+platform :ios do
+  def chave_api
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_P8"),
+      in_house: false
+    )
+  end
+
+  # Registra o identificador do app (com notificações) se ainda não existir.
+  def preparar_identificador
+    id = Spaceship::ConnectAPI::BundleId.find(APP_ID)
+    unless id
+      UI.message("Registrando o identificador #{APP_ID}")
+      id = Spaceship::ConnectAPI::BundleId.create(name: "1a IEC Brasilia", identifier: APP_ID, platform: "IOS")
+    end
+    tipos = id.get_capabilities.map(&:capability_type)
+    unless tipos.include?(Spaceship::ConnectAPI::BundleIdCapability::Type::PUSH_NOTIFICATIONS)
+      UI.message("Ligando notificações (push) no identificador")
+      id.create_capability(Spaceship::ConnectAPI::BundleIdCapability::Type::PUSH_NOTIFICATIONS)
+    end
+  end
+
+  desc "Só registra o identificador do app no portal da Apple"
+  lane :preparar do
+    chave_api
+    preparar_identificador
+  end
+
+  desc "Compila e envia a versão para o App Store Connect"
+  lane :loja do
+    chave = chave_api
+    preparar_identificador
+
+    numero = JSON.parse(File.read("../app.json"))["expo"]["ios"]["buildNumber"].to_s
+    app = Spaceship::ConnectAPI::App.find(APP_ID)
+    UI.user_error!("Crie o app no App Store Connect (Apps → +) com o identificador #{APP_ID} antes do envio.") unless app
+    ja = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: nil, build_number: numero) rescue []
+    if ja.any?
+      UI.important("A versão (build) #{numero} já está no App Store Connect. Nada a enviar.")
+      next
+    end
+
+    create_keychain(name: CHAVEIRO, password: CHAVEIRO, default_keychain: true, unlock: true, timeout: 7200, lock_when_sleeps: false)
+    cert_id = nil
+    begin
+      get_certificates(api_key: chave, keychain_path: "~/Library/Keychains/#{CHAVEIRO}-db", keychain_password: CHAVEIRO, generate_apple_certs: true, force: true)
+      cert_id = lane_context[SharedValues::CERT_CERTIFICATE_ID]
+      get_provisioning_profile(api_key: chave, app_identifier: APP_ID, force: true, cert_id: cert_id)
+      update_code_signing_settings(
+        path: "../ios/#{ESQUEMA}.xcodeproj",
+        use_automatic_signing: false,
+        targets: [ESQUEMA],
+        team_id: ENV.fetch("APPLE_TEAM_ID"),
+        code_sign_identity: "Apple Distribution",
+        profile_name: lane_context[SharedValues::SIGH_NAME]
+      )
+      build_app(
+        workspace: "../ios/#{ESQUEMA}.xcworkspace",
+        scheme: ESQUEMA,
+        configuration: "Release",
+        export_method: "app-store",
+        export_options: { provisioningProfiles: { APP_ID => lane_context[SharedValues::SIGH_NAME] } },
+        output_directory: "../saida-ios",
+        output_name: "iecb-membros.ipa",
+        clean: true
+      )
+      upload_to_testflight(api_key: chave, skip_waiting_for_build_processing: true, distribute_external: false)
+    ensure
+      if cert_id
+        begin
+          Spaceship::ConnectAPI::Certificate.all(filter: { id: cert_id }).first&.delete!
+          UI.message("Certificado temporário apagado")
+        rescue => e
+          UI.important("Não consegui apagar o certificado temporário: #{e.message}")
+        end
+      end
+    end
+  end
+end

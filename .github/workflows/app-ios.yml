@@ -1,0 +1,82 @@
+# Gera o app iPhone e envia a versão para o App Store Connect a cada mudança
+# em aplicativo/ (só quando o número de build ainda não foi enviado).
+#
+# Segredos em Settings → Secrets and variables → Actions:
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (conteúdo do arquivo .p8, inteiro)
+#   APPLE_TEAM_ID (ID da equipe na conta de desenvolvedor da Apple)
+# Sem eles, o trabalho é pulado. A chave .p8 nunca fica no repositório.
+name: App iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "aplicativo/**"
+      - ".github/workflows/app-ios.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-ios
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: aplicativo
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+    steps:
+      - name: Segredos da Apple cadastrados?
+        id: tem
+        working-directory: .
+        run: |
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$APPLE_TEAM_ID" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "Segredos da Apple ainda não cadastrados; nada a fazer."; fi
+
+      - uses: actions/checkout@v4
+        if: steps.tem.outputs.ok == '1'
+
+      - uses: actions/setup-node@v4
+        if: steps.tem.outputs.ok == '1'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: aplicativo/package-lock.json
+
+      - name: Xcode mais novo
+        if: steps.tem.outputs.ok == '1'
+        working-directory: .
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Usando $X"; sudo xcode-select -s "$X"; xcodebuild -version
+
+      - name: Dependências
+        if: steps.tem.outputs.ok == '1'
+        run: npm ci
+
+      - name: Gerar projeto iOS
+        if: steps.tem.outputs.ok == '1'
+        run: npx expo prebuild -p ios
+
+      - name: Compilar e enviar ao App Store Connect
+        if: steps.tem.outputs.ok == '1'
+        run: fastlane ios loja
+
+      - name: Guardar o arquivo .ipa (7 dias)
+        if: steps.tem.outputs.ok == '1' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: aplicativo/saida-ios/*.ipa
+          retention-days: 7
+          if-no-files-found: ignore
