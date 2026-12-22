@@ -61,7 +61,7 @@ jobs:
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
-            node -e "const j=require('./google-services.json'); if(!j.client.some(c=>c.client_info.android_client_info.package_name==='br.org.iecbrasilia.membros')) { console.error('google-services.json sem o app br.org.iecbrasilia.membros'); process.exit(1) } console.log('Firebase:', j.project_info.project_id)"
+            node -e "const j=require('./google-services.json'); if(!j.client.some(c=>c.client_info.android_client_info.package_name==='iecbrasilia.app')) { console.error('google-services.json sem o app iecbrasilia.app'); process.exit(1) } console.log('Firebase:', j.project_info.project_id)"
           else
             echo "GOOGLE_SERVICES_JSON não cadastrado: o app sai sem notificações no Android."
           fi
@@ -114,8 +114,11 @@ jobs:
           [ "$ASSINADO" = 0 ] && NOTA="$NOTA Arquivos sem assinatura: cadastre a chave de envio nos segredos do repositório."
           gh release create "$TAG" ../saida/* --title "App Android $VERSAO (build ${GITHUB_RUN_NUMBER})" --notes "$NOTA" --prerelease
 
+      # Desligado desde a mudança para a Google Play (pacote novo iecbrasilia.app): o APK
+      # novo instalaria um segundo app ao lado do antigo. A versão da loja se atualiza pela
+      # Play Store; quem tem o APK antigo recebe, na publicação, o aviso para trocar pela loja.
       - name: Avisar os aparelhos (atualização obrigatória)
-        if: env.ASSINADO == '1'
+        if: false
         working-directory: .
         run: |
           export URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/iecb-membros-$VERSAO.apk"

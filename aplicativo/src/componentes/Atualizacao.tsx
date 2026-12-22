@@ -20,7 +20,7 @@ import { Botao, Logo } from "./ui";
 
 type Versao = { versionCode: number; versao: string; url: string; obrigatoria?: boolean; novidades?: string; loja?: { versionCode?: number } };
 
-const PACOTE = "br.org.iecbrasilia.membros";
+const PACOTE = "iecbrasilia.app"; // pacote na Google Play
 const LOJA_APP = `market://details?id=${PACOTE}`;
 const LOJA_WEB = `https://play.google.com/store/apps/details?id=${PACOTE}`;
 
