@@ -16,6 +16,7 @@ import { Route as SiteAoVivoRouteImport } from './routes/_site/ao-vivo'
 import { Route as SiteBoletinsRouteImport } from './routes/_site/boletins'
 import { Route as SiteContatoRouteImport } from './routes/_site/contato'
 import { Route as SiteContribuaRouteImport } from './routes/_site/contribua'
+import { Route as SiteExcluirContaRouteImport } from './routes/_site/excluir-conta'
 import { Route as SiteLiderancaRouteImport } from './routes/_site/lideranca'
 import { Route as SiteMensagensRouteImport } from './routes/_site/mensagens'
 import { Route as SiteMinisteriosRouteImport } from './routes/_site/ministerios'
@@ -86,6 +87,11 @@ const SiteContatoRoute = SiteContatoRouteImport.update({
 const SiteContribuaRoute = SiteContribuaRouteImport.update({
   id: '/contribua',
   path: '/contribua',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteExcluirContaRoute = SiteExcluirContaRouteImport.update({
+  id: '/excluir-conta',
+  path: '/excluir-conta',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteLiderancaRoute = SiteLiderancaRouteImport.update({
@@ -281,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/boletins': typeof SiteBoletinsRoute
   '/contato': typeof SiteContatoRoute
   '/contribua': typeof SiteContribuaRoute
+  '/excluir-conta': typeof SiteExcluirContaRoute
   '/lideranca': typeof SiteLiderancaRoute
   '/mensagens': typeof SiteMensagensRoute
   '/ministerios': typeof SiteMinisteriosRoute
@@ -325,6 +332,7 @@ export interface FileRoutesByTo {
   '/boletins': typeof SiteBoletinsRoute
   '/contato': typeof SiteContatoRoute
   '/contribua': typeof SiteContribuaRoute
+  '/excluir-conta': typeof SiteExcluirContaRoute
   '/lideranca': typeof SiteLiderancaRoute
   '/mensagens': typeof SiteMensagensRoute
   '/ministerios': typeof SiteMinisteriosRoute
@@ -372,6 +380,7 @@ export interface FileRoutesById {
   '/_site/boletins': typeof SiteBoletinsRoute
   '/_site/contato': typeof SiteContatoRoute
   '/_site/contribua': typeof SiteContribuaRoute
+  '/_site/excluir-conta': typeof SiteExcluirContaRoute
   '/_site/lideranca': typeof SiteLiderancaRoute
   '/_site/mensagens': typeof SiteMensagensRoute
   '/_site/ministerios': typeof SiteMinisteriosRoute
@@ -420,6 +429,7 @@ export interface FileRouteTypes {
     | '/boletins'
     | '/contato'
     | '/contribua'
+    | '/excluir-conta'
     | '/lideranca'
     | '/mensagens'
     | '/ministerios'
@@ -464,6 +474,7 @@ export interface FileRouteTypes {
     | '/boletins'
     | '/contato'
     | '/contribua'
+    | '/excluir-conta'
     | '/lideranca'
     | '/mensagens'
     | '/ministerios'
@@ -510,6 +521,7 @@ export interface FileRouteTypes {
     | '/_site/boletins'
     | '/_site/contato'
     | '/_site/contribua'
+    | '/_site/excluir-conta'
     | '/_site/lideranca'
     | '/_site/mensagens'
     | '/_site/ministerios'
@@ -626,6 +638,13 @@ declare module '@tanstack/react-router' {
       path: '/contribua'
       fullPath: '/contribua'
       preLoaderRoute: typeof SiteContribuaRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/excluir-conta': {
+      id: '/_site/excluir-conta'
+      path: '/excluir-conta'
+      fullPath: '/excluir-conta'
+      preLoaderRoute: typeof SiteExcluirContaRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/lideranca': {
@@ -895,6 +914,7 @@ interface SiteRouteChildren {
   SiteBoletinsRoute: typeof SiteBoletinsRoute
   SiteContatoRoute: typeof SiteContatoRoute
   SiteContribuaRoute: typeof SiteContribuaRoute
+  SiteExcluirContaRoute: typeof SiteExcluirContaRoute
   SiteLiderancaRoute: typeof SiteLiderancaRoute
   SiteMensagensRoute: typeof SiteMensagensRoute
   SiteMinisteriosRoute: typeof SiteMinisteriosRoute
@@ -917,6 +937,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteBoletinsRoute: SiteBoletinsRoute,
   SiteContatoRoute: SiteContatoRoute,
   SiteContribuaRoute: SiteContribuaRoute,
+  SiteExcluirContaRoute: SiteExcluirContaRoute,
   SiteLiderancaRoute: SiteLiderancaRoute,
   SiteMensagensRoute: SiteMensagensRoute,
   SiteMinisteriosRoute: SiteMinisteriosRoute,

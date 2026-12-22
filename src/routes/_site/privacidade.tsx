@@ -25,7 +25,7 @@ function Privacidade() {
     <>
       <CapaPagina rotulo="LGPD" titulo="Privacidade e cookies" texto="Como tratamos os seus dados neste site, em linha com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018)." />
       <div className="container-site grid max-w-3xl gap-10 py-16">
-        <p className="text-[13px] text-tinta-suave">Última atualização: novembro de 2026.</p>
+        <p className="text-[13px] text-tinta-suave">Última atualização: dezembro de 2026.</p>
         <Bloco titulo="Quem somos">
           <p>Este site é mantido pela <strong>{g.nome}</strong>{g.endereco.linha1 && <>, {g.endereco.linha1}, {g.endereco.linha2}{g.endereco.cep && <>, CEP {g.endereco.cep}</>}</>}. A igreja é a controladora dos dados tratados aqui.</p>
         </Bloco>
@@ -37,8 +37,9 @@ function Privacidade() {
           <p>O aplicativo “1ª IEC Brasília” (Google Play, App Store e versão web) é só para membros, com cadastro aprovado pela secretaria. Guardamos o nome, o celular, o e-mail, a data de nascimento e, se você quiser, uma foto. Também ficam na sua conta as preferências de leitura, os versículos e hinos guardados e a última leitura da Bíblia.</p>
           <p>Para segurança e organização, a administração da igreja vê um registro de uso do aplicativo: quando a conta entrou, que áreas foram abertas, em que tipo de aparelho e as ações feitas (por exemplo, confirmar uma escala ou pedir troca). Nas votações, registramos apenas que o membro votou, nunca em quem.</p>
           <p>As contribuições por Pix são feitas no app do seu banco: o aplicativo não recebe dados bancários nem de cartão. O aplicativo apenas mostra a chave Pix e gera o código com o valor que você escolher; ele não registra as suas contribuições.</p>
-          <p>Se você permitir notificações, o aparelho recebe um código de notificação para avisos da igreja (boletim, votações e reuniões). Nas reuniões online, a sala é do serviço Jitsi Meet e registramos a sua presença.</p>
-          <p>Os dados não são vendidos nem usados para publicidade. Você pode excluir a conta a qualquer momento no próprio aplicativo (Mais → Excluir minha conta).</p>
+          <p>Se você permitir notificações, o aparelho recebe um código de notificação para avisos da igreja (boletim, votações e reuniões). Nas reuniões online, o vídeo e o áudio passam ao vivo pelo serviço Daily (daily.co), que funciona para a igreja; as reuniões não são gravadas e registramos apenas a sua presença.</p>
+          <p>A câmera é usada só quando você escolhe tirar uma foto de perfil, entrar numa reunião com vídeo ou ler um QR Code da igreja. A localização é usada só quando você toca para confirmar presença numa atividade da igreja: o aparelho envia a posição naquele momento para conferir se você está no local, e ela não fica guardada.</p>
+          <p>Os dados não são vendidos nem usados para publicidade. Você pode excluir a conta a qualquer momento no próprio aplicativo (Mais → Excluir minha conta) ou pedir pela página <a href="/excluir-conta" className="font-semibold text-marca underline">Excluir conta</a>.</p>
         </Bloco>
         <Bloco titulo="Cookies e armazenamento no navegador">
           <ul>
