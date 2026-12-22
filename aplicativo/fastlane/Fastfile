@@ -9,13 +9,15 @@ default_platform(:ios)
 
 APP_ID = "br.org.iecbrasilia.membros"
 # nome do projeto que o Expo gera a partir do nome do app (ex.: IECdeBrasilia)
-def esquema
+def area_ios
   pastas = ["../ios", "ios", "../../aplicativo/ios"].map { |p| File.expand_path(p) }
   ws = pastas.flat_map { |p| Dir[File.join(p, "*.xcworkspace")] }.first
   UI.user_error!("Projeto iOS não encontrado (rode o expo prebuild antes).") unless ws
-  File.basename(ws, ".xcworkspace")
+  ws
 end
-CHAVEIRO = "iecb-ci"
+# caminhos absolutos: as ações do fastlane rodam em outra pasta que o código do lane
+def esquema = File.basename(area_ios, ".xcworkspace")
+def pasta_ios = File.dirname(area_ios)
 
 platform :ios do
   def limpo(nome)
@@ -69,7 +71,7 @@ platform :ios do
     chave = chave_api
     preparar_identificador
 
-    numero = JSON.parse(File.read("../app.json"))["expo"]["ios"]["buildNumber"].to_s
+    numero = JSON.parse(File.read(File.join(File.dirname(pasta_ios), "app.json")))["expo"]["ios"]["buildNumber"].to_s
     app = Spaceship::ConnectAPI::App.find(APP_ID)
     UI.user_error!("Crie o app no App Store Connect (Apps → +) com o identificador #{APP_ID} antes do envio.") unless app
     ja = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: nil, build_number: numero) rescue []
@@ -85,7 +87,7 @@ platform :ios do
       cert_id = lane_context[SharedValues::CERT_CERTIFICATE_ID]
       get_provisioning_profile(api_key: chave, app_identifier: APP_ID, force: true, cert_id: cert_id)
       update_code_signing_settings(
-        path: "../ios/#{esquema}.xcodeproj",
+        path: File.join(pasta_ios, "#{esquema}.xcodeproj"),
         use_automatic_signing: false,
         targets: [esquema],
         team_id: ENV.fetch("APPLE_TEAM_ID"),
@@ -93,12 +95,12 @@ platform :ios do
         profile_name: lane_context[SharedValues::SIGH_NAME]
       )
       build_app(
-        workspace: "../ios/#{esquema}.xcworkspace",
+        workspace: area_ios,
         scheme: esquema,
         configuration: "Release",
         export_method: "app-store",
         export_options: { provisioningProfiles: { APP_ID => lane_context[SharedValues::SIGH_NAME] } },
-        output_directory: "../saida-ios",
+        output_directory: File.expand_path("saida-ios", File.dirname(pasta_ios)),
         output_name: "iecb-membros.ipa",
         clean: true
       )
