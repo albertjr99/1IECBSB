@@ -263,17 +263,17 @@ export function Repertorio({ musicas, cor = M.azul, embutido }: { musicas: Music
           const abre = !!(m.hino || r || m.cifra);
           return (
             <View key={m.id || i} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 }}>
-              <Pressable style={{ flex: 1, minWidth: 0 }} disabled={!abre} onPress={() => rep.abrir(m)} accessibilityRole="button" accessibilityLabel={`${m.titulo}${r ? ", abrir cifra" : ""}`}>
+              <Pressable style={{ flex: 1, minWidth: 0 }} disabled={!abre} onPress={() => rep.abrir(m, musicas)} accessibilityRole="button" accessibilityLabel={`${m.titulo}${r ? ", abrir cifra" : ""}`}>
                 <Text numberOfLines={1} style={{ fontFamily: F.negrito, fontSize: 13, color: abre ? M.azul : M.noite }}>{i + 1}. {m.titulo}</Text>
                 <Text numberOfLines={1} style={{ fontFamily: F.regular, fontSize: 11, color: M.medio }}>{m.hino ? `Hino · ${m.hino}` : m.artista || r?.artista || " "}</Text>
               </Pressable>
               {m.tom ? <View style={{ width: 46, paddingVertical: 5, borderRadius: 8, backgroundColor: M.ceu, alignItems: "center" }}><Text style={{ fontFamily: F.extra, fontSize: 11, color: M.azul }}>{m.tom}</Text></View> : null}
               {r || m.cifra ? (
-                <Pressable hitSlop={6} accessibilityLabel={`Cifra de ${m.titulo}`} onPress={() => rep.abrir(m)} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+                <Pressable hitSlop={6} accessibilityLabel={`Cifra de ${m.titulo}`} onPress={() => rep.abrir(m, musicas)} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
                   <Guitar size={15} color={M.azul} />
                 </Pressable>
               ) : null}
-              <Pressable hitSlop={6} accessibilityLabel={`Ouvir ${m.titulo}`} onPress={() => (r && !m.link ? rep.abrir(m) : Linking.openURL(linkOuvir(m)))} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
+              <Pressable hitSlop={6} accessibilityLabel={`Ouvir ${m.titulo}`} onPress={() => (r && !m.link ? rep.abrir(m, musicas) : Linking.openURL(linkOuvir(m)))} style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, backgroundColor: embutido ? M.branco : M.nevoa, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.92 : 1 }] })}>
                 <Play size={13} color={M.cruz} fill={M.cruz} style={{ marginLeft: 2 }} />
               </Pressable>
             </View>

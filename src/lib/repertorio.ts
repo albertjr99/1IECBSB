@@ -24,6 +24,10 @@ export type MusicaRep = {
   criadoPorNome?: string;
   criadoEm: string;
   alteradoEm?: string;
+  /** cifra corrigida pela equipe no app (vale no lugar da do Drive) */
+  edicao?: CifraRica;
+  /** última correção da cifra */
+  cifraPor?: { nome: string; em: string };
 };
 
 /** O que o app recebe na lista (sem o texto das cifras). */

@@ -139,7 +139,7 @@ export function TelaAtualizar({ v }: { v: Versao }) {
       </View>
       <View style={{ gap: 10 }}>
         <Botao tipo="branco" icone={<Download size={18} color="#00436F" />} onPress={atualizar}>{loja ? "Atualizar agora" : "Baixar e instalar"}</Botao>
-        {loja && abriu ? <Text style={{ textAlign: "center", fontFamily: F.regular, fontSize: 12.5, color: "#D9E6EF" }}>Não abriu? Procure "IEC de Brasília" na {nomeLoja}.</Text> : null}
+        {loja && abriu ? <Text style={{ textAlign: "center", fontFamily: F.regular, fontSize: 12.5, color: "#D9E6EF" }}>Não abriu? Procure “IEC de Brasília” na {nomeLoja}.</Text> : null}
       </View>
     </View>
   );

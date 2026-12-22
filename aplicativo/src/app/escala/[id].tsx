@@ -161,7 +161,7 @@ export default function Escala() {
               const r = rep.achar(mu);
               const abre = !!(mu.hino || r || mu.cifra || mu.link);
               return (
-                <Pressable key={mu.id} disabled={!abre} onPress={() => rep.abrir(mu)} accessibilityRole="button" accessibilityLabel={`${mu.titulo}${mu.tom ? `, tom ${mu.tom}` : ""}${r ? ", abrir cifra" : ""}`}
+                <Pressable key={mu.id} disabled={!abre} onPress={() => rep.abrir(mu, e.musicas)} accessibilityRole="button" accessibilityLabel={`${mu.titulo}${mu.tom ? `, tom ${mu.tom}` : ""}${r ? ", abrir cifra" : ""}`}
                   style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 13, borderTopWidth: i ? 1 : 0, borderTopColor: c.fundo, backgroundColor: pressed ? c.realce : "transparent" })}>
                   <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.realce, alignItems: "center", justifyContent: "center" }}>
                     <Text style={{ fontFamily: F.extra, fontSize: mu.tom ? 13 : 14, color: c.azul }}>{mu.tom || i + 1}</Text>

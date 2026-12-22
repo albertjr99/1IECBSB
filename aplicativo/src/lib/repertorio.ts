@@ -11,7 +11,24 @@ import { chaveTexto, type EstiloRep, type MusicaRepLista } from "./repertorio-re
 
 export type { MusicaRepLista };
 export type ListaRep = { musicas: MusicaRepLista[]; lider: boolean };
-export type CifraRep = { texto: string | null; cores?: string[]; paleta?: EstiloRep[]; pdf?: string; tom?: string; titulo: string; artista?: string };
+export type CifraRep = { texto: string | null; cores?: string[]; paleta?: EstiloRep[]; pdf?: string; tom?: string; titulo: string; artista?: string; corrigida?: { nome: string; em: string } | null };
+export type MudancaCifra = { id: string; em: string; por: string; mais: number; menos: number; linhas: { t: "+" | "-"; l: string }[]; restaurou: string | null };
+
+/** Salva a cifra corrigida (fica registrado quem mudou, quando e o quê). */
+export async function salvarCifra(id: string, texto: string) {
+  const r = await chamar<{ ok: true; mudou: boolean }>("repertorioCifraSalvar", { id, texto });
+  await gravarCache(`repertorio:cifra2:${id}`, null);
+  return r;
+}
+export const historicoCifra = (id: string) => chamar<{ titulo: string; mudancas: MudancaCifra[] }>("repertorioCifraHistorico", { id });
+export async function restaurarCifra(id: string, mudanca: string) {
+  const r = await chamar<{ ok: true }>("repertorioCifraRestaurar", { id, mudanca });
+  await gravarCache(`repertorio:cifra2:${id}`, null);
+  return r;
+}
+
+/** Sequência de músicas de uma escala (para passar de uma cifra para outra arrastando). */
+export type SeqRep = { i: string; t?: string; n: string }[];
 
 export const listaGuardada = () => lerCache<ListaRep>("repertorio:lista");
 
@@ -80,11 +97,15 @@ export function useRepertorioDaEscala() {
     const mesmas = l.filter((x) => chaveTexto(x.titulo) === t);
     return mesmas.find((x) => a && chaveTexto(x.artista ?? "") === a) ?? (mesmas.length === 1 ? mesmas[0] : undefined);
   };
-  /** Toque na música: hino, cifra do repertório, ou os links que a escala tiver. */
-  const abrir = (m: MusicaEscala) => {
+  /** Toque na música: hino, cifra do repertório, ou os links que a escala tiver. Com a lista da escala, dá para arrastar para a próxima cifra. */
+  const abrir = (m: MusicaEscala, todas?: MusicaEscala[]) => {
     if (m.hino) return router.push(`/hino/${m.hino}`);
     const r = achar(m);
-    if (r) return router.push(`/repertorio/${r.id}${m.tom ? `?tom=${encodeURIComponent(m.tom)}` : ""}`);
+    if (r) {
+      const seq: SeqRep = (todas ?? []).flatMap((x) => { const y = x.hino ? undefined : achar(x); return y ? [{ i: y.id, ...(x.tom ? { t: x.tom } : {}), n: x.titulo }] : []; });
+      const q = [m.tom ? `tom=${encodeURIComponent(m.tom)}` : "", seq.length > 1 ? `seq=${encodeURIComponent(JSON.stringify(seq))}` : ""].filter(Boolean).join("&");
+      return router.push(`/repertorio/${r.id}${q ? `?${q}` : ""}`);
+    }
     if (m.cifra) return Linking.openURL(m.cifra);
     if (m.link) return Linking.openURL(m.link);
   };

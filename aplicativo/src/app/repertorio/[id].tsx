@@ -5,12 +5,12 @@
  */
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useKeepAwake } from "expo-keep-awake";
-import { router, useLocalSearchParams } from "expo-router";
-import { ExternalLink, FileText, Minus, Pause, Pencil, Play, Plus, RotateCcw, Trash2 } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { ChevronLeft, ChevronRight, ExternalLink, FileText, History, Minus, Pause, Pencil, PencilLine, Play, Plus, RotateCcw, Trash2 } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Animated, Linking, PanResponder, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { Aviso, Carregando, Tela } from "@/componentes/ui";
-import { carregarCifra, excluirMusica, listaGuardada, type CifraRep, type MusicaRepLista } from "@/lib/repertorio";
+import { carregarCifra, excluirMusica, listaGuardada, type CifraRep, type MusicaRepLista, type SeqRep } from "@/lib/repertorio";
 import { ajustarRico, linhaDeAcordes, linhasDe, semCabecalhoRico, semitons, tomMais, transporRico, type EstiloRep, type LinhaRica } from "@/lib/repertorio-regras";
 import { AZUL, F, RAIO, useTema } from "@/lib/tema";
 
@@ -28,21 +28,51 @@ function tempo(s: number) { const m = Math.floor(s / 60); return `${m}:${String(
 export default function MusicaRepertorio() {
   useKeepAwake();
   const { c } = useTema();
-  const { id, tom: tomPedido } = useLocalSearchParams<{ id: string; tom?: string }>();
+  const p = useLocalSearchParams<{ id: string; tom?: string; seq?: string }>();
+  // músicas da escala, na ordem do ministro: arrasta para o lado para trocar
+  const seq = useMemo<SeqRep>(() => { try { const v = JSON.parse(p.seq ?? "[]") as SeqRep; return Array.isArray(v) ? v.filter((x) => x && typeof x.i === "string") : []; } catch { return []; } }, [p.seq]);
+  const [id, setId] = useState(p.id);
+  const pos = seq.findIndex((x) => x.i === id);
   const [info, setInfo] = useState<MusicaRepLista | null>(null);
   const [cifra, setCifra] = useState<CifraRep | null>(null);
   const [erro, setErro] = useState("");
-  const [tom, setTom] = useState<string | undefined>(tomPedido || undefined);
+  const [tom, setTom] = useState<string | undefined>(p.tom || undefined);
   /** null = automático (o maior tamanho em que a cifra cabe na tela) */
   const [letraEscolhida, setLetraEscolhida] = useState<number | null>(null);
   const [largura, setLargura] = useState(0);
   const [proporcao, setProporcao] = useState(0.6); // largura de um caractere ÷ tamanho da letra
   const [barra, setBarra] = useState(280);
 
-  useEffect(() => {
-    listaGuardada().then((l) => setInfo(l?.musicas.find((m) => m.id === id) ?? null));
-    carregarCifra(id).then((r) => { setCifra(r); setTom((t) => t ?? r.tom); }).catch((e) => setErro(e instanceof Error ? e.message : "Erro"));
-  }, [id]);
+  // abre a guardada na hora e confere no servidor se alguém corrigiu a cifra
+  const versao = useRef(0);
+  const abrirCifra = useCallback((alvo: string) => {
+    const v = ++versao.current;
+    listaGuardada().then((l) => { if (v === versao.current) setInfo(l?.musicas.find((m) => m.id === alvo) ?? null); });
+    carregarCifra(alvo).then((r) => { if (v !== versao.current) return; setCifra(r); setTom((t) => t ?? r.tom); }).catch((e) => { if (v === versao.current) setErro(e instanceof Error ? e.message : "Erro"); });
+    carregarCifra(alvo, false).then((r) => { if (v !== versao.current) return; setCifra((c0) => (c0?.texto === r.texto && c0?.corrigida?.em === r.corrigida?.em ? c0 : r)); setTom((t) => t ?? r.tom); setErro(""); }).catch(() => {});
+  }, []);
+  useFocusEffect(useCallback(() => { abrirCifra(id); }, [id, abrirCifra]));
+
+  // trocar de música (seta ou arrastar): desliza a cifra para o lado
+  const [deslize] = useState(() => new Animated.Value(0));
+  const ir = useCallback((passo: number) => {
+    const alvo = seq[pos + passo];
+    if (!alvo) return;
+    Animated.timing(deslize, { toValue: -passo, duration: 140, useNativeDriver: true }).start(() => {
+      setCifra(null); setInfo(null); setErro(""); setLetraEscolhida(null);
+      setTom(alvo.t || undefined); setId(alvo.i);
+      deslize.setValue(passo);
+      Animated.timing(deslize, { toValue: 0, duration: 180, useNativeDriver: true }).start();
+    });
+  }, [seq, pos, deslize]);
+  const irRef = useRef(ir);
+  useEffect(() => { irRef.current = ir; }, [ir]);
+  // eslint-disable-next-line react-hooks/refs -- o ref só é lido quando o dedo solta (fora da renderização)
+  const [arrastar] = useState(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+    onPanResponderRelease: (_, g) => { if (g.dx < -70 || g.vx < -0.6) irRef.current(1); else if (g.dx > 70 || g.vx > 0.6) irRef.current(-1); },
+    onPanResponderTerminationRequest: () => true,
+  }));
 
   const original = cifra?.tom ?? info?.tom;
   const menor = /m$/.test(original ?? "");
@@ -96,6 +126,18 @@ export default function MusicaRepertorio() {
         <Pressable hitSlop={8} onPress={apagar} accessibilityLabel="Tirar do repertório" style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}><Trash2 size={19} color={c.suave} /></Pressable>
       </View>
     ) : undefined}>
+      {pos >= 0 && seq.length > 1 ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.sup, borderWidth: 1, borderColor: c.borda, borderRadius: 999, padding: 4 }}>
+          <Pressable onPress={() => ir(-1)} disabled={pos === 0} accessibilityLabel={seq[pos - 1] ? `Música anterior: ${seq[pos - 1]!.n}` : "Primeira música"} style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.realce, opacity: pos === 0 ? 0.35 : 1 }}><ChevronLeft size={20} color={c.azul} /></Pressable>
+          <View style={{ flex: 1, alignItems: "center" }}>
+            <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 1.4, color: c.suave, textTransform: "uppercase" }}>Música {pos + 1} de {seq.length}</Text>
+            <Text numberOfLines={1} style={{ fontFamily: F.semi, fontSize: 12.5, color: c.texto }}>{seq[pos + 1] ? `Próxima: ${seq[pos + 1]!.n}` : "Última da escala"}</Text>
+          </View>
+          <Pressable onPress={() => ir(1)} disabled={pos === seq.length - 1} accessibilityLabel={seq[pos + 1] ? `Próxima música: ${seq[pos + 1]!.n}` : "Última música"} style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: c.realce, opacity: pos === seq.length - 1 ? 0.35 : 1 }}><ChevronRight size={20} color={c.azul} /></Pressable>
+        </View>
+      ) : null}
+
+      <Animated.View {...(seq.length > 1 ? arrastar.panHandlers : {})} style={{ gap: 16, opacity: deslize.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }), transform: [{ translateX: deslize.interpolate({ inputRange: [-1, 1], outputRange: [-90, 90] }) }] }}>
       {/* cabeçalho */}
       <View style={{ gap: 4 }}>
         <Text style={{ fontFamily: F.extra, fontSize: 24, letterSpacing: -0.3, color: c.escuro ? c.texto : AZUL }}>{titulo}</Text>
@@ -106,6 +148,18 @@ export default function MusicaRepertorio() {
           </Pressable>
         ) : null}
       </View>
+
+      {cifra?.texto ? (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <Pressable onPress={() => router.push(`/repertorio/editar-cifra?id=${id}`)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: AZUL, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <PencilLine size={16} color="#fff" /><Text style={{ fontFamily: F.negrito, fontSize: 13, color: "#fff" }}>Editar cifra</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push(`/repertorio/historico?id=${id}`)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 7, height: 38, paddingHorizontal: 14, borderRadius: 19, backgroundColor: c.realce, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <History size={16} color={c.azul} /><Text style={{ fontFamily: F.negrito, fontSize: 13, color: c.azul }}>Histórico</Text>
+          </Pressable>
+          {cifra.corrigida ? <Text style={{ flexBasis: "100%", fontFamily: F.regular, fontSize: 12, color: c.suave }}>Corrigida por {cifra.corrigida.nome} em {cifra.corrigida.em.slice(8, 10)}/{cifra.corrigida.em.slice(5, 7)}/{cifra.corrigida.em.slice(0, 4)}</Text> : null}
+        </View>
+      ) : null}
 
       {/* áudios */}
       {audios.length || info?.link ? (
@@ -201,6 +255,7 @@ export default function MusicaRepertorio() {
           <Text style={{ fontFamily: F.regular, fontSize: 13, color: c.suave }}>{pdf ? "Toque em “Ver em PDF”, lá em cima." : info?.podeEditar ? "Toque no lápis para colar a cifra." : "Quem adicionou pode colar a cifra depois."}</Text>
         </View>
       )}
+      </Animated.View>
 
     </Tela>
   );

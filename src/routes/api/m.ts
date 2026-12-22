@@ -116,6 +116,9 @@ const ACOES: Record<string, Acao> = {
   async repertorio() { const { repLista } = await import("@/lib/api-repertorio"); return repLista(); },
   async repertorioCifra(d) { const { repCifra } = await import("@/lib/api-repertorio"); return repCifra(d); },
   async repertorioSalvar(d) { const { repSalvar } = await import("@/lib/api-repertorio"); return repSalvar(d); },
+  async repertorioCifraSalvar(d) { const { repCifraSalvar } = await import("@/lib/api-repertorio"); return repCifraSalvar(d as { id: string; texto: string }); },
+  async repertorioCifraHistorico(d) { const { repCifraHistorico } = await import("@/lib/api-repertorio"); return repCifraHistorico(d as { id: string }); },
+  async repertorioCifraRestaurar(d) { const { repCifraRestaurar } = await import("@/lib/api-repertorio"); return repCifraRestaurar(d as { id: string; mudanca: string }); },
   async repertorioExcluir(d) { const { repExcluir } = await import("@/lib/api-repertorio"); return repExcluir(d); },
   // calendário do próximo ano (líderes) e certidões do infantil
   async calendario() { const { agVer } = await import("@/lib/api-secretaria"); return agVer(); },

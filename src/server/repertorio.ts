@@ -137,6 +137,7 @@ async function baixar(a: ArquivoRep) {
 
 /** Cifra de uma música (Drive: baixa uma vez e guarda, com as cores; igreja: o digitado). */
 export async function cifraDaMusica(m: MusicaRep): Promise<CifraRica | null> {
+  if (m.edicao?.texto) return m.edicao;
   if (m.origem === "igreja") return m.cifra ? { texto: limparCifra(m.cifra) } : null;
   const { texto } = arquivoCifra(m);
   if (!texto) return null;
