@@ -40,7 +40,7 @@ async function bancos() {
   const origem = await conexaoMysqlDe("MYSQL_");
   if (!origem) throw new Error("Faltam os dados do banco antigo (MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE).");
   const destino = await conexaoMysqlDe("MYSQL_NOVO_");
-  if (!destino) throw new Error("Faltam os dados do banco novo (MYSQL_NOVO_HOST, MYSQL_NOVO_USER, MYSQL_NOVO_PASSWORD, MYSQL_NOVO_DATABASE).");
+  if (!destino) throw new Error("Faltam os dados do banco novo (DATABASE_URL da Hostinger ou MYSQL_NOVO_*).");
   await prepararMysql(origem);
   await prepararMysql(destino);
   return { origem, destino };

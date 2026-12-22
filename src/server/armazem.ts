@@ -45,7 +45,9 @@ const semAspas = (v: string | undefined) => (v ?? "").trim().replace(/^(['"])([\
 const env = (n: string) => semAspas(process.env[n]);
 
 export function urlMysqlDe(p: PrefixoMysql) {
-  return env(`${p}URL`) || (env(`${p}HOST`) && env(`${p}USER`) && env(`${p}PASSWORD`) && env(`${p}DATABASE`) ? "campos" : null);
+  // O banco novo também vale pelo DATABASE_URL que a Hostinger cria ao ligar o banco ao app.
+  const daHostinger = p === "MYSQL_NOVO_" && /^mysql:\/\//.test(env("DATABASE_URL")) ? env("DATABASE_URL") : "";
+  return env(`${p}URL`) || (env(`${p}HOST`) && env(`${p}USER`) && env(`${p}PASSWORD`) && env(`${p}DATABASE`) ? "campos" : null) || daHostinger || null;
 }
 
 const pools = new Map<PrefixoMysql, Pool>();
