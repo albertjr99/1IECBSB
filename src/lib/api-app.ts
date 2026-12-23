@@ -19,6 +19,8 @@ export const appSessao = sem(async () => {
 export const appCadastrar = comValidacao((d: { nome: string; celular: string; email?: string; nascimento?: string; senha: string }) => {
     if ((d.nome ?? "").trim().split(/\s+/).length < 2) throw new Error("Escreva o nome completo.");
     if ((d.celular ?? "").replace(/\D/g, "").length < 10) throw new Error("Informe o celular com DDD.");
+    // número de exemplo da tela (ex.: 99999-9999) ou todo repetido: os robôs de teste das lojas usam esse
+    if (/^(\d)\1+$/.test((d.celular ?? "").replace(/\D/g, "").slice(2))) throw new Error("Informe o seu número de celular de verdade, com DDD.");
     if (d.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) throw new Error("E-mail inválido.");
     if ((d.senha ?? "").length < SENHA_MIN) throw new Error(`A senha precisa ter ao menos ${SENHA_MIN} caracteres.`);
     return d;
