@@ -125,7 +125,7 @@ export function TelaAtualizar({ v }: { v: Versao }) {
         <View style={{ gap: 10 }}>
           <Text style={{ fontFamily: F.negrito, fontSize: 11, letterSpacing: 2.4, textTransform: "uppercase", color: "#D9E6EF" }}>Atualização obrigatória</Text>
           <Text style={{ fontFamily: F.negrito, fontSize: 28, lineHeight: 33, letterSpacing: -0.5, color: "#fff" }}>{v.versao ? `Nova versão ${v.versao}` : "Há uma versão nova"}</Text>
-          <Text style={{ fontFamily: F.regular, fontSize: 15, lineHeight: 22, color: "#D9E6EF" }}>{v.novidades || "Para continuar usando o app da igreja, instale a versão nova. Seus dados e o seu login continuam."}</Text>
+          <Text style={{ fontFamily: F.regular, fontSize: 15, lineHeight: 22, color: "#D9E6EF" }}>{v.novidades || (loja ? "Para continuar usando o app da igreja, é preciso atualizar. A versão nova traz melhorias e correções. Seus dados e o seu login continuam os mesmos." : "Para continuar usando o app da igreja, instale a versão nova. Seus dados e o seu login continuam.")}</Text>
         </View>
         <View style={{ gap: 10, backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 18, padding: 16 }}>
           {(loja ? (ios ? ["Toque em Atualizar agora", "Na página do app, toque em Atualizar", "Volte para o app"] : ["Toque em Atualizar agora", "Espere o download, sem sair do app", "O app reabre já atualizado"]) : ["Toque em Baixar e instalar", "Abra o arquivo baixado", "Toque em Atualizar (ou Instalar)"]).map((t, i) => (

@@ -38,8 +38,8 @@ export async function bloqueioDeVersao(request: Request) {
   const v = request.headers.get("x-iecb-versao") ?? "0";
   if (compararVersao(v, min) >= 0) return null;
   return p === "android"
-    ? { titulo: "Atualize o aplicativo", texto: "Saiu uma versão nova do app da igreja. Abra a Play Store, procure “IEC de Brasília” e toque em Atualizar. Se o seu app foi instalado por arquivo, desinstale-o e instale o da Play Store." }
-    : { titulo: "Atualize o aplicativo", texto: "Saiu uma versão nova do app da igreja. Abra a App Store, procure “IEC de Brasília” e toque em Atualizar." };
+    ? { titulo: "Atualize o aplicativo", texto: "Para continuar, é preciso atualizar o app da igreja: a versão nova traz melhorias e correções, e seus dados e login continuam os mesmos. Abra a Play Store, procure “IEC de Brasília” e toque em Atualizar." }
+    : { titulo: "Atualize o aplicativo", texto: "Para continuar, é preciso atualizar o app da igreja: a versão nova traz melhorias e correções, e seus dados e login continuam os mesmos. Abra a App Store, procure “IEC de Brasília” e toque em Atualizar." };
 }
 
 const LOJA_ANDROID = "https://play.google.com/store/apps/details?id=iecbrasilia.app";

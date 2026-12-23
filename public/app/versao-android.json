@@ -1,9 +1,9 @@
 {
   "versionCode": 999,
-  "versao": "na Google Play",
+  "versao": "1.40.1",
   "url": "https://play.google.com/store/apps/details?id=iecbrasilia.app",
   "obrigatoria": true,
-  "novidades": "O app da igreja agora está na Google Play, com o nome “IEC de Brasília”. Toque no botão abaixo, instale o app da loja e entre com o mesmo celular e senha. Depois, desinstale este app antigo. Dúvidas? Fale com o Albert.",
+  "novidades": "Para continuar usando o app da igreja, é preciso atualizar. Esta versão traz melhorias: Meu gabinete para os pastores, votações pelo app, cifras com troca de música e edição, leitura anual com a igreja, “Esqueci a senha” e mais. Seus dados e o seu login continuam os mesmos. (Se você ainda usa o app antigo instalado por arquivo, instale o “IEC de Brasília” pela Google Play e desinstale o antigo.)",
   "loja": {
     "versionCode": 64
   }
