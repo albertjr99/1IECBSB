@@ -38,8 +38,8 @@ export function LeitorBoletim({ item, aoFechar, folhas }: { item: ItemBoletim; a
   const [editor, setEditor] = useState<Boletim | null>(item.boletim ?? null);
   const [i, setI] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
-  // abre numa página só, ampliada para leitura (o botão volta às páginas inteiras)
-  const [zoom, setZoom] = useState(true);
+  // no celular abre com cada página inteira na tela (o botão amplia); no computador, ampliada para ler
+  const [zoom, setZoom] = useState(() => typeof window === "undefined" || window.innerWidth >= 768);
   // abre sempre no modo leitura (texto corrido, letra confortável); o botão Folhas mostra as páginas
   const [leitura, setLeitura] = useState(!folhas);
   const par = usePar() && !zoom;
@@ -116,7 +116,7 @@ export function LeitorBoletim({ item, aoFechar, folhas }: { item: ItemBoletim; a
           {total ? (visiveis.length > 1 ? `Páginas ${visiveis[0]! + 1}–${visiveis[1]! + 1} de ${total}` : `Página ${visiveis[0]! + 1} de ${total}`) : ""}
         </span>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => setLeitura((l) => !l)} className={cn("leitor-botao !w-auto gap-2 px-3 text-[11.5px] font-bold uppercase tracking-[0.12em]", leitura && "!bg-white !text-[#002a47]")} title={leitura ? "Ver as folhas do boletim" : "Modo leitura (ideal no celular)"}>{leitura ? "Folhas" : "Leitura"}</button>
+          <button type="button" onClick={() => setLeitura((l) => !l)} className={cn("leitor-botao !w-auto gap-2 px-3 text-[11.5px] font-bold uppercase tracking-[0.12em]", leitura && "!bg-white !text-[#002a47]")} title={leitura ? "Ver o boletim aberto, página por página" : "Ver só o texto, com letra maior"}>{leitura ? "Boletim aberto" : "Só texto"}</button>
           {!leitura && <button type="button" onClick={() => setZoom((z) => !z)} className="leitor-botao" title={zoom ? "Ver páginas inteiras" : "Ampliar para ler"}>{zoom ? <ZoomOut size={17} /> : <ZoomIn size={17} />}</button>}
           <button type="button" onClick={compartilhar} className="leitor-botao" title="Compartilhar"><Share2 size={17} /></button>
           <a href={item.pdf} download className="leitor-botao !w-auto gap-2 px-3 text-[12px] font-bold uppercase tracking-[0.12em]" title="Baixar PDF"><FileDown size={17} /><span className="hidden sm:inline">Baixar</span></a>

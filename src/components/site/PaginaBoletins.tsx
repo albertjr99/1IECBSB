@@ -216,7 +216,7 @@ function Topo({ b, ehAtual, aoFolhas, aoAtual }: { b: Boletim; ehAtual: boolean;
         </div>
         <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-2.5">
           <a href={pdfDoBoletim(b)} className="btn-branco !h-11 !gap-1.5 !px-2 !text-[10.5px] sm:!px-4 sm:!text-[11.5px]"><Download size={16} /> <span className="sm:hidden">PDF</span><span className="max-sm:hidden">Baixar PDF</span></a>
-          <button type="button" onClick={aoFolhas} className="btn-claro !h-11 !gap-1.5 !border-[1.5px] !px-2 !text-[10.5px] sm:!px-4 sm:!text-[11.5px]"><Files size={16} /> <span className="sm:hidden">Folhas</span><span className="max-sm:hidden">Ver as folhas</span></button>
+          <button type="button" onClick={aoFolhas} className="btn-claro !h-11 !gap-1.5 !border-[1.5px] !px-2 !text-[10.5px] sm:!px-4 sm:!text-[11.5px]"><Files size={16} className="shrink-0" /> <span className="whitespace-nowrap max-sm:tracking-[0.04em]">Modo leitura</span></button>
           <button type="button" onClick={compartilhar} className="btn-claro !h-11 !gap-1.5 !border-[1.5px] !px-2 !text-[10.5px] sm:!px-4 sm:!text-[11.5px]"><Share2 size={16} /> <span className="sm:hidden">Enviar</span><span className="max-sm:hidden">Compartilhar</span></button>
         </div>
       </div>
