@@ -306,13 +306,19 @@ export const appGabineteBloqueio = comValidacao((d: { acao: "fechar" | "reabrir"
 });
 
 /** O pastor define pelo app os horários de atendimento (semana-padrão), a duração, o local e se só atende neles. */
-export const appGabineteHorarios = comValidacao((d: { faixas: { dia: number; inicio: string; fim: string }[]; duracao?: number; local?: string; restrito?: boolean }) => {
+const hojeBR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+
+export const appGabineteHorarios = comValidacao((d: { faixas: { dia: number; inicio: string; fim: string }[]; datas?: { data: string; inicio: string; fim: string }[]; duracao?: number; local?: string; restrito?: boolean }) => {
   const hh = /^([01]\d|2[0-3]):[0-5]\d$/;
   if (!Array.isArray(d?.faixas) || d.faixas.length > 40) throw new Error("Horários inválidos.");
   for (const f of d.faixas) {
     if (!(Number.isInteger(f.dia) && f.dia >= 0 && f.dia <= 6) || !hh.test(f.inicio) || !hh.test(f.fim) || f.fim <= f.inicio) throw new Error("Confira os horários: o fim precisa ser depois do início.");
   }
   if (d.duracao != null && ![20, 30, 40, 45, 50, 60, 75, 90].includes(d.duracao)) throw new Error("Duração inválida.");
+  if (d.datas !== undefined) {
+    if (!Array.isArray(d.datas) || d.datas.length > 400) throw new Error("Datas de atendimento inválidas.");
+    for (const x of d.datas) if (!/^\d{4}-\d{2}-\d{2}$/.test(x.data) || !hh.test(x.inicio) || !hh.test(x.fim) || x.fim <= x.inicio) throw new Error("Confira as datas: o fim precisa ser depois do início.");
+  }
   return d;
 }, async ({ data }) => {
   const { exigirMembro } = await import("./membros");
@@ -327,6 +333,8 @@ export const appGabineteHorarios = comValidacao((d: { faixas: { dia: number; ini
     ...(data.duracao ? { duracao: data.duracao } : {}),
     ...(typeof data.local === "string" && data.local.trim() ? { local: data.local.trim().slice(0, 60) } : {}),
     ...(typeof data.restrito === "boolean" ? { restrito: data.restrito } : {}),
+    // datas avulsas (como no calendário do painel); as que já passaram saem
+    ...(data.datas ? { datas: data.datas.filter((x) => x.data >= hojeBR()).map((x) => ({ data: x.data, inicio: x.inicio, fim: x.fim })).sort((a, b) => a.data.localeCompare(b.data) || a.inicio.localeCompare(b.inicio)) } : {}),
   });
   await registrar(eu.nome, "Alterou os horários de atendimento do gabinete (pelo app)", faixas.map((f) => `${"DSTQQSS"[f.dia]} ${f.inicio}-${f.fim}`).join(", "));
   return { ok: true as const };

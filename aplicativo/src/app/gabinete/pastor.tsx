@@ -138,7 +138,7 @@ export default function GabinetePastor() {
               {d.sugeridos.map((p) => linha(p, false))}
             </>
           ) : aba === "horarios" ? (
-            <HorariosGabinete inicial={{ faixas: d.pastor.faixas, duracao: d.pastor.duracao, local: d.pastor.local, restrito: !!d.pastor.restrito }} aoSalvar={carregar} />
+            <HorariosGabinete inicial={{ faixas: d.pastor.faixas, datas: d.pastor.datas ?? [], duracao: d.pastor.duracao, local: d.pastor.local, restrito: !!d.pastor.restrito }} aoSalvar={carregar} />
           ) : aba === "proximas" ? (
             <>
               {!d.proximos.length ? <Text style={{ fontFamily: F.regular, fontSize: 13.5, color: M.medio, textAlign: "center", marginTop: 20 }}>Nenhuma conversa confirmada.</Text> : null}

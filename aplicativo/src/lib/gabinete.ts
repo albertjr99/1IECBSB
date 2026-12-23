@@ -18,7 +18,7 @@ export type DadosGabinete = { pastores: PastorApp[]; meus: PedidoGabinete[]; com
 export type MembroBusca = { id: string; nome: string; foto?: string };
 export const buscarMembros = (q: string) => chamar<{ membros: MembroBusca[] }>("membrosBusca", { q });
 export type DadosPastor = {
-  pastor: PastorApp & { faixas: FaixaApp[]; bloqueios?: BloqueioApp[]; restrito?: boolean };
+  pastor: PastorApp & { faixas: FaixaApp[]; datas?: DataApp[]; bloqueios?: BloqueioApp[]; restrito?: boolean };
   pendentes: PedidoGabinete[]; sugeridos: PedidoGabinete[]; proximos: PedidoGabinete[]; agenda: DiaAtendimento[];
 };
 
@@ -28,8 +28,10 @@ export const pedirGabinete = (pastorId: string, assunto: Assunto, inicio: string
 export const cancelarGabinete = (id: string) => chamar<{ ok: true }>("gabineteCancelar", { id });
 export const responderSugestao = (id: string, aceitar: boolean) => chamar<{ ok: true }>("gabineteSugestao", { id, aceitar });
 export type BloqueioApp = { id: string; de: string; ate: string; motivo?: string };
+/** Atendimento numa data específica (além da semana-padrão), como no calendário do painel. */
+export type DataApp = { data: string; inicio: string; fim: string };
 export type FaixaApp = { dia: number; inicio: string; fim: string };
-export const salvarHorarios = (h: { faixas: FaixaApp[]; duracao: number; local: string; restrito: boolean }) => chamar<{ ok: true }>("gabineteHorarios", h);
+export const salvarHorarios = (h: { datas?: DataApp[]; faixas: FaixaApp[]; duracao: number; local: string; restrito: boolean }) => chamar<{ ok: true }>("gabineteHorarios", h);
 export const fecharDias = (de: string, ate: string, motivo: string) => chamar<{ ok: true; bloqueios: BloqueioApp[] }>("gabineteBloqueio", { acao: "fechar", de, ate, motivo });
 export const reabrirDias = (id: string) => chamar<{ ok: true; bloqueios: BloqueioApp[] }>("gabineteBloqueio", { acao: "reabrir", id });
 export const carregarGabinetePastor = () => chamar<DadosPastor>("gabinetePastor");
