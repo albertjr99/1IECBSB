@@ -1,5 +1,5 @@
 /**
- * Boletins de 8, 15, 22 e 29 de novembro de 2026, transcritos dos PDFs oficiais
+ * Boletins de novembro e dezembro de 2026 (8/11 a 27/12), transcritos dos PDFs oficiais
  * para o modelo novo. Entram no sistema sozinhos (já publicados) na primeira
  * vez que o site lê a lista de boletins — ver src/server/boletins.ts.
  */
@@ -68,6 +68,83 @@ function anivDezembro(b: Boletim) {
 }
 
 export function boletinsNovembro(): Boletim[] {
+  const b27 = semana("2026-12-27", (b, x) => {
+    b.versiculo = "Há caminho que parece direito ao homem, mas afinal são caminhos de morte.";
+    b.versiculoRef = "Provérbios 16.25";
+    Object.assign(x.p1, {
+      rotulo: "Pastoral", titulo: "A justa cooperação de cada parte", autor: "",
+      texto: `Já mencionei em outra pastoral o quanto sou grato a Deus quando chegamos a mais um final de ano com a missão cumprida. Não é somente mais um ano; são dias e dias de trabalho para que a igreja permaneça ativa e dentro dos propósitos de Cristo.
+
+Somente quem vive o dia a dia de uma igreja sabe o quanto é trabalhoso perseverar no que deve ser feito. E tudo o que tem de ser feito não deve ser tarefa de poucos. Por isso, sou muito grato a Deus porque há muita gente que se envolve, assumindo cargos e cooperando com as lideranças, como também há os que oram pelo bom andamento dos trabalhos. Paulo, escrevendo aos crentes de Éfeso, fala da “justa cooperação de cada parte” (Ef 4.16). Ele vinha exortando aquela igreja a viver de modo digno do evangelho de Cristo; aponta para os dons de liderança, tão necessários à edificação do Corpo - pastores, mestres, evangelistas etc. (Ef 4.11) -, mas também fala de cada parte, de cada um. Eu tenho visto muitos que são esse “cada um” a que Paulo se refere. Assim como os líderes, todos os cooperadores são necessários para o crescimento em tudo. Não se trata de um crescimento que se mede apenas pelo número de pessoas. O apóstolo diz: “...seguindo a verdade em amor, cresçamos em tudo naquele que é a cabeça, Cristo, de quem todo o corpo, bem-ajustado e consolidado pelo auxílio de toda junta, segundo a justa cooperação de cada parte, efetua o seu próprio aumento para a edificação de si mesmo em amor” (Ef 4.15-16). Vejam: o crescimento é “naquele que é a cabeça, Cristo”.
+
+Sim, é sempre por causa dEle, o Cristo, a Cabeça da Igreja. Cada parte encontra nEle sua inspiração. Ele é a nossa motivação, e sem Ele nada podemos fazer (Jo 15.5). O trabalho de um grupo de irmãos é sempre benéfico para todos quando cada parte faz a sua parte. Esse é o “corpo, bem-ajustado e consolidado”. Quando é assim, Paulo vai dizer que a igreja, que é o Corpo de Cristo, “efetua o seu próprio aumento para a edificação de si mesmo em amor” (Ef 4.16c).
+
+Queridos, nós temos, entre nós, tudo de que precisamos para cumprirmos o que nos cabe, pois Cristo está conosco, provendo-nos de todos os dons, segundo a operação do Seu Espírito. Temos um só “Deus e Pai de todos, o qual é sobre todos, age por meio de todos e está em todos” (Ef 4.6).`,
+    });
+    Object.assign(x.p2, {
+      rotulo: "Segunda pastoral", titulo: "Tudo novamente e os planos", autor: "Pr. Hilário José",
+      texto: `Já no próximo domingo tudo inicia novamente. Muito trabalho para todo um ano. E assim vamos testemunhando o cuidado de Deus. Espero, lá no final de 2027, olhar o caminho percorrido e ser grato pelo avanço da obra de Deus por intermédio do nosso serviço. Assim, planejo.
+
+Não é proibido fazer planos. Tenho pensado em alguns novos projetos. Mas é preciso que Deus os revise. Preste atenção ao texto de Provérbios: “O coração do homem pode fazer planos, mas a resposta certa dos lábios vem do Senhor. Todos os caminhos do homem são puros aos seus olhos, mas o Senhor pesa o espírito. Confia ao Senhor as tuas obras, e os teus desígnios serão estabelecidos” (Pv 16.1-3).
+
+Vejamos que há permissão para planejarmos a vida; porém, há um cuidado: é necessário submeter os planos a Deus. Isto porque Ele é quem tem a resposta certa - vem dEle. Precisamos falar com Deus sobre o que pretendemos, e isto se faz em oração e espera pela resposta.
+
+O homem nem sempre vê tudo. Quando desejamos algo, mergulhamos no fazer, que nem sempre passou pelo crivo de Deus. Isto é porque não somos capazes de ver todas as coisas, as impurezas, as partes turvas do processo. Nem tudo é tão límpido. Mas Deus, sim, tem o poder de pesar o espírito das coisas. Como uma balança de precisão, assim é o nosso Deus. Somente Ele é capaz de nos orientar para acertarmos o que não está de acordo com o que é puro e agradável a Ele. Portanto, deixe Deus julgar seus planos, segundo a Sua justiça, não a dos homens sujeitos ao pecado e às imprecisões da vida.
+
+É claro que para submetermos nossos planos a Deus precisamos confiar nEle. Por isso, Salomão nos exorta a essa confiança em nossas obras, a fim de que nossos desejos sejam estabelecidos. É questão de confiança.
+
+Lembro que no início da vida, ao realizar uma tarefa de casa, pedia que minha mãe revisasse. Se estivesse tudo bem, então, sentia-me seguro para entregar a tarefa à professora. Se minha mãe dissesse estar tudo ok, então, eu ficava tranquilo e saía para brincar.
+
+Assim é também com Deus. Não há nada melhor. A gente fica seguro, sabendo que Aquele que a tudo vê avaliou nossos planos; dirigiu nossos passos; pesou o espírito das coisas para, enfim, termos nossos desígnios estabelecidos.
+
+Vem aí mais um ano e muito a fazer. Por dias e mais dias teremos que decidir muitas coisas. Será muito bom se não errarmos; se não sofrermos retrocessos e, ainda, as dores dos erros cometidos porque não confiamos os nossos planos ao Senhor.
+
+Que Deus esteja conosco em todos os dias de 2027. Sobretudo, confiemos nEle.`,
+    });
+    x.avisos.itens = avisos([
+      ["Feliz Ano Novo!", "O Pr. Hilário José e sua família desejam a todos os irmãos um bem-aventurado 2027, debaixo da graça do nosso Deus."],
+      ["Adolescentes", "Elegeram a diretoria para 2027: **Presidente**: Giovanna Fernandes; **Vice-Pres.**: Bernardo Silva; **Secret.**: Isaac Pinzan; **Tes.**: Mel Melo."],
+      ["Posse", "No primeiro dia do ano, todos os eleitos e designados para os diversos cargos e funções estarão automaticamente empossados. No primeiro boletim do ano, serão divulgados cada cargo, função e o responsável. Bom trabalho a todos."],
+      ["Mudanças (I)", "O boletim dominical e outras informações sobre nossa igreja terão nova versão visual/virtual, a fim de melhor divulgarmos nossos ministérios."],
+      ["Mudanças (II)", "Para atender a essas mudanças, líderes de todos os setores da igreja serão demandados para atualizar seus conteúdos de interesse geral e público. Contamos com a cooperação de todos."],
+      ["Mudanças (III)", "Nossa gratidão aos irmãos Sem. Renan Bonacorso e Albert Junior, que estão trabalhando no propósito de melhor divulgarmos a Palavra de Deus no mundo virtual."],
+      ["O último culto do ano (I)", "Será na próxima quinta-feira, 19h. Logo após, teremos nosso jantar, como sempre, por adesão. Já circula uma lista do que será necessário trazer por família. O evento é organizado pelas diaconisas da igreja."],
+      ["O último culto do ano (II)", "Nele, ocorre aquele momento dos testemunhos, que são muito edificantes para a igreja. Mas não deixe de antecipar seu desejo de participar ao Pr. Aluízio Lourenço, que será o dirigente do culto."],
+      ["Retiro de Carnaval", "Já fez sua inscrição ou confirmou sua participação? Não deixe para em cima da hora. Fale com o Pr. Aluízio ou Talita Lourenço e saiba mais a respeito."],
+      ["Motivos de oração", "Dc. José Alves, internado em clínica de atenção permanente. Pelos demais idosos enfermos: Tereza Graça, Lourdes Rodrigues e Aryette Machado. Por novos casos médicos entre idosos: a mãe do Paulo Lima, ainda internada no Recife-PE; o pai do Luciano Paz; a mãe da Dca. Vera Nascimento, após tombo e fratura do fêmur; e a mãe e a tia da Daiane Tolentino, após acidente de carro em Anápolis-GO. Oremos permanentemente pelos projetos missionários da Igreja, constantes da última página deste boletim, e seus responsáveis e famílias.", "caixa"],
+    ]);
+    x.escala.linhas = linhasEscala([
+      ["Pregador(a) da manhã", "Pb. Lucas Graça", "Pr. Hilário José"],
+      ["Preg./Dir. Culto Infantil 9h", "Pr. Hilário José", "Pr. Aluízio/Talita"],
+      ["Pregador(a) da noite", "Pr. César Donizete", "Pr. Hilário José"],
+      ["Dirigente da noite", "Pr. Hilário José", "Pr. Hilário José"],
+      ["Oficial de Plantão", "Pb. Jorge Bonacorso", "Dca. Selma Silva"],
+      ["Operador de Som", "Mirelly Belo", "Ernesto Pinzan"],
+      ["Portaria/Recepção", "Giovanna Fernandes", "Isaac Pinzan"],
+    ]);
+    x.escala.porteiros = porteiros(["Liliane Graça", "Dani Morais", "Dina Bonacorso", "Lina Gusmão", "Lívea Santos", "Dca. Rafaela A."]);
+    x.semana.linhas = semanaLinhas([
+      ["Preletor/Pregador", "Pr. Hilário José", "Recesso"], ["Dirigente da Oração", "Dca. Vera Nascimento", "Recesso"],
+      ["Dirigente do Louvor", "Min. Louvor", "Recesso"], ["Operador de Som/Mult.", "Por escala", "Recesso"],
+    ]);
+    x.agenda.grupos = [
+      { id: id("g"), titulo: "DEZEMBRO", itens: itensAgenda([
+        ["31 (qui)", "19h", "Culto de Encerramento do Ano"],
+      ]) },
+      { id: id("g"), titulo: "JANEIRO 2027", itens: itensAgenda([
+        ["1º (sex)", "-", "Feriado de Ano Novo"], ["3 (dom)", "19h", "Culto e Ceia do Senhor (vespertino)"],
+        ["17 (dom)", "9h", "Culto e Ceia do Senhor (matutino)"], ["17 (dom)", "-", "Domingo Machado - Missionário"],
+        ["24 (dom)", "-", "Domingo da Assistência Social"],
+      ]) },
+      { id: id("g"), titulo: "FEVEREIRO", itens: itensAgenda([
+        ["6 (sab)", "-", "Retiro Espiritual (trabalho externo)"], ["7 (dom)", "19h", "Culto e Ceia do Senhor (vespertino)"],
+        ["21 (dom)", "9h", "Culto e Ceia do Senhor (matutino)"], ["21 (dom)", "-", "Domingo Machado - Missionário"],
+        ["25 (qui)", "19h", "Assembleia de Membros (videoconferência)"], ["28 (dom)", "-", "Domingo da Assistência Social"],
+      ]) },
+    ];
+    anivDezembro(b);
+  });
+
   const b20 = semana("2026-12-20", (b, x) => {
     b.versiculo = "...é que hoje vos nasceu, na cidade de Davi, o Salvador, que é Cristo, o Senhor.";
     b.versiculoRef = "Lucas 2.11";
@@ -509,5 +586,5 @@ Num tempo em que tanto se pergunta como somos vistos pelos outros, o exemplo de 
     ];
   });
 
-  return [b20, b13, b06, b29, b22, b15, b08];
+  return [b27, b20, b13, b06, b29, b22, b15, b08];
 }
