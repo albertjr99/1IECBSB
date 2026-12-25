@@ -2,18 +2,20 @@
 import * as WebBrowser from "expo-web-browser";
 import { useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { ChevronRight, FileDown, Share2 } from "lucide-react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { BookOpen, ChevronRight, FileDown, LayoutList, Share2 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PanResponder, Pressable, ScrollView, Share, Text, View, type ScrollViewInstance } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { Aviso, Carregando, Logo, Marcado, T } from "@/componentes/ui";
+import { Livro } from "@/componentes/Livro";
 import { Tela } from "@/componentes/ui";
 import { API, chamar } from "@/lib/api";
 import { gravarCache, lerCache } from "@/lib/cache";
 import { CRUZ } from "@/lib/marca";
 import { AZUL, F, NOITE, useTema } from "@/lib/tema";
 import type { Bloco, Boletim } from "@/lib/tipos";
-import { dataPorExtenso } from "@/lib/util";
+import { dataBR, dataPorExtenso } from "@/lib/util";
 
 const paragrafos = (t: string) => t.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 const limpo = (t: string) => (t ?? "").replace(/\*+/g, "").trim();
@@ -183,18 +185,59 @@ export default function TelaBoletim() {
     chamar<Boletim | null>("boletim", { data }).then((r) => { setB(r); if (r) gravarCache(`boletim:${data}`, r); }).catch((e) => setErro(e.message));
   }, [data]);
   const link = `${API}/boletim/${data}`;
+  // modo livreto (páginas viradas para o lado) ou por seções; a escolha fica guardada
+  const [livreto, setLivreto] = useState(false);
+  useEffect(() => { AsyncStorage.getItem("boletim:modo").then((v) => setLivreto(v === "livreto")).catch(() => {}); }, []);
+  const trocar = () => { const n = !livreto; setLivreto(n); AsyncStorage.setItem("boletim:modo", n ? "livreto" : "secoes").catch(() => {}); Haptics.selectionAsync().catch(() => {}); };
   return (
-    <Tela voltar titulo="Boletim" fundo={c.sup} semRolagem direita={
+    <Tela voltar titulo="Boletim" fundo={livreto ? c.fundo : c.sup} semRolagem direita={
       <View style={{ flexDirection: "row" }}>
+        <Pressable hitSlop={8} onPress={trocar} accessibilityLabel={livreto ? "Ler por seções" : "Ler como livreto"} style={{ padding: 8 }}>{livreto ? <LayoutList size={21} color={c.azul} /> : <BookOpen size={21} color={c.azul} />}</Pressable>
         <Pressable hitSlop={8} onPress={() => WebBrowser.openBrowserAsync(`${API}/api/boletim/${data}/pdf`, { toolbarColor: AZUL })} style={{ padding: 8 }}><FileDown size={21} color={c.azul} /></Pressable>
         <Pressable hitSlop={8} onPress={() => Share.share({ message: `Boletim da 1ª IEC Brasília — ${dataPorExtenso(data)}\n${link}` })} style={{ padding: 8 }}><Share2 size={21} color={c.azul} /></Pressable>
       </View>
     }>
       {b === undefined ? (erro ? <Aviso texto={erro} /> : <Carregando />) : !b ? <Aviso texto="Boletim não encontrado." /> : (
-        <EmPartes b={b} />
+        livreto ? <Livreto b={b} /> : <EmPartes b={b} />
       )}
     </Tela>
   );
+}
+
+/** Capa: logo, data e o versículo "Martelando a Palavra". */
+function Capa({ b }: { b: Boletim }) {
+  const { c, letra } = useTema();
+  return (
+    <View>
+      <View style={{ padding: 20, paddingTop: 22, gap: 6, borderBottomWidth: 3, borderBottomColor: AZUL }}>
+        <Logo largura={200} negativo={c.escuro} />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12 }}>
+          <SvgXml xml={CRUZ} width={7} height={13} />
+          <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2.3, textTransform: "uppercase", color: c.azul }}>{b.titulo}</Text>
+        </View>
+        <Text style={{ fontFamily: F.negrito, fontSize: 22, color: c.escuro ? c.texto : AZUL }}>{dataPorExtenso(b.data)}</Text>
+      </View>
+      {b.versiculo ? (
+        <View style={{ margin: 16, padding: 18, backgroundColor: c.escuro ? NOITE : AZUL, gap: 10 }}>
+          <Text style={{ fontFamily: F.negrito, fontSize: 10, letterSpacing: 2.4, textTransform: "uppercase", color: "#D9E6EF" }}>Martelando a Palavra</Text>
+          <Text style={{ fontFamily: F.verso, fontSize: 19 * letra, lineHeight: 29 * letra, color: "#fff" }}>“{b.versiculo}”</Text>
+          {b.versiculoRef ? <Text style={{ fontFamily: F.negrito, fontSize: 10.5, letterSpacing: 2, textTransform: "uppercase", color: "#fff" }}>{b.versiculoRef}</Text> : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Livreto: a capa e as páginas do boletim impresso, viradas para o lado. */
+function Livreto({ b }: { b: Boletim }) {
+  const folhas = [
+    { conteudo: <ScrollView contentContainerStyle={{ paddingBottom: 12 }}><Capa b={b} /></ScrollView> },
+    ...b.paginas.filter((p) => p.blocos.length).map((p) => ({
+      cabecalho: `Boletim · ${dataBR(b.data)}`,
+      conteudo: <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>{p.blocos.map((bl) => <View key={bl.id} style={{ marginTop: -1 }}><BlocoLeitura b={bl} /></View>)}</ScrollView>,
+    })),
+  ];
+  return <Livro folhas={folhas} rodape="1ª IEC Brasília" />;
 }
 
 function EmPartes({ b }: { b: Boletim }) {

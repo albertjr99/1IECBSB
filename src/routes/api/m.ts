@@ -45,6 +45,7 @@ const ACOES: Record<string, Acao> = {
   async senha(d) { const { appDefinirSenha } = await import("@/lib/api-app"); return appDefinirSenha({ data: d }); },
   async perfil(d) { const { appAtualizarPerfil } = await import("@/lib/api-app"); return appAtualizarPerfil({ data: d }); },
   async inicio() { const { appInicio } = await import("@/lib/api-app"); return appInicio(); },
+  async devocional(d) { const { mesDevocional } = await import("@/server/devocional"); return mesDevocional(d?.mes); },
   async hinos() { const { appHinos } = await import("@/lib/api-app"); return appHinos(); },
   async contribuir() { const { appContribuir } = await import("@/lib/api-app"); return appContribuir(); },
   async entrarReuniao(d) { const { appEntrarReuniao } = await import("@/lib/api-app"); return appEntrarReuniao({ data: d }); },

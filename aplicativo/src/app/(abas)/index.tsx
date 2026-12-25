@@ -21,6 +21,7 @@ import { dataBR, hojeBrasilia, primeiroNome, quando, saudacao } from "@/lib/util
 import { CartaoAniversario, FestaAniversario } from "@/componentes/Aniversario";
 import { AvisoNovoEndereco } from "@/componentes/NovoEndereco";
 import { agendarParabens, fazAniversarioEm } from "@/lib/aniversario";
+import { CartaoDevocional } from "@/componentes/CartaoDevocional";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const LIVROS = (require("../../dados/indice-biblia.json") as { livros: { id: string; nome: string }[] }).livros;
@@ -190,6 +191,8 @@ export default function TelaInicio() {
           <ChevronRight color={c.suave} size={20} />
         </Cartao>
       ) : null}
+
+      <CartaoDevocional />
 
       {d?.boletim?.pastoral ? (
         <Cartao onPress={() => router.push(`/boletim/${d.boletim!.data}`)} style={{ padding: 18, gap: 6 }}>

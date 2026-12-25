@@ -10,6 +10,8 @@ import { Alert, FlatList, Platform, Pressable, ScrollView, Text, View } from "re
 import { Tela } from "@/componentes/ui";
 import { Degrade, DEG_PROX, M, Ondas, Pilha, sombra1, sombra2 } from "@/componentes/escalas/Pecas";
 import { GrupoLeitura, PreviaGrupo, useGrupoLeitura } from "@/componentes/LeituraGrupo";
+import { CartaoDevocional } from "@/componentes/CartaoDevocional";
+import { periodoAgora } from "@/lib/devocional";
 import { INICIO_ANUAL, PLANOS, ajustarCalendario, chaveCap, comecarPlano, definirLembrete, diasDoPlano, hojeBR, marcarCapitulo, nomeCap, pararPlano, situacao, textoDoDia, usePlanoLeitura, type Cap } from "@/lib/leitura";
 import { F, useTema } from "@/lib/tema";
 
@@ -264,6 +266,8 @@ export default function Leitura() {
             );
           })}
         </View>
+
+        {diaFeito && idxSel === s.idx ? <View style={{ marginHorizontal: 18 }}><CartaoDevocional convite={periodoAgora() === "manha" ? "Continue com a meditação desta manhã" : "Continue com a meditação desta noite"} /></View> : null}
 
         <View style={{ marginHorizontal: 18, marginTop: 6 }}><GrupoLeitura g={grupo} /></View>
 

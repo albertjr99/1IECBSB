@@ -86,6 +86,8 @@ export default function Mais() {
             <Linha icone={ic(Network)} titulo="Ministérios e escalas" sub="Equipes, funções, liderança e escalas de todos os ministérios" onPress={() => router.push("/ministerios")} />
           </>
         ) : null}
+        <Separador />
+        <Linha icone={ic(SunMoon)} titulo="Dia e Noite com Spurgeon" sub="Uma meditação pela manhã e outra à noite" onPress={() => router.push("/devocional")} />
       </Cartao>
 
       <Sobre style={{ marginTop: 6 }}>Aparência</Sobre>
