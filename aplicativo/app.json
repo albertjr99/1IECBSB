@@ -3,7 +3,7 @@
     "name": "IEC de Brasília",
     "slug": "iecb-membros",
     "scheme": "iecb",
-    "version": "1.40.1",
+    "version": "1.40.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,7 @@
     "description": "Aplicativo dos membros da Primeira Igreja Evangélica Congregacional de Brasília.",
     "ios": {
       "bundleIdentifier": "br.org.iecbrasilia.membros",
-      "buildNumber": "64",
+      "buildNumber": "65",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
@@ -29,7 +29,7 @@
     },
     "android": {
       "package": "iecbrasilia.app",
-      "versionCode": 64,
+      "versionCode": 65,
       "adaptiveIcon": {
         "backgroundColor": "#00436F",
         "foregroundImage": "./assets/android-icon-foreground.png",
