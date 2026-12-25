@@ -89,7 +89,7 @@ export const lidaHoje = (lida: (iso: string, p: Periodo) => boolean, p = periodo
 export type ModoLeitura = "livro" | "rolagem";
 const CHAVE_MODO = "devocional:modo";
 export async function lerModo(): Promise<ModoLeitura> {
-  try { return ((await AsyncStorage.getItem(CHAVE_MODO)) as ModoLeitura) || "livro"; } catch { return "livro"; }
+  try { return ((await AsyncStorage.getItem(CHAVE_MODO)) as ModoLeitura) || "rolagem"; } catch { return "rolagem"; }
 }
 export const gravarModo = (m: ModoLeitura) => AsyncStorage.setItem(CHAVE_MODO, m).catch(() => {});
 

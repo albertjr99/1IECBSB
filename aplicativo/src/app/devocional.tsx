@@ -6,8 +6,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams } from "expo-router";
 import { AlignLeft, Bell, BookOpen, CalendarDays, Check, ChevronLeft, ChevronRight, Moon, Share2, Sun } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
-import { Platform, Pressable, ScrollView, Share, Text, View, type TextStyle } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Platform, Pressable, ScrollView, Share, Text, View, type ScrollViewInstance, type TextStyle } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { Calendario } from "@/componentes/Calendario";
 import { Folha, Rotulo } from "@/componentes/Folha";
@@ -32,11 +32,12 @@ export default function TelaDevocional() {
   const { c, letra } = useTema();
   const [dia, setDia] = useState(() => (q.data && /^\d{4}-\d{2}-\d{2}$/.test(q.data) ? q.data : hojeBrasilia()));
   const [periodo, setPeriodo] = useState<Periodo>(() => (q.periodo === "manha" || q.periodo === "noite" ? q.periodo : periodoAgora()));
-  const [modo, setModo] = useState<ModoLeitura>(Platform.OS === "web" ? "rolagem" : "livro");
+  const [modo, setModo] = useState<ModoLeitura>("rolagem");
   const [serifa, setSerifa] = useState(true);
   const [calendario, setCalendario] = useState(false);
   const [lembretes, setLembretes] = useState<Lembretes | null>(null);
   const { m, credito, erro, carregando } = useMeditacao(dia, periodo);
+  const irPara = useRef<((p: Periodo) => void) | null>(null);
   const lida = useLidas();
 
   useEffect(() => {
@@ -72,7 +73,7 @@ export default function TelaDevocional() {
             const on = p === periodo;
             const Icone = p === "manha" ? Sun : Moon;
             return (
-              <Pressable key={p} onPress={() => { setPeriodo(p); Haptics.selectionAsync().catch(() => {}); }} accessibilityRole="tab" accessibilityState={{ selected: on }}
+              <Pressable key={p} onPress={() => { setPeriodo(p); Haptics.selectionAsync().catch(() => {}); if (modo === "rolagem") irPara.current?.(p); }} accessibilityRole="tab" accessibilityState={{ selected: on }}
                 style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 9, borderRadius: 999, backgroundColor: on ? (c.escuro && p === "noite" ? NOITE : AZUL) : "transparent" }}>
                 <Icone size={16} color={on ? "#fff" : c.suave} />
                 <Text style={{ fontFamily: F.negrito, fontSize: 12, letterSpacing: 1.2, textTransform: "uppercase", color: on ? "#fff" : c.suave }}>{NOME_PERIODO[p]}</Text>
@@ -92,18 +93,12 @@ export default function TelaDevocional() {
       </View>
 
       <View style={{ flex: 1 }}>
-        {carregando && !m ? <Carregando /> : erro && !m ? <Aviso texto={erro} /> : !m ? (
+        {modo === "rolagem" ? (
+          <DiaEmRolagem key={dia} dia={dia} inicio={periodo} serifa={serifa} registrar={(f) => { irPara.current = f; }} aoVer={setPeriodo} proximoDia={() => { setDia(passo(dia, 1)); setPeriodo("manha"); }} />
+        ) : carregando && !m ? <Carregando /> : erro && !m ? <Aviso texto={erro} /> : !m ? (
           <Aviso texto="Esta meditação ainda está sendo preparada. Volte em breve." />
-        ) : modo === "livro" ? (
-          <ComoLivro key={`${dia}-${periodo}-${letra}-${serifa}`} m={m} dia={dia} serifa={serifa} credito={credito} feita={feita} seguinte={seguinte} />
         ) : (
-          <ScrollView key={`${dia}-${periodo}`} contentContainerStyle={{ padding: 14, paddingBottom: 60 }}>
-            <View style={{ backgroundColor: c.sup, borderRadius: 18, borderWidth: 1, borderColor: c.borda, padding: 22, gap: 14 }}>
-              <Abertura m={m} dia={dia} />
-              {m.paragrafos.map((p, i) => <Paragrafo key={i} p={p} serifa={serifa} />)}
-              <Fim m={m} dia={dia} credito={credito} feita={feita} seguinte={seguinte} />
-            </View>
-          </ScrollView>
+          <ComoLivro key={`${dia}-${periodo}-${letra}-${serifa}`} m={m} dia={dia} serifa={serifa} credito={credito} feita={feita} seguinte={seguinte} />
         )}
       </View>
 
@@ -163,6 +158,48 @@ function Fim({ m, dia, credito, feita, seguinte }: { m: Meditacao; dia: string; 
       </Pressable>
       <Text style={{ fontFamily: F.regular, fontSize: 11, color: c.suave, textAlign: "center" }}>{TITULO_DEVOCIONAL}{"\n"}{credito}</Text>
     </View>
+  );
+}
+
+/* ---------- rolagem: o cartão da manhã e, abaixo, o da noite ---------- */
+
+function DiaEmRolagem({ dia, inicio, serifa, registrar, aoVer, proximoDia }: {
+  dia: string; inicio: Periodo; serifa: boolean;
+  registrar: (f: ((p: Periodo) => void) | null) => void;
+  aoVer: (p: Periodo) => void; proximoDia: () => void;
+}) {
+  const { c } = useTema();
+  const manha = useMeditacao(dia, "manha");
+  const noite = useMeditacao(dia, "noite");
+  const lida = useLidas();
+  const rolagem = useRef<ScrollViewInstance>(null);
+  const yNoite = useRef(0);
+  const jaFoi = useRef(false);
+  const ir = (p: Periodo) => rolagem.current?.scrollTo({ y: p === "noite" ? yNoite.current - 8 : 0, animated: true });
+  useEffect(() => { registrar(ir); return () => registrar(null); }); // eslint-disable-line react-hooks/exhaustive-deps
+  if ((manha.carregando && !manha.m) || (noite.carregando && !noite.m)) return <Carregando />;
+  if (!manha.m && !noite.m) return <Aviso texto={manha.erro || noite.erro || "Esta meditação ainda está sendo preparada. Volte em breve."} />;
+  const cartao = (m: Meditacao, credito: string, depois: () => void) => (
+    <View style={{ backgroundColor: c.sup, borderRadius: 18, borderWidth: 1, borderColor: c.borda, padding: 22, gap: 14 }}>
+      <Abertura m={m} dia={dia} />
+      {m.paragrafos.map((p, i) => <Paragrafo key={i} p={p} serifa={serifa} />)}
+      <Fim m={m} dia={dia} credito={credito} feita={lida(dia, m.periodo)} seguinte={depois} />
+    </View>
+  );
+  return (
+    <ScrollView ref={rolagem} contentContainerStyle={{ padding: 14, paddingBottom: 60, gap: 18 }} scrollEventThrottle={64}
+      onScroll={(e) => { const y = e.nativeEvent.contentOffset.y; if (yNoite.current) aoVer(y + 200 >= yNoite.current ? "noite" : "manha"); }}>
+      {/* eslint-disable-next-line react-hooks/refs -- só lê a posição ao tocar */}
+      {manha.m ? cartao(manha.m, manha.credito, () => ir("noite")) : null}
+      {noite.m ? (
+        <View onLayout={(e) => {
+          yNoite.current = e.nativeEvent.layout.y;
+          if (!jaFoi.current) { jaFoi.current = true; if (inicio === "noite") requestAnimationFrame(() => rolagem.current?.scrollTo({ y: yNoite.current - 8, animated: false })); }
+        }}>
+          {cartao(noite.m, noite.credito, proximoDia)}
+        </View>
+      ) : null}
+    </ScrollView>
   );
 }
 
