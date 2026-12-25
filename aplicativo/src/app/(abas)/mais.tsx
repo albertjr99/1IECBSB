@@ -44,32 +44,20 @@ export default function Mais() {
         </View>
       </Pressable>
 
+      <Sobre style={{ marginTop: 6 }}>Palavra</Sobre>
       <Cartao>
-        <Linha icone={ic(UserRound)} titulo="Meus dados e foto" onPress={() => router.push("/perfil")} />
+        <Linha icone={ic(BookOpen)} titulo="Leitura anual" sub="A Bíblia em um ano, junto com a igreja" onPress={() => router.push("/leitura")} />
+        <Separador />
+        <Linha icone={ic(SunMoon)} titulo="Dia e Noite com Spurgeon" sub="Uma meditação pela manhã e outra à noite" onPress={() => router.push("/devocional")} />
         <Separador />
         <Linha icone={ic(Bookmark)} titulo="Versículos guardados" sub={`${membro.favoritos.versos.length} versículo(s)`} onPress={() => router.push("/favoritos")} />
-        <Separador />
-        <Linha icone={ic(HandHeart)} titulo="Dízimos e ofertas" sub={Platform.OS === "ios" ? "Abre a página de contribuição do site" : "Pix da igreja, com o valor que você escolher"} onPress={() => router.push("/ofertar")} />
-        <Separador />
+      </Cartao>
+
+      <Sobre style={{ marginTop: 6 }}>Vida da igreja</Sobre>
+      <Cartao>
         <Linha icone={ic(FileText)} titulo="Boletins" sub="Os boletins dominicais" onPress={() => router.push("/boletins")} />
         <Separador />
         <Linha icone={ic(Church)} titulo="A igreja" sub="Programação, eventos e contatos" onPress={() => router.push("/igreja")} />
-        <Separador />
-        <Linha icone={ic(Sparkles)} titulo="Conhecer o app" sub="Tour rápido por todas as funções" onPress={() => abrirTour("manual")} />
-        <Separador />
-        <Linha icone={ic(BookOpen)} titulo="Leitura anual" sub="A Bíblia em um ano, junto com a igreja" onPress={() => router.push("/leitura")} />
-        <Separador />
-        {pastor
-          ? <Linha icone={ic(Briefcase)} titulo="Meu gabinete" sub="Pedidos, agenda, horários de atendimento e folgas" onPress={() => router.push("/gabinete/pastor")} />
-          : <Linha icone={ic(Briefcase)} titulo="Gabinete pastoral" sub="Marque uma conversa com o pastor" onPress={() => router.push("/gabinete")} />}
-        <Separador />
-        <Linha icone={ic(Vote)} titulo="Votações" sub="As votações de que você participa" onPress={() => router.push("/votacoes")} />
-        {cadastros !== null ? (
-          <>
-            <Separador />
-            <Linha icone={ic(UserPlus)} titulo="Cadastros no app" sub={cadastros ? `${cadastros} esperando aprovação` : "Aprovar quem pede acesso"} onPress={() => router.push("/cadastros")} />
-          </>
-        ) : null}
         <Separador />
         <Linha icone={ic(Ticket)} titulo="Minhas inscrições" sub="Ingressos de retiros, congressos e eventos" onPress={() => router.push("/inscricoes")} />
         <Separador />
@@ -80,15 +68,33 @@ export default function Mais() {
             <Linha icone={ic(GraduationCap)} titulo="Escola Bíblica (EBD)" sub="Presença do domingo, minha sala e a lição" onPress={() => router.push("/ebd")} />
           </>
         ) : null}
-        {admin ? (
+        <Separador />
+        <Linha icone={ic(Vote)} titulo="Votações" sub="As votações de que você participa" onPress={() => router.push("/votacoes")} />
+      </Cartao>
+
+      <Sobre style={{ marginTop: 6 }}>Cuidado e contribuição</Sobre>
+      <Cartao>
+        {!pastor ? (
           <>
+            <Linha icone={ic(Briefcase)} titulo="Gabinete pastoral" sub="Marque uma conversa com o pastor" onPress={() => router.push("/gabinete")} />
             <Separador />
-            <Linha icone={ic(Network)} titulo="Ministérios e escalas" sub="Equipes, funções, liderança e escalas de todos os ministérios" onPress={() => router.push("/ministerios")} />
           </>
         ) : null}
-        <Separador />
-        <Linha icone={ic(SunMoon)} titulo="Dia e Noite com Spurgeon" sub="Uma meditação pela manhã e outra à noite" onPress={() => router.push("/devocional")} />
+        <Linha icone={ic(HandHeart)} titulo="Dízimos e ofertas" sub={Platform.OS === "ios" ? "Abre a página de contribuição do site" : "Pix da igreja, com o valor que você escolher"} onPress={() => router.push("/ofertar")} />
       </Cartao>
+
+      {pastor || cadastros !== null || admin ? (
+        <>
+          <Sobre style={{ marginTop: 6 }}>Liderança</Sobre>
+          <Cartao>
+            {[
+              pastor ? <Linha key="gab" icone={ic(Briefcase)} titulo="Meu gabinete" sub="Pedidos, agenda, horários de atendimento e folgas" onPress={() => router.push("/gabinete/pastor")} /> : null,
+              cadastros !== null ? <Linha key="cad" icone={ic(UserPlus)} titulo="Cadastros no app" sub={cadastros ? `${cadastros} esperando aprovação` : "Aprovar quem pede acesso"} onPress={() => router.push("/cadastros")} /> : null,
+              admin ? <Linha key="min" icone={ic(Network)} titulo="Ministérios e escalas" sub="Equipes, funções, liderança e escalas de todos os ministérios" onPress={() => router.push("/ministerios")} /> : null,
+            ].filter(Boolean).flatMap((l, i) => (i ? [<Separador key={`s${i}`} />, l] : [l]))}
+          </Cartao>
+        </>
+      ) : null}
 
       <Sobre style={{ marginTop: 6 }}>Aparência</Sobre>
       <Cartao style={{ padding: 16, gap: 16 }}>
@@ -116,6 +122,8 @@ export default function Mais() {
 
       <Sobre style={{ marginTop: 6 }}>Conta</Sobre>
       <Cartao>
+        <Linha icone={ic(UserRound)} titulo="Meus dados e foto" onPress={() => router.push("/perfil")} />
+        <Separador />
 {bio?.ok ? (
           <>
             <Linha icone={ic(Fingerprint)} titulo={`Entrar com ${bio.nome}`} sub={bioLigada ? "Ativado: o app abre com a sua biometria" : "Entre sem digitar a senha"} direita={<Switch value={bioLigada} onValueChange={alternarBio} trackColor={{ true: AZUL }} />} />
@@ -125,6 +133,8 @@ export default function Mais() {
         <Linha icone={ic(KeyRound)} titulo="Trocar senha" onPress={() => router.push("/perfil?senha=1")} />
         <Separador />
         <Linha icone={ic(Shield)} titulo="Privacidade" onPress={() => WebBrowser.openBrowserAsync(`${API}/privacidade`, { toolbarColor: AZUL })} />
+        <Separador />
+        <Linha icone={ic(Sparkles)} titulo="Conhecer o app" sub="Tour rápido por todas as funções" onPress={() => abrirTour("manual")} />
         <Separador />
         <Linha icone={ic(LogOut)} titulo="Sair" onPress={() => Alert.alert("Sair", "Deseja sair do aplicativo?", [{ text: "Cancelar", style: "cancel" }, { text: "Sair", style: "destructive", onPress: () => sair() }])} />
         <Separador />
