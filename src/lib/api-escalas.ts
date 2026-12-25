@@ -513,6 +513,11 @@ export const escExcluir = createServerFn({ method: "POST" })
     if (!e) return { ok: true };
     const { m } = await exigirLider(e.ministerioId, eu.id);
     await gravarEscalas(l.filter((x) => x.id !== e.id));
+    // fica no registro de atividades qual escala foi apagada e por quem
+    const { registrar } = await import("../server/armazem");
+    const b = new Date(Date.parse(e.inicio) - 3 * 3600e3);
+    const quando = `${String(b.getUTCDate()).padStart(2, "0")}/${String(b.getUTCMonth() + 1).padStart(2, "0")}/${b.getUTCFullYear()} ${String(b.getUTCHours()).padStart(2, "0")}h${String(b.getUTCMinutes()).padStart(2, "0")}`;
+    await registrar(eu.nome, "Excluiu a escala", `${m.nome}: ${e.titulo}, ${quando} (${e.situacao}, ${e.vagas.filter((v) => v.membroId).length} pessoa(s))`).catch(() => {});
     if (e.serieId) {
       // não deixa a série recriar a data apagada
       const ss = await lerSeries();

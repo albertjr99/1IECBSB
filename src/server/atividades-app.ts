@@ -152,6 +152,7 @@ async function descrever(acao: string, d: Record<string, unknown>, r: unknown): 
     case "trocaResponder": return [d.aceitar ? "Aceitou uma troca de escala" : "Recusou uma troca de escala", await sobreEscala(s(d.id))];
     case "escalaSalvar": return ["Salvou uma escala (liderança)", s(d.titulo)];
     case "escalaExcluir": return ["Excluiu uma escala (liderança)", ""];
+    case "demoBloqueada": return ["Conta de demonstração tentou alterar algo (bloqueado)", s(d.acao)];
     case "serieSalvar": return ["Salvou uma repetição de escalas (liderança)", ""];
     case "serieExcluir": return ["Excluiu uma repetição de escalas (liderança)", ""];
     case "equipe": return ["Mudou a equipe do ministério (liderança)", ""];

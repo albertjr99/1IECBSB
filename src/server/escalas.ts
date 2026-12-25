@@ -121,11 +121,13 @@ export const participa = (m: MinisterioApp, membroId: string) => m.membros.some(
  */
 export async function adminsDoApp(): Promise<string[]> {
   const guardados = await ler<string[]>("app:administradores");
-  if (guardados?.length) return guardados;
   const { lerMembros } = await import("./membros");
   const ativos = (await lerMembros()).filter((m) => m.situacao === "ativo");
   const nome = (m: { nome: string }) => m.nome.trim();
-  return ativos.filter((m) => /^albert\b/i.test(nome(m)) || (/^renan\b/i.test(nome(m)) && /bonacorso/i.test(nome(m)))).map((m) => m.id);
+  // contas de teste (as que a Apple e o Google usam na análise) nunca são administradoras
+  const teste = new Set(ativos.filter((m) => /\bteste\b|demonstra/i.test(nome(m))).map((m) => m.id));
+  if (guardados?.length) return guardados.filter((id) => !teste.has(id));
+  return ativos.filter((m) => !teste.has(m.id) && (/^albert\b/i.test(nome(m)) || (/^renan\b/i.test(nome(m)) && /bonacorso/i.test(nome(m))))).map((m) => m.id);
 }
 export async function ehAdminApp(membroId: string) { return (await adminsDoApp()).includes(membroId); }
 

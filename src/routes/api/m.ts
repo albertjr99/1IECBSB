@@ -236,6 +236,20 @@ async function membroDoVoto(token: string) {
   return eu;
 }
 
+/**
+ * Ações que só leem. A conta de demonstração (nome com "teste" ou "demonstração",
+ * usada pelas lojas na análise e pelo robô de testes do Google) só pode fazer
+ * estas; qualquer outra é recusada antes de chegar ao servidor de dados.
+ */
+const SO_LEITURA = new Set([
+  "sessao", "entrar", "sair", "aparelho", "pushChave", "recuperarPergunta",
+  "inicio", "devocional", "hinos", "contribuir", "eventos", "leituraComunidade", "aoVivo", "sermoes", "leitura",
+  "gabinete", "gabineteAgenda", "gabinetePastor", "minhasInscricoes", "reunioes", "ebd", "ebdLicao",
+  "escalas", "escala", "ministerio", "equipeVer", "repertorio", "repertorioCifra", "repertorioCifraHistorico",
+  "calendario", "participar", "boletins", "boletim", "biblia", "buscarBiblia", "igreja", "cedula",
+]);
+const ehContaDemo = (nome: string) => /\bteste\b|demonstra/i.test(nome);
+
 async function tratar(request: Request) {
   let corpo: { acao?: string; dados?: unknown };
   try { corpo = await request.json(); } catch { return json({ erro: "Pedido inválido." }, 400); }
@@ -258,6 +272,14 @@ async function tratar(request: Request) {
   const { bloqueioDeApk } = await import("@/server/versao-app");
   const apk = await bloqueioDeApk(request, await import("@/server/membros").then((x) => x.membroAtual()).catch(() => null)).catch(() => null);
   if (apk) return json({ ok: false, erro: apk.texto, manutencao: true, titulo: apk.titulo, texto: apk.texto }, 503);
+  // conta de demonstração (a que a Apple e o Google usam na análise): só olha, não muda nada
+  if (!SO_LEITURA.has(corpo.acao!)) {
+    const eu = await import("@/server/membros").then((x) => x.membroAtual()).catch(() => null);
+    if (eu && ehContaDemo(eu.nome)) {
+      await anotarApp("demoBloqueada", { acao: corpo.acao }, null, true, request).catch(() => {});
+      return json({ erro: "Conta de demonstração: esta ação fica desativada para não alterar os dados reais da igreja." }, 400);
+    }
+  }
   try {
     const dados = (await fn(corpo.dados ?? {})) ?? null;
     await anotarApp(corpo.acao!, corpo.dados, dados, true, request); // atividades para a administração
