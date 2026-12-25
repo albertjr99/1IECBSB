@@ -173,6 +173,27 @@ export const resumoAparelhosPainel = createServerFn({ method: "GET" }).handler(a
   return { ativos: l.length, comApp: l.filter((m) => m.aparelhos?.length).length };
 });
 
+/**
+ * Quem está com as notificações ligadas e quem não está, para a liderança
+ * cobrar pessoalmente (WhatsApp). "Ligadas" = há ao menos um aparelho
+ * registrado (Play Store, App Store ou o app pela tela de início).
+ */
+export const notificacoesPainel = createServerFn({ method: "GET" }).handler(async () => {
+  const { exigirAcesso } = await import("../server/auth");
+  const { lerMembros } = await import("../server/membros");
+  const { lerCanaisApp } = await import("../server/atividades-app");
+  await exigirAcesso("membros");
+  const canais = await lerCanaisApp();
+  const tipo = (t: string) => (t.startsWith("fcm:") ? "Android" : t.startsWith("apns:") ? "iPhone" : t.startsWith("web:") ? "Tela de início" : "Outro");
+  const l = (await lerMembros()).filter((m) => m.situacao === "ativo" && !/\bteste\b|demonstra/i.test(m.nome));
+  return l.map((m) => ({
+    id: m.id, nome: m.nome, celular: m.celular,
+    ligadas: [...new Set((m.aparelhos ?? []).map((a) => tipo(a.token)))],
+    canal: canais[m.id]?.canal ?? null,
+    visto: canais[m.id]?.em ?? null,
+  })).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+});
+
 // ─── Fotos de perfil achatadas (iPhone/navegador, antes de 14/12/2026 22h42) ─
 // O app pela tela inicial do iPhone não recortava a foto: a imagem retangular
 // era espremida num quadrado de 320×320. Aqui o painel lista quem parece ter

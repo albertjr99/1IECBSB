@@ -14,6 +14,7 @@ import { gravarCache, lerCache } from "@/lib/cache";
 import { ASSUNTOS, cancelarGabinete, carregarGabinete, quandoGab, responderSugestao, type DadosGabinete, type PedidoGabinete } from "@/lib/gabinete";
 import { F } from "@/lib/tema";
 import { useMembro } from "@/lib/sessao";
+import { LembreteNotificacoes } from "@/componentes/Notificacoes";
 
 const ESTADO: Record<PedidoGabinete["situacao"], [Estado, string]> = {
   aguardando: ["pend", "Aguardando o pastor"], sugerido: ["sug", "O pastor sugeriu outro horário"], confirmado: ["ok", "Confirmado"],
@@ -97,6 +98,7 @@ export default function Gabinete() {
 
   return (
     <Tela titulo="Gabinete pastoral" voltar atualizar={carregar}>
+      <LembreteNotificacoes compacto motivo="Você não fica sabendo quando o pastor responder ou confirmar a conversa." />
       {!d ? (erro ? <Aviso texto={erro} acao={carregar} /> : <Carregando />) : (
         <>
           {d.pastor ? (

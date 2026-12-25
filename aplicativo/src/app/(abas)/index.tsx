@@ -4,7 +4,8 @@ import { BookOpen, BookOpenCheck, Radio, Briefcase, UserPlus, CalendarDays, Chev
 import { DEG_PROX, Degrade } from "@/componentes/escalas/Pecas";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { CartaoBiometria, CartaoNotificacoes } from "@/componentes/AppWeb";
+import { CartaoBiometria } from "@/componentes/AppWeb";
+import { LembreteNotificacoes } from "@/componentes/Notificacoes";
 import { CentralControle } from "@/componentes/CentralControle";
 import { IngressoLinha } from "@/componentes/Ingresso";
 import { ProduzidoPorGratia } from "@/componentes/Gratia";
@@ -60,7 +61,7 @@ export default function TelaInicio() {
       </View>
 
       <CartaoBiometria nome={membro.nome} />
-      <CartaoNotificacoes />
+      <LembreteNotificacoes />
 
       <AvisoNovoEndereco />
       {aniversario ? (

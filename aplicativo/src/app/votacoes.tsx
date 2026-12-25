@@ -9,6 +9,7 @@ import { gravarCache, lerCache } from "@/lib/cache";
 import { carregarParticipacao, type Participacao } from "@/lib/participar";
 import { AZUL, F, RAIO, useTema } from "@/lib/tema";
 import { carregarOrganizar, SITUACAO_APP, type Organizar } from "@/lib/votacoes-org";
+import { LembreteNotificacoes } from "@/componentes/Notificacoes";
 
 export default function Votacoes() {
   const { c } = useTema();
@@ -26,6 +27,7 @@ export default function Votacoes() {
   useFocusEffect(useCallback(() => { carregar(); const t = setInterval(carregar, 45_000); return () => clearInterval(t); }, [carregar]));
   return (
     <Tela titulo="Votações" voltar atualizar={() => { setAtualizando(true); carregar(); }} atualizando={atualizando}>
+      <LembreteNotificacoes compacto motivo="Você não fica sabendo quando uma votação abrir." />
       {org?.pode ? (
         <View style={{ gap: 10 }}>
           <Pressable onPress={() => router.push("/votacao/nova")} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: RAIO, backgroundColor: AZUL, opacity: pressed ? 0.92 : 1 })}>

@@ -4,11 +4,11 @@
  */
 import { FotosAchatadas } from "./FotosAchatadas";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Bell, BookOpen, Check, Copy, Download, KeyRound, Loader2, Music, Pencil, Plus, Search, Send, Smartphone, Trash2, UserCheck, UserX, Users, Video, X } from "lucide-react";
+import { Bell, BellOff, BookOpen, Check, Copy, Download, KeyRound, Loader2, Music, Pencil, Plus, Search, Send, Smartphone, Trash2, UserCheck, UserX, Users, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   listarMembrosPainel, listarReunioesPainel,
-  aprovadoresPainel, aprovadoresSalvar, organizadoresReuniaoPainel, organizadoresReuniaoSalvar, cancelarReuniaoPainel, enviarNotificacaoPainel, removerMembroPainel, resumoAparelhosPainel, versaoAppPainel, versaoAppSalvar, salvarMembroPainel, salvarReuniaoPainel, senhaProvisoriaMembro, situacaoMembroPainel,
+  aprovadoresPainel, aprovadoresSalvar, organizadoresReuniaoPainel, organizadoresReuniaoSalvar, cancelarReuniaoPainel, enviarNotificacaoPainel, removerMembroPainel, resumoAparelhosPainel, notificacoesPainel, versaoAppPainel, versaoAppSalvar, salvarMembroPainel, salvarReuniaoPainel, senhaProvisoriaMembro, situacaoMembroPainel,
 } from "@/lib/api-membros";
 import { importarLivroBibliaPainel, situacaoBibliaPainel } from "@/lib/api-biblia";
 import { SITUACAO_MEMBRO_ROTULO, TIPO_CONTRIBUICAO, linkDaSala, reais, salaAberta, soDigitos, type MembroPublico, type SituacaoMembro } from "@/lib/membros";
@@ -69,6 +69,7 @@ export function ModuloMembros() {
       <AprovacaoPeloApp lista={lista} />
       <OrganizadoresReuniao lista={lista} />
       <EnviarAviso />
+      <NotificacoesDosMembros />
       <VersaoDoApp />
       <BibliaDoApp />
 
@@ -387,6 +388,60 @@ function EnviarAviso() {
             <button onClick={() => setAberto(false)} className="ef-btn ef-btn-fantasma">Cancelar</button>
             <button disabled={indo || !titulo.trim() || !texto.trim() || titulo.length > 60 || texto.length > 240} onClick={enviar} className="ef-btn ef-btn-pri">{indo ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} Enviar para todos</button>
           </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Quem está sem notificações, com WhatsApp e mensagem pronta para a liderança cobrar. */
+function NotificacoesDosMembros() {
+  type Linha = { id: string; nome: string; celular: string; ligadas: string[]; canal: string | null; visto: string | null };
+  const [l, setL] = useState<Linha[] | null>(null);
+  const [aberto, setAberto] = useState(false);
+  const [ver, setVer] = useState<"sem" | "com">("sem");
+  useEffect(() => { notificacoesPainel().then(setL).catch(() => {}); }, []);
+  const com = (l ?? []).filter((m) => m.ligadas.length);
+  const sem = (l ?? []).filter((m) => !m.ligadas.length);
+  const mostrar = ver === "sem" ? sem : com;
+  const primeiro = (n: string) => n.trim().split(/\s+/)[0] ?? "";
+  const msg = (m: Linha) => `Olá, ${primeiro(m.nome)}! Aqui é da 1ª IEC Brasília. As notificações do aplicativo da igreja estão desligadas no seu celular, e é por elas que chegam as suas escalas, o boletim, as votações e os avisos. Para ligar, basta abrir o app (atualizado pela loja) e tocar em "Ativar notificações". Qualquer dúvida, fale com a gente!`;
+  const whats = (m: Linha) => `https://wa.me/55${m.celular.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "")}?text=${encodeURIComponent(msg(m))}`;
+  const dia = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "");
+  return (
+    <section className="ef-peca grid gap-4 px-6 py-5">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+        <div>
+          <p className="ef-h2 flex items-center gap-2"><BellOff size={17} /> Notificações dos membros</p>
+          <p className="mt-1.5 text-[14px] text-p-suave">
+            {l ? `${com.length} de ${l.length} membros ativos estão com as notificações ligadas. ` : ""}
+            Quem está sem notificações não recebe escalas, boletim nem votações. Mande a mensagem pronta pelo WhatsApp.
+          </p>
+        </div>
+        {!aberto && <button onClick={() => setAberto(true)} className="ef-btn ef-btn-sec"><Users size={15} /> Ver quem está sem</button>}
+      </div>
+      {aberto && l && (
+        <div className="grid gap-3">
+          <div className="flex gap-2">
+            <button onClick={() => setVer("sem")} className={`ef-btn ${ver === "sem" ? "ef-btn-pri" : "ef-btn-fantasma"}`}>Sem notificações ({sem.length})</button>
+            <button onClick={() => setVer("com")} className={`ef-btn ${ver === "com" ? "ef-btn-pri" : "ef-btn-fantasma"}`}>Com notificações ({com.length})</button>
+          </div>
+          <ul className="grid divide-y divide-p-borda">
+            {mostrar.map((m) => (
+              <li key={m.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[14.5px] font-semibold">{m.nome}</p>
+                  <p className="text-[12.5px] text-p-suave">
+                    {m.ligadas.length ? `Ligadas: ${m.ligadas.join(", ")}` : m.canal ? `Usa: ${m.canal}${m.visto ? ` · último acesso ${dia(m.visto)}` : ""}` : "Sem acesso registrado ao app"}
+                  </p>
+                </div>
+                {!m.ligadas.length && m.celular ? (
+                  <a href={whats(m)} target="_blank" rel="noreferrer" className="ef-btn ef-btn-sec !h-9 text-[13px]"><Send size={14} /> WhatsApp</a>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-end"><button onClick={() => setAberto(false)} className="ef-btn ef-btn-fantasma">Fechar</button></div>
         </div>
       )}
     </section>

@@ -12,6 +12,7 @@ import { AreaLider } from "@/componentes/escalas/Lider";
 import { Notificar } from "@/componentes/escalas/Notificar";
 import { FolhaM, M } from "@/componentes/escalas/Pecas";
 import { carregarEscalas, sincronizarLembretes, type InicioEscalas } from "@/lib/escalas";
+import { LembreteNotificacoes } from "@/componentes/Notificacoes";
 
 type Area = "escalado" | "lider";
 const CHAVE_AREA = "participar:area";
@@ -66,6 +67,7 @@ export default function Participar() {
 
   return (
     <Tela atualizar={() => { setAtualizando(true); carregar(); }} atualizando={atualizando}>
+      <LembreteNotificacoes compacto motivo="Você não recebe o aviso quando for escalado nem o lembrete antes de servir." />
       <View style={{ gap: 6 }}>
         <Sobre>Igreja</Sobre>
         <Titulo s={28}>Participar</Titulo>
