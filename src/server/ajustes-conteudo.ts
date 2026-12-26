@@ -42,9 +42,19 @@ async function umaVez(marca: string, resumo: string, detalhe: string, ajuste: (c
   await registrar("Sistema", resumo, detalhe);
 }
 
+/** 26/12/2026 (3): foto do Cristian Caixeta Fernandes (1º Tesoureiro). */
+function fotoCristian(c: Conteudo): boolean {
+  const g = (c.lideranca?.grupos ?? []).find((x) => x.id === "diretoria");
+  const m = (g?.membros as Membro[] | undefined)?.find((x) => /cristian caixeta/i.test(x.nome));
+  if (!m) return false;
+  m.foto = "/fotos/cristian-caixeta-fernandes.jpg";
+  return true;
+}
+
 export async function aplicarAjustesConteudo() {
   await aplicarTesoureiro();
   await umaVez("ajuste:fotos-diretoria-2026-12", "Atualizou fotos da diretoria no site", "Pb. Ricardo Rogério D. Santos e Kivo de Souza Pessoa", fotosDiretoria);
+  await umaVez("ajuste:foto-cristian-2026-12", "Atualizou a foto do Cristian no site", "1º Tesoureiro: Cristian Caixeta Fernandes", fotoCristian);
   await umaVez("ajuste:foto-kivo-2-2026-12", "Atualizou a foto do Kivo no site", "Foto com ombros, sem a mão", fotosDiretoria);
 }
 
