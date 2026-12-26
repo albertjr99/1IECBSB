@@ -14,6 +14,7 @@ export const obterConteudoPublico = createServerFn({ method: "GET" }).handler(as
   if (cachePublico && Date.now() - cachePublico.em < 10_000) return cachePublico.c;
   const { ler } = await import("../server/armazem");
   try {
+    await import("../server/ajustes-conteudo").then((x) => x.aplicarAjustesConteudo()).catch((e) => console.error("[conteúdo] ajuste", e));
     const c = completarConteudo(await ler("conteudo:publicado"));
     cachePublico = { em: Date.now(), c };
     return c;

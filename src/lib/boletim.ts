@@ -171,7 +171,7 @@ const EXPEDIENTE = {
   pastoresTitulo: "Pastores",
   pastores: "Hilário José Bispo da Graça\nAluízio Lourenço da Silva Filho (Pr. Aux.)",
   diretoriaTitulo: "Diretoria da Igreja",
-  diretoria: "Pastor-Presidente: Hilário José Bispo da Graça\nVice-Presidente: Pb. Ricardo Rogério D. Santos\nSecretária-Geral: Maria Isabel A. Silva dos Santos\nSecretário do Patrimônio: Pb. Jorge E. S. Bonacorso\n1º Tesoureiro: Cristian Caixeta Fernandes\n2ª Tesoureiro: Dca. Vera Nascimento",
+  diretoria: "Pastor-Presidente: Hilário José Bispo da Graça\nVice-Presidente: Pb. Ricardo Rogério D. Santos\nSecretária-Geral: Maria Isabel A. Silva dos Santos\nSecretário do Patrimônio: Pb. Jorge E. S. Bonacorso\n1º Tesoureiro: Cristian Caixeta Fernandes\n2º Tesoureiro: Kivo de Souza Pessoa",
 };
 
 const id = novoIdB;

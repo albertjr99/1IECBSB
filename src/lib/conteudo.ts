@@ -407,7 +407,7 @@ export const CONTEUDO_PADRAO: Conteudo = {
           { id: "dir-secretaria", nome: "Maria Isabel A. Silva dos Santos", cargo: "Secretária-Geral", foto: "", bio: "" },
           { id: "dir-patrimonio", nome: "Pb. Jorge E. S. Bonacorso", cargo: "Secretário do Patrimônio", foto: "", bio: "" },
           { id: "dir-tesoureiro-1", nome: "Cristian Caixeta Fernandes", cargo: "1º Tesoureiro", foto: "", bio: "" },
-          { id: "dir-tesoureira-2", nome: "Dca. Vera Nascimento", cargo: "2ª Tesoureira", foto: "", bio: "" },
+          { id: "dir-tesoureira-2", nome: "Kivo de Souza Pessoa", cargo: "2º Tesoureiro", foto: "/fotos/kivo-pessoa.jpg", bio: "" },
         ],
       },
       { id: "oficiais", nome: "Oficiais (presbíteros e diáconos)", membros: [] },

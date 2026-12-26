@@ -43,7 +43,7 @@ function Lideranca() {
                       <div className="p-6">
                         <h3 className="filete text-[1.1rem] font-bold leading-snug text-marca"><UmaLinha>{m.nome}</UmaLinha></h3>
                         <p className="mt-1 text-[11.5px] font-bold uppercase tracking-[0.18em] text-tinta-suave">{m.cargo}</p>
-                        {m.bio && <p className="texto-justificado mt-3 text-[15px] leading-relaxed text-tinta">{m.bio}</p>}
+                        {m.bio && <p className="mt-3 text-justify hyphens-auto text-[15px] leading-relaxed text-tinta">{m.bio}</p>}
                       </div>
                     </article>
                   ))}
