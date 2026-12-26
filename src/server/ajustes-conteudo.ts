@@ -12,11 +12,42 @@ function trocarTesoureiro(c: Conteudo): boolean {
   const g = (c.lideranca?.grupos ?? []).find((x) => x.id === "diretoria");
   const i = g?.membros.findIndex((m: Membro) => /vera nascimento/i.test(m.nome)) ?? -1;
   if (!g || i < 0) return false;
-  g.membros[i] = { ...g.membros[i]!, nome: "Kivo de Souza Pessoa", cargo: "2º Tesoureiro", foto: "/fotos/kivo-pessoa.jpg", bio: "" };
+  g.membros[i] = { ...g.membros[i]!, nome: "Kivo de Souza Pessoa", cargo: "2º Tesoureiro", foto: "/fotos/kivo-souza-pessoa.jpg", bio: "" };
   return true;
 }
 
+/** 26/12/2026 (2): fotos novas do Pb. Ricardo e do Kivo. */
+function fotosDiretoria(c: Conteudo): boolean {
+  const g = (c.lideranca?.grupos ?? []).find((x) => x.id === "diretoria");
+  if (!g) return false;
+  let mudou = false;
+  for (const m of g.membros as Membro[]) {
+    if (/ricardo rog/i.test(m.nome)) { m.foto = "/fotos/pb-ricardo-santos.jpg"; mudou = true; }
+    if (/^kivo/i.test(m.nome)) { m.foto = "/fotos/kivo-souza-pessoa.jpg"; mudou = true; }
+  }
+  return mudou;
+}
+
+/** Aplica um ajuste uma única vez: guarda versão, muda publicado e rascunho, registra. */
+async function umaVez(marca: string, resumo: string, detalhe: string, ajuste: (c: Conteudo) => boolean) {
+  const { ler, gravar, criarVersao, registrar } = await import("./armazem");
+  if (await ler(marca)) return;
+  const { completarConteudo } = await import("@/lib/conteudo");
+  const pub = completarConteudo(await ler("conteudo:publicado"));
+  await criarVersao("Sistema", `Antes de: ${resumo}`, pub);
+  if (ajuste(pub)) await gravar("conteudo:publicado", pub);
+  const rasc = await ler<{ conteudo: unknown; em: string; autor: string }>("conteudo:rascunho");
+  if (rasc) { const c = completarConteudo(rasc.conteudo); if (ajuste(c)) await gravar("conteudo:rascunho", { ...rasc, conteudo: c }); }
+  await gravar(marca, new Date().toISOString());
+  await registrar("Sistema", resumo, detalhe);
+}
+
 export async function aplicarAjustesConteudo() {
+  await aplicarTesoureiro();
+  await umaVez("ajuste:fotos-diretoria-2026-12", "Atualizou fotos da diretoria no site", "Pb. Ricardo Rogério D. Santos e Kivo de Souza Pessoa", fotosDiretoria);
+}
+
+async function aplicarTesoureiro() {
   const { ler, gravar, criarVersao, registrar } = await import("./armazem");
   const MARCA = "ajuste:diretoria-kivo-2026-12";
   if (await ler(MARCA)) return;
