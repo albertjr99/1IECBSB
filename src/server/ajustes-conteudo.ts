@@ -12,7 +12,7 @@ function trocarTesoureiro(c: Conteudo): boolean {
   const g = (c.lideranca?.grupos ?? []).find((x) => x.id === "diretoria");
   const i = g?.membros.findIndex((m: Membro) => /vera nascimento/i.test(m.nome)) ?? -1;
   if (!g || i < 0) return false;
-  g.membros[i] = { ...g.membros[i]!, nome: "Kivo de Souza Pessoa", cargo: "2º Tesoureiro", foto: "/fotos/kivo-souza-pessoa.jpg", bio: "" };
+  g.membros[i] = { ...g.membros[i]!, nome: "Kivo de Souza Pessoa", cargo: "2º Tesoureiro", foto: "/fotos/kivo-souza-pessoa-2.jpg", bio: "" };
   return true;
 }
 
@@ -23,7 +23,7 @@ function fotosDiretoria(c: Conteudo): boolean {
   let mudou = false;
   for (const m of g.membros as Membro[]) {
     if (/ricardo rog/i.test(m.nome)) { m.foto = "/fotos/pb-ricardo-santos.jpg"; mudou = true; }
-    if (/^kivo/i.test(m.nome)) { m.foto = "/fotos/kivo-souza-pessoa.jpg"; mudou = true; }
+    if (/^kivo/i.test(m.nome)) { m.foto = "/fotos/kivo-souza-pessoa-2.jpg"; mudou = true; }
   }
   return mudou;
 }
@@ -45,6 +45,7 @@ async function umaVez(marca: string, resumo: string, detalhe: string, ajuste: (c
 export async function aplicarAjustesConteudo() {
   await aplicarTesoureiro();
   await umaVez("ajuste:fotos-diretoria-2026-12", "Atualizou fotos da diretoria no site", "Pb. Ricardo Rogério D. Santos e Kivo de Souza Pessoa", fotosDiretoria);
+  await umaVez("ajuste:foto-kivo-2-2026-12", "Atualizou a foto do Kivo no site", "Foto com ombros, sem a mão", fotosDiretoria);
 }
 
 async function aplicarTesoureiro() {
